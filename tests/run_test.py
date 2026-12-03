@@ -238,10 +238,11 @@ with sync_playwright() as pw:
 
     # Sprachausgabe mit nachgebauter Speech-API (plan.md T9)
     v = b.new_context(viewport={"width": 1600, "height": 1000})
+    v.grant_permissions(["clipboard-read", "clipboard-write"], origin=f"http://127.0.0.1:{port}")
     v.route("https://fonts.googleapis.com/**", lambda r: r.abort())
     v.add_init_script("""(() => {
       const HEDDA = {name: 'Microsoft Hedda', lang: 'de-DE', localService: true}, NAT = {name: 'Microsoft Katja Online (Natural)', lang: 'de-DE', localService: false};
-      window.__log = []; window.__fail = false; window.__voices = [HEDDA];
+      window.__log = []; window.__ms = 20; window.__fail = false; window.__voices = [HEDDA];
       window.__natural = on => { window.__voices = on ? [HEDDA, NAT] : [HEDDA]; synth.dispatchEvent(new Event('voiceschanged')); };
       class Synth extends EventTarget {
         q = []; timer = 0;
@@ -252,7 +253,7 @@ with sync_playwright() as pw:
           this.timer = setTimeout(() => { this.q.shift();
             if (window.__fail && u.voice && !u.voice.localService) u.onerror({error: 'network'});
             else { window.__log.push({text: u.text, voice: u.voice && u.voice.name, t: performance.now()}); u.onend({}); }
-            this.next(); }, 20); }
+            this.next(); }, window.__ms); }
         cancel() { const q = this.q; this.q = []; clearTimeout(this.timer); this.timer = 0; q.forEach(u => u.onerror({error: 'canceled'})); }
       }
       const synth = new Synth();
@@ -297,6 +298,49 @@ with sync_playwright() as pw:
     check("Zeitplan: Weckton, Minute 5, Hinweis", t == ["<ton>", "Minute 5", "Speerkämpfer bauen"], t)
     nxt = vp.inner_text("#c-next")
     check("Minute nur im Ton, nicht in der Anzeige", nxt == "Jetzt: Speerkämpfer bauen" and "Minute 5" not in vp.inner_text("body"), nxt)
+
+    # Intro: einfügen, Pause/Weiter, Zeitplan-Hinweis dazwischen (plan.md T13)
+    sents = [f"Satz {w} ist lang genug, damit er allein ein eigenes Stück bildet und nicht mit dem nächsten verschmilzt." for w in ["eins", "zwei", "drei", "vier", "fünf", "sechs"]]
+    act = lambda: (vp.inner_text("#intro-act"), vp.inner_text("#speak").split()[0])
+    vp.click("#c-reset"); vp.fill("#answer", "")
+    check("Intro: ohne Antwort keine Zeile", not vp.is_visible("#intro"))
+    brief = "\n".join(["## SPRECHTEXT", " ".join(sents), "", "## ZEITPLAN", "05:00 | Speerkämpfer bauen"])
+    vp.evaluate("t => navigator.clipboard.writeText(t)", brief)
+    vp.evaluate("window.__ms = 400; window.__log.length = 0")
+    vp.click("#answer"); vp.keyboard.press("Control+v"); vp.wait_for_timeout(1100)
+    check("Intro: startet nach dem Einfügen, Zeile hervorgehoben", act() == ("Pause", "Pause") and "on" in vp.get_attribute("#intro", "class"), act())
+    check("Intro: Antwortfeld gibt den Fokus ab", vp.evaluate("document.activeElement === document.body"))
+    vp.wait_for_timeout(600); vp.keyboard.press("v"); vp.wait_for_timeout(500)
+    _, t1 = spoken(0)
+    check("Intro: V pausiert", act() == ("Weiter", "Weiter") and 1 <= len(t1) - 1 < 6, (act(), t1))
+    check("Intro: V landet nicht im Antwortfeld", vp.input_value("#answer") == brief, vp.input_value("#answer")[-40:])
+    _, t = spoken(900)
+    check("Intro: bleibt in der Pause still", t == [], t)
+    vp.click("#intro"); _, t2 = spoken(4500)
+    check("Intro: Weiter ab dem unterbrochenen Stück, nichts verloren", t1[1:] + t2[1:] == sents and t2[0] == "<ton>", (t1, t2))
+    check("Intro: am Ende abgehakt", act() == ("Vorlesen", "Vorlesen") and "done" in vp.get_attribute("#intro", "class"), act())
+
+    vp.fill("#c-set", "04:59"); vp.keyboard.press("Enter")
+    vp.click("#intro"); vp.wait_for_timeout(1000)
+    vp.keyboard.press("Space")
+    check("Leertaste startet nach Klick aufs Intro die Uhr, Intro läuft weiter", "Pause" in vp.inner_text("#c-start") and act()[0] == "Pause", (vp.inner_text("#c-start"), act()))
+    _, t = spoken(4500)
+    i = t.index("Minute 5") if "Minute 5" in t else -1
+    check("Hinweis unterbricht das Intro zwischen zwei Stücken", 1 < i < len(t) - 2 and t[i + 1] == "Speerkämpfer bauen", t)
+    check("Intro läuft nach dem Hinweis vollständig weiter, nur ein Weckton", t[:1] + t[1:i] + t[i + 2:] == ["<ton>"] + sents, t)
+
+    vp.click("#c-reset"); vp.fill("#c-set", "04:59"); vp.keyboard.press("Enter")
+    vp.click("#intro"); vp.wait_for_timeout(1000); vp.keyboard.press("Escape")
+    check("Intro: Esc hält an", act()[0] in ("Weiter", "Vorlesen"), act())
+    vp.evaluate("window.__log.length = 0"); vp.keyboard.press("Space"); _, t = spoken(2600)
+    check("Hinweis kommt auch bei pausiertem Intro, Intro bleibt pausiert", t == ["<ton>", "Minute 5", "Speerkämpfer bauen"] and act()[0] in ("Weiter", "Vorlesen"), (t, act()))
+
+    vp.click("#c-reset"); vp.evaluate("window.__ms = 60; window.__natural(true); window.__log.length = 0")
+    vp.evaluate("t => { const a = document.querySelector('#answer'); a.value = t; a.dispatchEvent(new Event('input')); }", "## SPRECHTEXT\nNeu. " + " ".join(sents))
+    check("Intro: neuer Text beginnt von vorn", act()[0] == "Vorlesen" and vp.inner_text("#intro-txt").startswith("Neu."), vp.inner_text("#intro-txt"))
+    vp.evaluate("window.__fail = true"); vp.click("#intro"); _, t = spoken(2600)
+    check("Intro: Stimme fällt aus, Ersatzstimme liest alles", " ".join(t[1:]) == "Neu. " + " ".join(sents), t)
+    vp.evaluate("window.__fail = false; window.__natural(false)")
     b.close()
 
 srv.shutdown()

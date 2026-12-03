@@ -6,5 +6,5 @@ Zuerst `plan.md` lesen – dort stehen Ziel, Entscheidungslog (§3), Ist-Stand (
 - Oberfläche und Prompt derzeit auf Deutsch, Englisch kommt dazu (plan.md §3.4, U10).
 - Prompt und Antwort-Parser bilden einen Vertrag (plan.md §5.4) – nur gemeinsam ändern.
 - Niemals Live-Spieldaten lesen (Aufnahmen, Speicher, APIs mit mehr als dem Ladebildschirm) – Fair Play.
-- Nach Änderungen: `python3 tests/make_fixture.py tests/fix && python3 tests/run_test.py . tests/fix tests/shots`
+- Nach Änderungen: `.venv/Scripts/python tests/make_fixture.py tests/fix && .venv/Scripts/python tests/run_test.py . tests/fix tests/shots` (Einrichtung: plan.md §8)
 - Neue Annahmen/Entscheidungen in plan.md §3 nachtragen.

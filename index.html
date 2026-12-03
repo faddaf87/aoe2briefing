@@ -90,6 +90,12 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:600;font-size:14px;mi
 .next.flash{animation:flash 1.6s ease-out}
 @keyframes flash{0%{background:var(--blue);color:#fff}100%{background:transparent}}
 @media(prefers-reduced-motion:reduce){.next.flash{animation:none}}
+.intro{grid-column:1/-1;display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:44px;padding:6px 8px;border:0;border-radius:6px;background:transparent;color:var(--ink);font:15px Inter,sans-serif;text-align:left;cursor:pointer}
+.intro[hidden]{display:none}
+.intro:hover{background:var(--panel2)}.intro.on{background:var(--blue-bg)}
+.intro .txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.intro.done .txt{color:var(--mute);text-decoration:line-through;text-decoration-thickness:1px}
+.intro .act{font-weight:600;color:var(--blue)}
 .tl{grid-column:1/-1;margin:0;padding:0;list-style:none;display:grid;gap:2px}
 .tl li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;padding:6px 8px;border-radius:6px;font-size:15px}
 .tl time{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
@@ -183,6 +189,7 @@ label.chk input{width:20px;height:20px}
         <label class="set" for="c-set">Uhr stellen <input id="c-set" placeholder="MM:SS" inputmode="numeric" autocomplete="off"></label>
       </div>
       <p class="next" id="c-next"></p>
+      <button id="intro" class="intro" type="button" hidden><b>Intro</b><span class="txt" id="intro-txt"></span><span class="act" id="intro-act"></span></button>
       <ol class="tl" id="tl"></ol>
     </div>
     <div id="secs" class="secs"></div>
@@ -259,9 +266,9 @@ label.chk input{width:20px;height:20px}
     <dt>Alt + N</dt><dd>Neues Spiel (Map, Völker und Antwort leeren)</dd>
     <dt>Leertaste</dt><dd>Spieluhr starten / pausieren</dd>
     <dt>← / →</dt><dd>Spieluhr 10 s zurück / vor</dd>
-    <dt>V</dt><dd>Briefing vorlesen / stoppen</dd>
+    <dt>V</dt><dd>Intro vorlesen / pausieren / weiterlesen</dd>
     <dt>F</dt><dd>Fokusmodus (nur Briefing)</dd>
-    <dt>Esc</dt><dd>Dialog schließen, Vorlesen stoppen</dd>
+    <dt>Esc</dt><dd>Dialog schließen, Vorlesen anhalten (V liest weiter)</dd>
   </dl>
   <p class="hint">Damit ein Klick auf den zweiten Monitor das Spiel nicht minimiert, das Spiel im randlosen Fenster- bzw. Fenstermodus laufen lassen. Tastenkürzel wirken nur, wenn dieses Fenster den Fokus hat.</p>
 </div></div>
@@ -679,6 +686,7 @@ function renderBrief() {
   $('#secs').innerHTML = html;
   const tl = by('time');
   coach.load(parseTimeline(tl ? tl.text : ''));
+  intro.load(txt.trim() ? speechTextOf() : '');
 }
 function speechTextOf() {
   const by = id => lastSecs.find(s => s.id === id);
@@ -693,11 +701,11 @@ function speakable(t) {
     .replace(/\bz\.\s?B\./g, 'zum Beispiel').replace(/\bca\./g, 'circa').replace(/\bbzw\./g, 'beziehungsweise')
     .replace(/\bvs\.?\s/gi, 'gegen ').replace(/\bu\.\s?a\./g, 'unter anderem').replace(/\s+/g, ' ').trim();
 }
-function chunks(t) {
+function chunks(t, max = 220) {
   const sents = (t.match(/[^.!?]+[.!?]+["»“”]?\s*|[^.!?]+$/g) || [t])
     .flatMap(s => s.length <= 220 ? [s] : s.match(/.{60,218}[,;:]\s|.{1,219}(?:\s|$)|.{220}/g)); // lange Sätze möglichst am Komma teilen
   const out = []; let cur = '';
-  for (const s of sents) { if ((cur + s).length > 220 && cur) { out.push(cur.trim()); cur = s; } else cur += s; }
+  for (const s of sents) { if ((cur + s).length > max && cur) { out.push(cur.trim()); cur = s; } else cur += s; }
   if (cur.trim()) out.push(cur.trim()); return out;
 }
 const NATURAL = /natural|online|neural/i;
@@ -709,19 +717,23 @@ const tts = {
     const de = this.german(), usable = de.filter(v => !this.failed.has(v.name) && (v.localService !== false || navigator.onLine)), l = usable.length ? usable : de;
     return l.find(v => v.name === settings.voice) || l.find(v => NATURAL.test(v.name)) || l[0] || null;
   },
-  // intro: wird nur gesprochen (z. B. „Minute 5“), als eigene Äußerung, damit „5.“ nicht als „fünfte“ gelesen wird
-  speak(text, queue, intro) {
+  // prefix: wird nur gesprochen (z. B. „Minute 5“), als eigene Äußerung, damit „5.“ nicht als „fünfte“ gelesen wird
+  speak(text, queue, prefix) {
     if (!this.ok) { toast('Dieser Browser hat keine Sprachausgabe.'); return; }
     if (!queue) this.stop();
-    const parts = (intro ? [intro] : []).concat(chunks(speakable(text)));
-    if (!parts.length) return;
-    if (this.waiting) this.lineup.push(...parts);
-    else if (this.busy) this.say(parts); // Kopfhörer ist schon wach
-    else this.later(parts, true);
+    this.put((prefix ? [prefix] : []).concat(chunks(speakable(text))).map(t => ({text: t})));
+  },
+  // items: {text, end?} – end() läuft, wenn das Stück zu Ende gesprochen ist (nicht nach stop)
+  put(items) {
+    if (!items.length) return;
+    if (this.waiting) this.lineup.push(...items);
+    else if (this.busy) this.say(items); // Kopfhörer ist schon wach
+    else this.later(items, true);
+    intro.render();
   },
   // Kleine Pause vor dem Sprechen: direkt nach cancel() verschlucken manche Browser den Anfang
-  later(parts, withTone) {
-    const id = this.waiting = ++this.seq; this.lineup = parts;
+  later(items, withTone) {
+    const id = this.waiting = ++this.seq; this.lineup = items;
     const go = () => { if (this.waiting !== id) return; this.waiting = 0; const l = this.lineup; this.lineup = []; this.say(l); };
     setTimeout(go, withTone && this.tone(go) ? 1500 : 150);
   },
@@ -736,36 +748,69 @@ const tts = {
       o.connect(g); g.connect(c.destination); o.onended = done; o.start(t); o.stop(t + .7); this.osc = o; return true;
     } catch (e) { return false; }
   },
-  say(parts) {
+  say(items) {
     try {
       const v = this.pick();
-      for (const p of parts) {
-        const u = new SpeechSynthesisUtterance(p); u.lang = v ? v.lang : 'de-DE'; if (v) u.voice = v; u.rate = +settings.rate || 1;
-        u.onend = () => { this.live = this.live.filter(x => x !== u); };
+      for (const it of items) {
+        const u = new SpeechSynthesisUtterance(it.text); u.item = it; u.lang = v ? v.lang : 'de-DE'; if (v) u.voice = v; u.rate = +settings.rate || 1;
+        u.onend = () => { if (!this.live.includes(u)) return; this.live = this.live.filter(x => x !== u); if (it.end) it.end(); intro.render(); };
         u.onerror = e => this.fail(u, v, e.error);
         this.live.push(u); speechSynthesis.speak(u);
       }
-    } catch (e) { toast('Sprachausgabe nicht möglich: ' + e.message); }
+    } catch (e) { this.stop(); toast('Sprachausgabe nicht möglich: ' + e.message); }
   },
   fail(u, v, why) {
     const i = this.live.indexOf(u); if (i < 0) return; // von uns gestoppt
-    if (why === 'canceled' || why === 'interrupted') { this.live.splice(i, 1); return; }
-    const rest = this.live.slice(i).map(x => x.text); this.stop();
-    if (why === 'not-allowed') { toast('Der Browser blockiert das Vorlesen. Einmal auf die Seite klicken, dann V drücken.'); return; }
+    if (why === 'canceled' || why === 'interrupted') { this.live.splice(i, 1); if (u.item.end) intro.halt(); intro.render(); return; }
+    const rest = this.live.slice(i).map(x => x.item); this.cancel();
+    if (why === 'not-allowed') { intro.halt(); toast('Der Browser blockiert das Vorlesen. Einmal auf die Seite klicken, dann V drücken.'); return; }
     if (v) this.failed.add(v.name);
     const n = this.pick();
     if (v && n && !this.failed.has(n.name)) { toast(`Stimme „${v.name}“ funktioniert gerade nicht, weiter mit „${n.name}“.`); this.later(rest, false); }
-    else toast(`Sprachausgabe fehlgeschlagen (${why || 'unbekannter Fehler'}).`);
+    else { intro.halt(); toast(`Sprachausgabe fehlgeschlagen (${why || 'unbekannter Fehler'}).`); }
   },
-  stop() {
+  stop() { this.cancel(); intro.halt(); },
+  cancel() {
     this.waiting = 0; this.lineup = []; this.live = [];
     try { if (this.osc) this.osc.stop(); } catch (e) {}
     this.osc = null;
     try { if (this.ok) speechSynthesis.cancel(); } catch (e) {}
   },
-  get busy() { try { return this.ok && (!!this.waiting || speechSynthesis.speaking || speechSynthesis.pending); } catch (e) { return false; } }
+  get busy() { try { return this.ok && (!!this.waiting || speechSynthesis.speaking || speechSynthesis.pending); } catch (e) { return false; } },
+  get active() { return !!this.waiting || this.live.length > 0; } // nur eigene Ansagen, auch innerhalb von onend verlässlich
 };
-function toggleSpeech() { if (tts.busy) { tts.stop(); return; } const t = speechTextOf(); if (t.trim()) tts.speak(t); else toast('Noch keine Antwort zum Vorlesen.'); }
+
+// ---------- Intro (SPRECHTEXT) ----------
+// Immer nur ein kurzes Stück in der Warteschlange: Zeitplan-Hinweise reihen sich dahinter ein, danach geht das Intro weiter.
+// Pause = abbrechen und Stelle merken; speechSynthesis.pause() ist bei manchen Stimmen unzuverlässig.
+const intro = {
+  parts: [], pos: 0, playing: false, done: false, sig: '',
+  load(text) {
+    if (text === this.sig) return;
+    if (this.playing) tts.stop();
+    this.sig = text; this.parts = chunks(speakable(text), 120); this.pos = 0; this.done = false; this.render();
+  },
+  item() { return {text: this.parts[this.pos], end: () => this.next()}; },
+  play() {
+    if (!this.parts.length) { toast('Noch keine Antwort zum Vorlesen.'); return; }
+    if (!tts.ok) { toast('Dieser Browser hat keine Sprachausgabe.'); return; }
+    this.playing = true; this.done = false; tts.put([this.item()]);
+  },
+  next() {
+    if (++this.pos < this.parts.length) { tts.say([this.item()]); return; }
+    this.pos = 0; this.playing = false; this.done = true;
+  },
+  halt() { this.playing = false; this.render(); },
+  restart() { tts.stop(); this.pos = 0; this.play(); },
+  toggle() { if (tts.active) tts.stop(); else this.play(); },
+  render() {
+    const l = this.playing ? 'Pause' : tts.active ? 'Stopp' : this.pos ? 'Weiter' : 'Vorlesen';
+    $('#speak').firstChild.textContent = l + ' ';
+    const b = $('#intro'); b.hidden = !this.parts.length;
+    b.classList.toggle('on', this.playing); b.classList.toggle('done', this.done);
+    $('#intro-txt').textContent = this.parts[this.pos] || ''; $('#intro-act').textContent = l;
+  }
+};
 function fillVoices() {
   const sel = $('#s-voice'), de = tts.german();
   sel.innerHTML = '<option value="">Automatisch (deutsche Stimme)</option>' + de.map(v => `<option value="${esc(v.name)}">${esc(v.name)} (${esc(v.lang)})</option>`).join('');
@@ -916,13 +961,16 @@ const SAMPLE = ['## SPRECHTEXT', 'Beispiel, nicht geprüft. Arabia ist offen, al
 // ---------- Ereignisse ----------
 $('#copy').addEventListener('click', copyPrompt);
 $('#newgame').addEventListener('click', newGame);
-$('#speak').addEventListener('click', toggleSpeech);
+// Nach einem Mausklick den Fokus abgeben, sonst löst die Leertaste den Knopf aus statt die Spieluhr
+for (const id of ['#speak', '#intro']) $(id).addEventListener('click', e => { if (e.detail) e.currentTarget.blur(); intro.toggle(); });
 $('#focus').addEventListener('click', () => document.body.classList.toggle('focus'));
 $('#sample').addEventListener('click', () => { $('#answer').value = SAMPLE; store.set(LS.answer, SAMPLE); renderBrief(); });
 $('#clear').addEventListener('click', () => { $('#answer').value = ''; store.set(LS.answer, ''); renderBrief(); tts.stop(); });
 const ans = $('#answer');
 ans.addEventListener('input', () => { store.set(LS.answer, ans.value); renderBrief(); });
-ans.addEventListener('paste', () => setTimeout(() => { store.set(LS.answer, ans.value); renderBrief(); if (settings.autoSpeak && ans.value.trim()) tts.speak(speechTextOf()); }, 0));
+ans.addEventListener('paste', () => setTimeout(() => { store.set(LS.answer, ans.value); renderBrief();
+  if (lastSecs.some(s => s.id !== 'pre')) ans.blur(); // Antwort erkannt: V und Leertaste wirken sofort
+  if (settings.autoSpeak && ans.value.trim()) intro.restart(); }, 0));
 $('#c-start').addEventListener('click', () => coach.toggle());
 $('#c-minus').addEventListener('click', () => coach.set(coach.now() - 10));
 $('#c-plus').addEventListener('click', () => coach.set(coach.now() + 10));
@@ -990,7 +1038,7 @@ document.addEventListener('keydown', e => {
   if (ov || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.target.closest && e.target.closest('input, textarea, select, button, a, summary')) return;
   if (e.key === ' ') { e.preventDefault(); coach.toggle(); }
-  else if (e.key === 'v' || e.key === 'V') toggleSpeech();
+  else if (e.key === 'v' || e.key === 'V') intro.toggle();
   else if (e.key === 'f' || e.key === 'F') document.body.classList.toggle('focus');
   else if (e.key === 'ArrowRight') coach.set(coach.now() + 10);
   else if (e.key === 'ArrowLeft') coach.set(coach.now() - 10);

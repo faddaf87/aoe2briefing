@@ -100,7 +100,7 @@ Legende: **übernommen** · **angepasst** · **zurückgestellt** · **verworfen*
 | U4 | Gegnerpositionen nicht abfragen | Claude | übernommen | Beim Spielstart unbekannt. |
 | U5 | Dunkles Design als Standard, Teamfarben blau (wir) und rot (Gegner) wie die Spielerfarben | Claude | übernommen | Zweiter Monitor beim Spielen. Folgt dem System-Theme, hell ist auch möglich. |
 | U6 | Fokusmodus (nur Briefing), Tastenkürzel | Claude | übernommen | Siehe §5.6. |
-| U7 | Nach dem Einfügen automatisch vorlesen | Claude | übernommen (abschaltbar) | Einfügen zählt als Nutzeraktion, deshalb erlaubt der Browser die Sprachausgabe. |
+| U7 | Nach dem Einfügen automatisch vorlesen | Claude | übernommen (abschaltbar) | Einfügen zählt als Nutzeraktion, deshalb erlaubt der Browser die Sprachausgabe. Wird die Antwort erkannt, gibt das Antwortfeld den Fokus ab, damit V und Leertaste sofort wirken. |
 | U8 | „Neues Spiel“ leert Map, Völker und Antwort, behält Modus und Position | Claude | übernommen | Im Ranked ändert sich meist die Map, der Modus nicht. |
 | U9 | Hinweis: Spiel im randlosen Fenster laufen lassen | Claude | übernommen (Hilfe-Dialog) | Damit ein Klick auf den 2. Monitor das Spiel nicht minimiert. |
 | U10 | App auf Deutsch **und** Englisch; die Auswahllisten finden unabhängig von der gewählten Sprache beide Namen („C“ wie „K“ für Cumans/Kumanen) | Inhaber | übernommen; Oberfläche, Prompt und Parser auf Englisch noch offen | **Völker:** funktioniert bereits (geprüft 03.12.2026 mit echten Daten, in den Tests abgesichert). **Maps:** Die Liste kennt nur englische Namen, „Schwarzwald“ findet Black Forest nicht; die Datenquelle enthält keine Map-Namen. Deutsche Namen stehen in den Spieldateien → M8. Oberfläche, Prompt und Parser auf Englisch zusammen mit der Migration (T8), wenn sie kommt. |
@@ -122,6 +122,8 @@ Legende: **übernommen** · **angepasst** · **zurückgestellt** · **verworfen*
 | T10 | Zeitplan-Hinweise beginnen mit „Minute X“, nur im Ton, nicht in der Anzeige | Inhaber | übernommen | Claude: X ist die volle Spielminute des Hinweises (10:30 → „Minute 10“), eigene Äußerung, damit „5.“ nicht als „fünfte“ gelesen wird. Das Briefing (SPRECHTEXT) bekommt keine Minute, „Stimme testen“ sagt zur Probe „Minute 8“. |
 | T11 | Fällt eine Stimme aus, liest die nächste verfügbare weiter (mit Meldung); Hinweis in den Einstellungen, wenn es keine „Natural“-Stimme gibt | Claude (Vorschlag), Inhaber (bestätigt) | übernommen | Vorher blieb es ohne Meldung still. Greift nur, wenn der Browser den Fehler meldet oder offline ist. |
 | T12 | Piper (neuronale Stimme im Browser, offline) als Alternative zur Web Speech API | Claude | zurückgestellt | Ca. 92 MB einmaliger Download und neue Abhängigkeit (gegen T2). Erst, wenn Edge-Stimmen nicht reichen. Vor einer Veröffentlichung Lizenz von espeak-ng (GPL) prüfen. |
+| T13 | SPRECHTEXT als Zeile „Intro“ über dem Zeitplan, mit Vorlesen/Pause/Weiter (Zeile, Knopf oben und V). Wird ein Zeitplan-Hinweis fällig, pausiert das Intro, der Hinweis kommt, danach geht es weiter | Inhaber (Idee: Intro-Kapitel, Pause bei Hinweisen), Claude (Umsetzung) | übernommen | Claude: Das Intro läuft **nicht** auf der Spieluhr. So ist es schon im Ladebildschirm hörbar, und eine Sprechpause verstellt die Uhr nicht. Der laufende Satz wird noch beendet (Stücke ≤ 120 Zeichen, einzelne lange Sätze bis 220), dadurch wird kein Wort abgeschnitten. Pause = abbrechen und Stelle merken, weil `speechSynthesis.pause()` bei manchen Stimmen unzuverlässig ist; „Weiter“ wiederholt das angefangene Stück. Prompt und Parser unverändert. |
+| T14 | Testumgebung in `.venv` (nicht im Git), Playwright fest auf 1.61.0 in `tests/requirements.txt` | Inhaber (Idee), Claude (Umsetzung) | übernommen | Die App selbst braucht weiter nichts davon (T2). Feste Version, weil jede Playwright-Version genau eine Chromium-Version verlangt; 1.61.0 passt zur installierten (1228). Auf Inhaber’ PC ist `python3` nur der Store-Platzhalter, deshalb der Aufruf über `.venv`. |
 
 ---
 
@@ -186,7 +188,7 @@ Legende: **übernommen** · **angepasst** · **zurückgestellt** · **verworfen*
 | Prompt | **`buildPrompt()`**, `promptWarnings`, `copyPrompt`, `newGame` | buildPrompt liest nur Zustand |
 | RMS | **`rmsPrompt(name, txt)`**, `guessMapName` | ja |
 | Antwort | **`parseAnswer`**, **`parseTimeline`**, `md` (Mini-Markdown), `renderBrief` | Parser: ja |
-| Sprache | `speakable`, `chunks`, `tts` | teils |
+| Sprache | `speakable`, `chunks`, `tts`, `intro` (SPRECHTEXT abspielen, pausieren, fortsetzen) | teils |
 | Coach | `coach` (Spieluhr, Ansagen) | DOM |
 | Datenstand | `dataAgeDays`, `renderStatus`, `updateOnline`, `loadFiles`, `applyData` | – |
 | Dialoge | Map-Karten, Einstellungen, Hilfe, Daten | DOM |
@@ -206,11 +208,11 @@ Legende: **übernommen** · **angepasst** · **zurückgestellt** · **verworfen*
 Weitere Teile des Prompts: Rolle und Niveau → SPIEL (Modus, Map, Position, Teams) → MAP-KARTE → VÖLKER-FAKTEN (Hilfetext + „Aus dem Tech Tree abgeleitet“) → REGELN (1. Fakten nur aus den Daten; 2. ohne Daten nachschlagen oder mit „(ungeprüft)“ markieren; 3. allgemeines Wissen erlaubt; 4. Flanke/Pocket nur im Teamspiel; 5. machbar für das Niveau; 6. Deutsch, keine Tabellen/Codeblöcke; 7. Stil: Stichpunkte, keine Quellenverweise, keine Absicherungen – siehe U11) → AUSGABEFORMAT. Bei 1v1 sind einzelne Abschnitte anders formuliert („Das Matchup …“).
 
 ### 5.5 Spieluhr (Coach)
-- Spielzeit = Startwert + Echtzeit × Faktor (Standard 1,7). Abgelaufene Hinweise werden markiert und, wenn die Uhr läuft, angesagt (Weckton, „Minute X“, Hinweis; eingereiht, nicht unterbrechend – siehe T9, T10). Beim Stellen der Uhr werden frühere Hinweise still als erledigt markiert.
+- Spielzeit = Startwert + Echtzeit × Faktor (Standard 1,7). Abgelaufene Hinweise werden markiert und, wenn die Uhr läuft, angesagt (Weckton, „Minute X“, Hinweis; eingereiht; ein laufendes Intro macht dafür nach dem aktuellen Stück Pause – siehe T9, T10, T13). Beim Stellen der Uhr werden frühere Hinweise still als erledigt markiert.
 - Pausieren mit der Leertaste (wenn das Spiel pausiert).
 
 ### 5.6 Tastenkürzel
-Tippen + Tab/Enter (übernehmen und weiter) · Pfeiltasten (in der Liste wählen) · Esc (Liste schließen/zurücksetzen, Dialog schließen, Vorlesen stoppen) · **Strg+Enter** Prompt kopieren · **Alt+N** Neues Spiel · **Leertaste** Uhr Start/Pause · **←/→** ±10 s · **V** Vorlesen/Stopp · **F** Fokusmodus. Einzeltasten wirken nicht in Eingabefeldern und nicht, wenn ein Knopf fokussiert ist.
+Tippen + Tab/Enter (übernehmen und weiter) · Pfeiltasten (in der Liste wählen) · Esc (Liste schließen/zurücksetzen, Dialog schließen, Vorlesen anhalten) · **Strg+Enter** Prompt kopieren · **Alt+N** Neues Spiel · **Leertaste** Uhr Start/Pause · **←/→** ±10 s · **V** Intro vorlesen/pausieren/weiterlesen · **F** Fokusmodus. Einzeltasten wirken nicht in Eingabefeldern und nicht, wenn ein Knopf fokussiert ist.
 
 ### 5.7 Bekannte Grenzen des Prototyps
 - Die automatischen Tests nutzen nachgebaute Daten. Mit echten Daten wurde bisher nur der Abruf samt Listen einmalig geprüft (03.12.2026).
@@ -241,7 +243,7 @@ Tippen + Tab/Enter (übernehmen und weiter) · Pfeiltasten (in der Liste wählen
 
 ## 8. Tests
 - `tests/make_fixture.py <ordner>` erzeugt nachgebaute Daten im geprüften Schema: 11 Völker plus 1 Antike-Volk zum Herausfiltern, Einheiten/Gebäude/Techs mit `LanguageNameId`, Hilfetexte DE/EN mit `<br>\n`, `<b>`, `•`, Namen mit Umbruch („Elite-<br>\nSteppenreiter“).
-- `tests/run_test.py <app-ordner> <fixture-ordner> <screenshot-ordner>`: Playwright (Python, Chromium). Leitet die GitHub-URLs auf die Testdaten um und blockiert Fonts. **77 Prüfungen**, u. a.:
+- `tests/run_test.py <app-ordner> <fixture-ordner> <screenshot-ordner>`: Playwright (Python, Chromium). Leitet die GitHub-URLs auf die Testdaten um und blockiert Fonts. **92 Prüfungen**, u. a.:
   - Datenverarbeitung: fehlende/seltene Einträge, Bereinigung, Antike-Filter
   - Tastaturfluss 3v3, Positionslabels, Prompt-Inhalt, Moduswechsel auf 2v2 (keine Position, Regel 4)
   - Mausauswahl, Esc, Map-Karte samt RMS-Prompt
@@ -250,13 +252,18 @@ Tippen + Tab/Enter (übernehmen und weiter) · Pfeiltasten (in der Liste wählen
   - Fallback bei blockiertem Abruf mit manuellem Laden und Spracherkennung
   - Altersfarben (10 und 30 Tage)
   - Mobil 390 px ohne horizontales Scrollen
-  - Sprachausgabe mit nachgebauter Speech-API: Weckton, „Minute X“, Ausweichstimme, Textaufbereitung, Stopp (nicht geprüft: echter Klang und echter Kopfhörer)
+  - Sprachausgabe mit nachgebauter Speech-API: Weckton, „Minute X“, Ausweichstimme, Textaufbereitung, Stopp, Intro (Einfügen, Pause/Weiter, Hinweis dazwischen) (nicht geprüft: echter Klang und echter Kopfhörer)
 - Ausführen:
-  ```bash
-  pip install playwright && playwright install chromium
-  python3 tests/make_fixture.py tests/fix
-  python3 tests/run_test.py . tests/fix tests/shots
+  ```powershell
+  # einmalig
+  py -3.13 -m venv .venv
+  .venv/Scripts/python -m pip install -r tests/requirements.txt
+  .venv/Scripts/python -m playwright install chromium   # nur, wenn der Browser fehlt
+  # bei jeder Änderung
+  .venv/Scripts/python tests/make_fixture.py tests/fix
+  .venv/Scripts/python tests/run_test.py . tests/fix tests/shots
   ```
+  Unter Linux/macOS: `python3 -m venv .venv` und `.venv/bin/python` statt `.venv/Scripts/python`.
 - **Fehlt:** ein Smoke-Test mit echten Daten. Vorschlag: `tests/real_smoke.py` lädt die echten Dateien und prüft Völkerzahl ≥ 50, die Briten-Hilfe enthält „Teambonus“, `missing` je Volk < 40 Einträge, keine Namen, die nur aus Zahlen bestehen. Die Liste der fehlenden Upgrades für 3–4 bekannte Völker zur Sichtprüfung ausgeben.
 
 ---
