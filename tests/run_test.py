@@ -92,6 +92,10 @@ with sync_playwright() as pw:
         check("Prompt enthält: " + s, s in prompt)
     check("Prompt verlangt Stichpunkte ohne Füllwörter", "7. Stil: " in prompt and "Stichpunkte im Telegrammstil" in prompt and "Keine Quellenverweise" in prompt)
     check("Prompt fordert selbst keine Quelle und keine Absicherung an", "nenne die Quelle" not in prompt and "wahrscheinlich vorhat" not in prompt and "unsicher bist" not in prompt)
+    check("Prompt: Start nur im SPRECHTEXT, Zeitplan ab 05:00", "ersten fünf Spielminuten" in prompt and "frühestens 05:00" in prompt and "01:00" not in prompt)
+    check("Prompt: SPRECHTEXT endet mit Zusammenfassung des Starts", "„Zusammenfassung für die ersten fünf Minuten.“" in prompt and "jeder Schritt nur einmal" not in prompt)
+    check("Prompt: SPRECHTEXT bis zwei Minuten", "60 bis 120 Sekunden" in prompt)
+    check("Ohne Antwort kein Intro-Hinweis im Zeitplan", not pg.is_visible("#tl-note"))
     check("Azteken-Fakten im Prompt", "## Azteken (Aztecs)" in prompt and "Stall" in prompt)
     with open(f"{SHOTS}/prompt_3v3.txt", "w") as f: f.write(prompt)
 
@@ -142,7 +146,10 @@ with sync_playwright() as pw:
     secs = pg.eval_on_selector_all("#secs > .sec h2, #secs > details summary", "els => els.map(e => e.textContent)")
     check("Abschnitte gerendert", len(secs) >= 7, secs)
     n_tl = pg.eval_on_selector_all("#tl li", "els => els.length")
-    check("Zeitplan 7 Einträge", n_tl == 7, n_tl)
+    check("Zeitplan 6 Einträge", n_tl == 6, n_tl)
+    y = [pg.locator(s).bounding_box()["y"] for s in ("#intro", "#tl-note", "#tl li:first-child")]
+    check("Hinweis auf das Intro zwischen Intro und erstem Zeitplan-Eintrag", "ersten fünf Minuten" in pg.inner_text("#tl-note") and y == sorted(set(y)), y)
+    check("Zusammenfassung bleibt Teil des SPRECHTEXTs", "Zusammenfassung für die ersten fünf Minuten." in pg.text_content(".sec.s-speech"))
     check("Empty-State weg", not pg.is_visible("#empty"))
     pg.click("#c-start")
     pg.wait_for_timeout(3400)
@@ -161,7 +168,7 @@ with sync_playwright() as pw:
     pg.fill("#c-set", "08:50"); pg.keyboard.press("Enter")
     check("Uhr stellen", pg.inner_text("#clock") == "08:50")
     done = pg.eval_on_selector_all("#tl li.done", "els => els.length")
-    check("Frühere Einträge still erledigt", done == 3, done)
+    check("Frühere Einträge still erledigt", done == 2, done)
     pg.keyboard.press("ArrowRight")
     check("Pfeil rechts +10 s", pg.inner_text("#clock") == "09:00", pg.inner_text("#clock"))
 
@@ -176,6 +183,9 @@ with sync_playwright() as pw:
     check("Robust: Zeitformate", n_tl == 3, n_tl)
     enemy_h4 = pg.eval_on_selector_all(".sec.s-enemy h4", "els => els.map(e => e.textContent)")
     check("Unterüberschrift 'Gegner 1: Mongolen' bleibt im Abschnitt", enemy_h4 == ["Gegner 1: Mongolen"], enemy_h4)
+
+    pg.fill("#answer", weird[weird.index("### KERN"):])
+    check("Ohne SPRECHTEXT kein Hinweis auf das Intro", pg.is_visible("#intro") and not pg.is_visible("#tl-note"))
 
     # Neues Spiel
     pg.click("#sample")
@@ -340,7 +350,9 @@ with sync_playwright() as pw:
     check("Intro: neuer Text beginnt von vorn", act()[0] == "Vorlesen" and vp.inner_text("#intro-txt").startswith("Neu."), vp.inner_text("#intro-txt"))
     vp.evaluate("window.__fail = true"); vp.click("#intro"); _, t = spoken(2600)
     check("Intro: Stimme fällt aus, Ersatzstimme liest alles", " ".join(t[1:]) == "Neu. " + " ".join(sents), t)
-    vp.evaluate("window.__fail = false; window.__natural(false)")
+    vp.evaluate("window.__fail = false; window.__natural(false); window.__log.length = 0")
+    vp.click("#sample"); vp.click("#intro"); _, t = spoken(3000)
+    check("Intro: Zusammenfassung wird zum Schluss gesprochen", " ".join(t).endswith("eigene Ritter. Zusammenfassung für die ersten fünf Minuten. Schafe mit dem Kundschafter suchen. Schafe zum Dorfzentrum bringen."), t)
     b.close()
 
 srv.shutdown()

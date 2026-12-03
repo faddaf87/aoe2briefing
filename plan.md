@@ -11,7 +11,7 @@ Dieses Dokument ist die Grundlage für die Weiterarbeit (z. B. mit Claude Code).
 - **Was:** Eine Web-App (eine HTML-Datei, kein Build), die vor bzw. in den ersten Minuten eines Spiels von *Age of Empires II: Definitive Edition* ein Briefing liefert: Map, Stärken und Schwächen der Gegner, des eigenen Volks und der Verbündeten, Synergien und Schwachstellen beider Teams, Plan und „Worauf einstellen“.
 - **Wie:** Aufstellung per Tastatur eingeben → App baut einen Prompt mit **geprüften Fakten aus den Spieldaten** → Prompt in einen LLM-Chat kopieren → Antwort zurück in die App → Anzeige (2. Monitor), **Vorlesen** und **Zeitplan-Ansagen nach Spielzeit**.
 - **Prinzip:** Das LLM schreibt den Text zusammen und leitet daraus den Plan ab. Die Fakten zu den Völkern liefert die App aus den Spieldaten und nicht das Gedächtnis des Modells.
-- **Status:** Prototyp läuft, 77 automatische Browser-Tests grün. Daten-Abruf am 03.12.2026 erstmals mit **echten Daten** geprüft (56 Völker, siehe §4.3 und D10). Offen: ein echtes Spiel mit echter Chat-Antwort.
+- **Status:** Prototyp läuft, 100 automatische Browser-Tests grün. Daten-Abruf am 03.12.2026 erstmals mit **echten Daten** geprüft (56 Völker, siehe §4.3 und D10). Offen: ein echtes Spiel mit echter Chat-Antwort.
 
 ---
 
@@ -105,6 +105,7 @@ Legende: **übernommen** · **angepasst** · **zurückgestellt** · **verworfen*
 | U9 | Hinweis: Spiel im randlosen Fenster laufen lassen | Claude | übernommen (Hilfe-Dialog) | Damit ein Klick auf den 2. Monitor das Spiel nicht minimiert. |
 | U10 | App auf Deutsch **und** Englisch; die Auswahllisten finden unabhängig von der gewählten Sprache beide Namen („C“ wie „K“ für Cumans/Kumanen) | Inhaber | übernommen; Oberfläche, Prompt und Parser auf Englisch noch offen | **Völker:** funktioniert bereits (geprüft 03.12.2026 mit echten Daten, in den Tests abgesichert). **Maps:** Die Liste kennt nur englische Namen, „Schwarzwald“ findet Black Forest nicht; die Datenquelle enthält keine Map-Namen. Deutsche Namen stehen in den Spieldateien → M8. Oberfläche, Prompt und Parser auf Englisch zusammen mit der Migration (T8), wenn sie kommt. |
 | U11 | Antworten knapp: Stichpunkte, kein „laut <Quelle>“, keine Absicherungen wie „wahrscheinlich“ (auch nicht in GEGNER-ERWARTUNG) | Inhaber | übernommen (Regel 7 im Prompt) | Dass es KI-Vorschläge sind, ist bekannt und lenkt nur ab. Claude: SPRECHTEXT bleibt in kurzen Sätzen, weil er vorgelesen wird; KERN und ZEITPLAN behalten ihr Format für den Parser. Einzige erlaubte Markierung ist „(ungeprüft)“ bei Völkern oder Maps ohne geprüfte Daten. Wirkung mit echten Chat-Antworten noch prüfen. |
+| U12 | Keine Dopplung zwischen SPRECHTEXT und frühen Zeitplan-Hinweisen: Die Schritte bis etwa Minute 5 stehen nur im SPRECHTEXT, der ZEITPLAN beginnt frühestens bei 05:00 | Inhaber | übernommen (Prompt) | Anlass: African Clearing, der Hinweis bei 01:00 wiederholte den SPRECHTEXT. Claude: Start-Schritte in Reihenfolge und ohne Uhrzeiten, weil das Intro nicht auf der Spieluhr läuft (T13); Zeitplan dafür 5 bis 8 statt 6 bis 10 Zeilen; Inhaber: SPRECHTEXT darf bis zu zwei Minuten dauern (Prompt: 60 bis 120 Sekunden, vorher 90). Zwei Minuten sind bei Faktor 1,7 rund 3:24 Spielzeit, also vor dem ersten Hinweis fertig, wenn das Intro spätestens mit dem Spiel startet. Inhaber: Zwischen Intro und erstem Hinweis steht „Die ersten fünf Minuten deckt das Intro ab.“ (nur Anzeige, sichtbar, sobald SPRECHTEXT und Zeitplan da sind). Inhaber: Der SPRECHTEXT endet mit einer Zusammenfassung der Start-Schritte nach einem klar hörbaren Trennsatz. Claude: fester Satz „Zusammenfassung für die ersten fünf Minuten.“ in eigener Zeile (keine Überschrift, sonst trennt der Parser dort ab), danach höchstens fünf sehr kurze Sätze; die 120 Sekunden gelten einschließlich Zusammenfassung. Der Parser nimmt weiterhin jede Zeit an, frühere Hinweise werden also nicht gefiltert. Wirkung mit echter Chat-Antwort noch prüfen. |
 
 ### 3.5 Technik
 
@@ -203,7 +204,7 @@ Legende: **übernommen** · **angepasst** · **zurückgestellt** · **verworfen*
 ### 5.4 Prompt ↔ Parser – der „Vertrag“
 **Beides immer gemeinsam ändern.** Der Prompt verlangt genau diese Überschriften in dieser Reihenfolge:
 
-`## SPRECHTEXT` · `## KERN` (3 Zeilen `Map:`, `Plan:`, `Achtung:`) · `## MAP` · `## GEGNER` (### pro Volk) · `## MEIN TEAM` · `## SYNERGIEN UND SCHWACHSTELLEN` · `## PLAN` · `## GEGNER-ERWARTUNG` · `## ZEITPLAN` (Zeilen `MM:SS | Hinweis`, Spielzeit, 01:00 bis 40:00)
+`## SPRECHTEXT` (enthält die Schritte der ersten fünf Spielminuten und endet mit „Zusammenfassung für die ersten fünf Minuten.“ samt Kurzfassung, U12) · `## KERN` (3 Zeilen `Map:`, `Plan:`, `Achtung:`) · `## MAP` · `## GEGNER` (### pro Volk) · `## MEIN TEAM` · `## SYNERGIEN UND SCHWACHSTELLEN` · `## PLAN` · `## GEGNER-ERWARTUNG` · `## ZEITPLAN` (Zeilen `MM:SS | Hinweis`, Spielzeit, 05:00 bis 40:00)
 
 Weitere Teile des Prompts: Rolle und Niveau → SPIEL (Modus, Map, Position, Teams) → MAP-KARTE → VÖLKER-FAKTEN (Hilfetext + „Aus dem Tech Tree abgeleitet“) → REGELN (1. Fakten nur aus den Daten; 2. ohne Daten nachschlagen oder mit „(ungeprüft)“ markieren; 3. allgemeines Wissen erlaubt; 4. Flanke/Pocket nur im Teamspiel; 5. machbar für das Niveau; 6. Deutsch, keine Tabellen/Codeblöcke; 7. Stil: Stichpunkte, keine Quellenverweise, keine Absicherungen – siehe U11) → AUSGABEFORMAT. Bei 1v1 sind einzelne Abschnitte anders formuliert („Das Matchup …“).
 
@@ -243,7 +244,7 @@ Tippen + Tab/Enter (übernehmen und weiter) · Pfeiltasten (in der Liste wählen
 
 ## 8. Tests
 - `tests/make_fixture.py <ordner>` erzeugt nachgebaute Daten im geprüften Schema: 11 Völker plus 1 Antike-Volk zum Herausfiltern, Einheiten/Gebäude/Techs mit `LanguageNameId`, Hilfetexte DE/EN mit `<br>\n`, `<b>`, `•`, Namen mit Umbruch („Elite-<br>\nSteppenreiter“).
-- `tests/run_test.py <app-ordner> <fixture-ordner> <screenshot-ordner>`: Playwright (Python, Chromium). Leitet die GitHub-URLs auf die Testdaten um und blockiert Fonts. **92 Prüfungen**, u. a.:
+- `tests/run_test.py <app-ordner> <fixture-ordner> <screenshot-ordner>`: Playwright (Python, Chromium). Leitet die GitHub-URLs auf die Testdaten um und blockiert Fonts. **100 Prüfungen**, u. a.:
   - Datenverarbeitung: fehlende/seltene Einträge, Bereinigung, Antike-Filter
   - Tastaturfluss 3v3, Positionslabels, Prompt-Inhalt, Moduswechsel auf 2v2 (keine Position, Regel 4)
   - Mausauswahl, Esc, Map-Karte samt RMS-Prompt

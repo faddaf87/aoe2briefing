@@ -96,6 +96,7 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:600;font-size:14px;mi
 .intro .txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .intro.done .txt{color:var(--mute);text-decoration:line-through;text-decoration-thickness:1px}
 .intro .act{font-weight:600;color:var(--blue)}
+.tl-note{grid-column:1/-1;margin:0;padding:2px 8px 2px 84px;color:var(--mute);font-size:14px}
 .tl{grid-column:1/-1;margin:0;padding:0;list-style:none;display:grid;gap:2px}
 .tl li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;padding:6px 8px;border-radius:6px;font-size:15px}
 .tl time{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
@@ -190,6 +191,7 @@ label.chk input{width:20px;height:20px}
       </div>
       <p class="next" id="c-next"></p>
       <button id="intro" class="intro" type="button" hidden><b>Intro</b><span class="txt" id="intro-txt"></span><span class="act" id="intro-act"></span></button>
+      <p class="tl-note" id="tl-note" hidden>Die ersten fünf Minuten deckt das Intro ab.</p>
       <ol class="tl" id="tl"></ol>
     </div>
     <div id="secs" class="secs"></div>
@@ -564,7 +566,7 @@ function buildPrompt() {
   L.push('   - Keine Absicherungen und Füllwörter: kein „wahrscheinlich“, „vermutlich“, „möglicherweise“, „könnte“, „es ist zu erwarten“, „ich empfehle“. Ich weiß, dass das Vorschläge und Einschätzungen einer KI sind. Einzige Ausnahme ist die Markierung „(ungeprüft)“, nicht im SPRECHTEXT.');
   L.push('   - Direkt formulieren: „Späher ab Minute 9“ statt „Der Gegner wird wahrscheinlich ab etwa Minute 9 mit Spähern angreifen“. Echte Bedingungen („Wenn er mauert: …“) sind erlaubt.');
   L.push('', '# AUSGABEFORMAT (genau diese Überschriften in dieser Reihenfolge)');
-  L.push('## SPRECHTEXT', 'Wird mir vorgelesen, 60 bis 90 Sekunden. Kurze, ganze Sätze ohne Listen, Klammern, Symbole und Abkürzungen. Reihenfolge: die Map in einem Satz, mein Plan, die größte Gefahr, eine Sache für später.');
+  L.push('## SPRECHTEXT', 'Wird mir vorgelesen, 60 bis 120 Sekunden. Kurze, ganze Sätze ohne Listen, Klammern, Symbole und Abkürzungen. Reihenfolge: die Map in einem Satz, mein Start, mein Plan für die Zeit danach, die größte Gefahr, eine Sache für später, zum Schluss die Zusammenfassung meines Starts. Mein Start sind alle konkreten Schritte der ersten fünf Spielminuten, in der Reihenfolge, in der ich sie ausführe, ohne Uhrzeiten. Die Zusammenfassung beginnt in einer neuen Zeile mit genau diesem Satz, nicht als Überschrift: „Zusammenfassung für die ersten fünf Minuten.“ Danach die Schritte meines Starts noch einmal in derselben Reihenfolge, in höchstens fünf sehr kurzen Sätzen, nichts Neues. Damit endet der SPRECHTEXT. Der ZEITPLAN setzt erst nach diesen fünf Minuten ein.');
   L.push('## KERN', 'Genau drei Zeilen:', 'Map: …', 'Plan: …', 'Achtung: …');
   L.push('## MAP', '2 bis 4 Stichpunkte: was die Map für genau dieses Spiel bedeutet.');
   L.push('## GEGNER', `${n === 1 ? 'Für das Gegnervolk' : 'Pro Gegnervolk eine Unterüberschrift (###)'} mit höchstens drei Stichpunkten: Stärken, Schwächen, worauf ich achten muss.`);
@@ -572,7 +574,7 @@ function buildPrompt() {
   L.push('## SYNERGIEN UND SCHWACHSTELLEN', n === 1 ? 'Das Matchup: wo ich im Vorteil bin und wo der Gegner im Vorteil ist, je 2 bis 3 Stichpunkte.' : '**Wir:** Synergien (inklusive Teamboni) und Schwachstellen unserer Kombination.\n**Gegner:** Synergien und Schwachstellen ihrer Kombination.');
   L.push('## PLAN', `Mein Plan nach Zeitaltern (Dunkle Zeit, Feudalzeit, Ritterzeit, Imperialzeit), je 1 bis 3 Stichpunkte.${n > 1 ? ' Danach ein Stichpunkt zum Teamplan.' : ''}`);
   L.push('## GEGNER-ERWARTUNG', `Was ${n === 1 ? 'der Gegner' : 'das gegnerische Team'} vorhat und woran ich es früh erkenne, 2 bis 4 Stichpunkte.`);
-  L.push('## ZEITPLAN', '6 bis 10 Zeilen, jede genau im Format MM:SS | Hinweis. Spielzeit wie die Uhr im Spiel, erster Eintrag frühestens 01:00, letzter spätestens 40:00. Jeder Hinweis ist ein kurzer, vorlesbarer Satz – er wird mir zu dieser Spielzeit angesagt.');
+  L.push('## ZEITPLAN', '5 bis 8 Zeilen, jede genau im Format MM:SS | Hinweis. Spielzeit wie die Uhr im Spiel, erster Eintrag frühestens 05:00, letzter spätestens 40:00. Die Schritte meines Starts stehen nur im SPRECHTEXT, hier nicht wiederholen. Jeder Hinweis ist ein kurzer, vorlesbarer Satz – er wird mir zu dieser Spielzeit angesagt.');
   return L.join('\n');
 }
 function promptWarnings() {
@@ -687,6 +689,7 @@ function renderBrief() {
   const tl = by('time');
   coach.load(parseTimeline(tl ? tl.text : ''));
   intro.load(txt.trim() ? speechTextOf() : '');
+  $('#tl-note').hidden = !(sp && sp.text) || !coach.events.length;
 }
 function speechTextOf() {
   const by = id => lastSecs.find(s => s.id === id);
@@ -948,7 +951,7 @@ function syncSettingsForm() {
 }
 
 // ---------- Beispiel ----------
-const SAMPLE = ['## SPRECHTEXT', 'Beispiel, nicht geprüft. Arabia ist offen, also wird früh gekämpft. Du spielst Franken und gehst mit Spähern in die Feudalzeit, danach zügig in die Ritterzeit mit Rittern. Die größte Gefahr sind mongolische Späher an deinen Holzfällern. Halte früh zwei Speerkämpfer bereit. Später brauchst du gegen berittene Bogenschützen Plänkler und eigene Ritter.',
+const SAMPLE = ['## SPRECHTEXT', 'Beispiel, nicht geprüft. Arabia ist offen, also wird früh gekämpft. Such zuerst mit dem Kundschafter die Schafe und bring sie zum Dorfzentrum. Du spielst Franken und gehst mit Spähern in die Feudalzeit, danach zügig in die Ritterzeit mit Rittern. Die größte Gefahr sind mongolische Späher an deinen Holzfällern. Halte früh zwei Speerkämpfer bereit. Später brauchst du gegen berittene Bogenschützen Plänkler und eigene Ritter.', 'Zusammenfassung für die ersten fünf Minuten. Schafe mit dem Kundschafter suchen. Schafe zum Dorfzentrum bringen.',
   '## KERN', 'Map: Offen, früher Druck auf beiden Seiten.', 'Plan: Späher in der Feudalzeit, dann schnell Ritter.', 'Achtung: Mongolische Späher an deinen Holzfällern.',
   '## MAP', '- Offene Landkarte: Palisaden an Engstellen statt teurer Mauern.', '- Jagd zählt für einen schnellen Start.',
   '## GEGNER', '### Mongolen', '- Stärken: sehr mobile Kavallerie und berittene Bogenschützen.', '- Schwächen: im Nahkampf gegen schwere Kavallerie im Nachteil.', '- Achten: Holzfäller und Goldminen schützen.',
@@ -956,7 +959,7 @@ const SAMPLE = ['## SPRECHTEXT', 'Beispiel, nicht geprüft. Arabia ist offen, al
   '## SYNERGIEN UND SCHWACHSTELLEN', '- Du bist im Vorteil, wenn es zum direkten Nahkampf kommt.', '- Der Gegner ist im Vorteil, wenn er dich auf Abstand hält.',
   '## PLAN', '- Dunkle Zeit: normaler Start, zwei Speerkämpfer bereithalten.', '- Feudalzeit: Späher, zweiten Holzfällerplatz sichern.', '- Ritterzeit: Ritter und zweites Dorfzentrum.', '- Imperialzeit: Paladine plus Belagerung.',
   '## GEGNER-ERWARTUNG', '- Späher ab etwa Minute neun.', '- Danach berittene Bogenschützen.',
-  '## ZEITPLAN', '00:05 | Test: der Zeitplan läuft.', '02:00 | Kundschafter zurückholen, Schafe bringen.', '06:30 | Zwei Speerkämpfer bereithalten.', '09:00 | Achtung, mongolische Späher möglich.', '13:00 | Plänkler mitbauen.', '17:00 | Ritterzeit klicken, wenn das Gold reicht.', '22:00 | Zweites Dorfzentrum.'].join('\n');
+  '## ZEITPLAN', '00:05 | Test: der Zeitplan läuft.', '06:30 | Zwei Speerkämpfer bereithalten.', '09:00 | Achtung, mongolische Späher möglich.', '13:00 | Plänkler mitbauen.', '17:00 | Ritterzeit klicken, wenn das Gold reicht.', '22:00 | Zweites Dorfzentrum.'].join('\n');
 
 // ---------- Ereignisse ----------
 $('#copy').addEventListener('click', copyPrompt);
