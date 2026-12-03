@@ -11,7 +11,7 @@ Dieses Dokument ist die Grundlage für die Weiterarbeit (z. B. mit Claude Code).
 - **Was:** Eine Web-App (eine HTML-Datei, kein Build), die vor bzw. in den ersten Minuten eines Spiels von *Age of Empires II: Definitive Edition* ein Briefing liefert: Map, Stärken und Schwächen der Gegner, des eigenen Volks und der Verbündeten, Synergien und Schwachstellen beider Teams, Plan und „Worauf einstellen“.
 - **Wie:** Aufstellung per Tastatur eingeben → App baut einen Prompt mit **geprüften Fakten aus den Spieldaten** → Prompt in einen LLM-Chat kopieren → Antwort zurück in die App → Anzeige (2. Monitor), **Vorlesen** und **Zeitplan-Ansagen nach Spielzeit**.
 - **Prinzip:** Das LLM schreibt den Text zusammen und leitet daraus den Plan ab. Die Fakten zu den Völkern liefert die App aus den Spieldaten und nicht das Gedächtnis des Modells.
-- **Status:** Prototyp läuft, 64 automatische Browser-Tests grün. Daten-Abruf am 03.12.2026 erstmals mit **echten Daten** geprüft (56 Völker, siehe §4.3 und D10). Offen: ein echtes Spiel mit echter Chat-Antwort.
+- **Status:** Prototyp läuft, 66 automatische Browser-Tests grün. Daten-Abruf am 03.12.2026 erstmals mit **echten Daten** geprüft (56 Völker, siehe §4.3 und D10). Offen: ein echtes Spiel mit echter Chat-Antwort.
 
 ---
 
@@ -101,6 +101,7 @@ Legende: **übernommen** · **angepasst** · **zurückgestellt** · **verworfen*
 | U8 | „Neues Spiel“ leert Map, Völker und Antwort, behält Modus und Position | Claude | übernommen | Im Ranked ändert sich meist die Map, der Modus nicht. |
 | U9 | Hinweis: Spiel im randlosen Fenster laufen lassen | Claude | übernommen (Hilfe-Dialog) | Damit ein Klick auf den 2. Monitor das Spiel nicht minimiert. |
 | U10 | App auf Deutsch **und** Englisch; die Auswahllisten finden unabhängig von der gewählten Sprache beide Namen („C“ wie „K“ für Cumans/Kumanen) | Inhaber | übernommen; Oberfläche, Prompt und Parser auf Englisch noch offen | **Völker:** funktioniert bereits (geprüft 03.12.2026 mit echten Daten, in den Tests abgesichert). **Maps:** Die Liste kennt nur englische Namen, „Schwarzwald“ findet Black Forest nicht; die Datenquelle enthält keine Map-Namen. Deutsche Namen aus verlässlicher Quelle ergänzen, z. B. den Spieldateien. Zusammen mit der Migration (T8), wenn sie kommt. |
+| U11 | Antworten knapp: Stichpunkte, kein „laut <Quelle>“, keine Absicherungen wie „wahrscheinlich“ (auch nicht in GEGNER-ERWARTUNG) | Inhaber | übernommen (Regel 7 im Prompt) | Dass es KI-Vorschläge sind, ist bekannt und lenkt nur ab. Claude: SPRECHTEXT bleibt in kurzen Sätzen, weil er vorgelesen wird; KERN und ZEITPLAN behalten ihr Format für den Parser. Einzige erlaubte Markierung ist „(ungeprüft)“ bei Völkern oder Maps ohne geprüfte Daten. Wirkung mit echten Chat-Antworten noch prüfen. |
 
 ### 3.5 Technik
 
@@ -186,7 +187,7 @@ Legende: **übernommen** · **angepasst** · **zurückgestellt** · **verworfen*
 
 `## SPRECHTEXT` · `## KERN` (3 Zeilen `Map:`, `Plan:`, `Achtung:`) · `## MAP` · `## GEGNER` (### pro Volk) · `## MEIN TEAM` · `## SYNERGIEN UND SCHWACHSTELLEN` · `## PLAN` · `## GEGNER-ERWARTUNG` · `## ZEITPLAN` (Zeilen `MM:SS | Hinweis`, Spielzeit, 01:00 bis 40:00)
 
-Weitere Teile des Prompts: Rolle und Niveau → SPIEL (Modus, Map, Position, Teams) → MAP-KARTE → VÖLKER-FAKTEN (Hilfetext + „Aus dem Tech Tree abgeleitet“) → REGELN (1. Fakten nur aus den Daten; 2. ohne Daten nachschlagen oder Unsicherheit nennen; 3. allgemeines Wissen erlaubt; 4. Flanke/Pocket nur im Teamspiel; 5. machbar für das Niveau; 6. Deutsch, keine Tabellen/Codeblöcke) → AUSGABEFORMAT. Bei 1v1 sind einzelne Abschnitte anders formuliert („Das Matchup …“).
+Weitere Teile des Prompts: Rolle und Niveau → SPIEL (Modus, Map, Position, Teams) → MAP-KARTE → VÖLKER-FAKTEN (Hilfetext + „Aus dem Tech Tree abgeleitet“) → REGELN (1. Fakten nur aus den Daten; 2. ohne Daten nachschlagen oder mit „(ungeprüft)“ markieren; 3. allgemeines Wissen erlaubt; 4. Flanke/Pocket nur im Teamspiel; 5. machbar für das Niveau; 6. Deutsch, keine Tabellen/Codeblöcke; 7. Stil: Stichpunkte, keine Quellenverweise, keine Absicherungen – siehe U11) → AUSGABEFORMAT. Bei 1v1 sind einzelne Abschnitte anders formuliert („Das Matchup …“).
 
 ### 5.5 Spieluhr (Coach)
 - Spielzeit = Startwert + Echtzeit × Faktor (Standard 1,7). Abgelaufene Hinweise werden markiert und, wenn die Uhr läuft, angesagt (eingereiht, nicht unterbrechend). Beim Stellen der Uhr werden frühere Hinweise still als erledigt markiert.
@@ -223,7 +224,7 @@ Tippen + Tab/Enter (übernehmen und weiter) · Pfeiltasten (in der Liste wählen
 
 ## 8. Tests
 - `tests/make_fixture.py <ordner>` erzeugt nachgebaute Daten im geprüften Schema: 11 Völker plus 1 Antike-Volk zum Herausfiltern, Einheiten/Gebäude/Techs mit `LanguageNameId`, Hilfetexte DE/EN mit `<br>\n`, `<b>`, `•`, Namen mit Umbruch („Elite-<br>\nSteppenreiter“).
-- `tests/run_test.py <app-ordner> <fixture-ordner> <screenshot-ordner>`: Playwright (Python, Chromium). Leitet die GitHub-URLs auf die Testdaten um und blockiert Fonts. **64 Prüfungen**, u. a.:
+- `tests/run_test.py <app-ordner> <fixture-ordner> <screenshot-ordner>`: Playwright (Python, Chromium). Leitet die GitHub-URLs auf die Testdaten um und blockiert Fonts. **66 Prüfungen**, u. a.:
   - Datenverarbeitung: fehlende/seltene Einträge, Bereinigung, Antike-Filter
   - Tastaturfluss 3v3, Positionslabels, Prompt-Inhalt, Moduswechsel auf 2v2 (keine Position, Regel 4)
   - Mausauswahl, Esc, Map-Karte samt RMS-Prompt

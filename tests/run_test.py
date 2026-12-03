@@ -90,6 +90,8 @@ with sync_playwright() as pw:
               "## Dänen (Danes) – KEINE GEPRÜFTEN DATEN", "## xyzneu – KEINE GEPRÜFTEN DATEN", "Fehlt im Tech Tree (haben die meisten Völker): ",
               "Flanke/Pocket", "## ZEITPLAN", "Keine geprüfte Map-Karte"]:
         check("Prompt enthält: " + s, s in prompt)
+    check("Prompt verlangt Stichpunkte ohne Füllwörter", "7. Stil: " in prompt and "Stichpunkte im Telegrammstil" in prompt and "Keine Quellenverweise" in prompt)
+    check("Prompt fordert selbst keine Quelle und keine Absicherung an", "nenne die Quelle" not in prompt and "wahrscheinlich vorhat" not in prompt and "unsicher bist" not in prompt)
     check("Azteken-Fakten im Prompt", "## Azteken (Aztecs)" in prompt and "Stall" in prompt)
     with open(f"{SHOTS}/prompt_3v3.txt", "w") as f: f.write(prompt)
 

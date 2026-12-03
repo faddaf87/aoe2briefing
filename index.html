@@ -528,7 +528,7 @@ function buildPrompt() {
   game.enemy.forEach(v => L.push(`  - ${v ? civTitle(v) : 'unbekannt'}`));
   L.push('', '# MAP-KARTE');
   const card = game.map ? cards[mapKey(game.map)] : null;
-  L.push(card ? card.text : 'Keine geprüfte Map-Karte vorhanden. Beschreibe die Map nur, soweit du sie sicher kennst, und kennzeichne Unsicherheit ausdrücklich.');
+  L.push(card ? card.text : 'Keine geprüfte Map-Karte vorhanden. Beschreibe die Map nur, soweit du sie sicher kennst. Unsicheres weglassen oder nur mit „(ungeprüft)“ markieren.');
   L.push('', civData ? `# VÖLKER-FAKTEN (aus den Spieldaten via aoe2techtree, geladen am ${dateDE(civData.fetchedAt)})` : '# VÖLKER-FAKTEN (keine Daten geladen)');
   const seen = new Set();
   for (const v of [...game.own, ...game.enemy]) {
@@ -546,11 +546,15 @@ function buildPrompt() {
   }
   L.push('', '# REGELN');
   L.push('1. Völkerspezifische Fakten (Boni, Spezialeinheiten, Technologien, Teamboni, fehlende Upgrades) nur aus den VÖLKER-FAKTEN übernehmen. Nichts ergänzen, was dort nicht steht – dein Gedächtnis zu einzelnen Völkern kann veraltet sein.');
-  L.push('2. Für Völker mit „KEINE GEPRÜFTEN DATEN“: Wenn du eine Websuche hast, schlag die aktuellen Boni nach (z. B. Liquipedia oder das Age-of-Empires-Wiki) und nenne die Quelle. Sonst sag klar, dass du bei diesem Volk unsicher bist, und bleib allgemein.');
+  L.push('2. Für Völker mit „KEINE GEPRÜFTEN DATEN“: Wenn du eine Websuche hast, schlag die aktuellen Boni nach (z. B. Liquipedia oder das Age-of-Empires-Wiki). Sonst bleib bei diesem Volk allgemein und markiere es einmal mit „(ungeprüft)“, ohne weitere Erklärung.');
   L.push('3. Allgemeines Spielwissen darfst du nutzen: Konter, typische Timings, Build-Order-Typen, Map-Typen.');
   L.push(team ? '4. Berücksichtige ausdrücklich meine Position und die meiner Verbündeten (Flanke/Pocket).' : '4. In diesem Modus gibt es keine Flanke und keine Pocket-Position – verwende diese Begriffe nicht.');
   L.push('5. Die Pläne müssen für mich machbar sein: wenige, robuste Entscheidungen statt Profi-Micro.');
   L.push('6. Antworte auf Deutsch. Einheiten- und Technamen wie in den VÖLKER-FAKTEN. Keine Tabellen, keine Codeblöcke, kein Text vor der ersten Überschrift.');
+  L.push('7. Stil: Alle Abschnitte außer SPRECHTEXT, KERN und ZEITPLAN bestehen nur aus Stichpunkten (- …), dazu die unten verlangten Unterüberschriften und Zwischentitel. Stichpunkte im Telegrammstil: ein Gedanke, höchstens etwa 12 Wörter, keine Einleitung, kein Fazit, keine Wiederholungen. Für alle Abschnitte gilt:');
+  L.push('   - Keine Quellenverweise: kein „laut …“, „gemäß den Daten“ oder „in den VÖLKER-FAKTEN steht“, keine Links, keine Fußnoten.');
+  L.push('   - Keine Absicherungen und Füllwörter: kein „wahrscheinlich“, „vermutlich“, „möglicherweise“, „könnte“, „es ist zu erwarten“, „ich empfehle“. Ich weiß, dass das Vorschläge und Einschätzungen einer KI sind. Einzige Ausnahme ist die Markierung „(ungeprüft)“, nicht im SPRECHTEXT.');
+  L.push('   - Direkt formulieren: „Späher ab Minute 9“ statt „Der Gegner wird wahrscheinlich ab etwa Minute 9 mit Spähern angreifen“. Echte Bedingungen („Wenn er mauert: …“) sind erlaubt.');
   L.push('', '# AUSGABEFORMAT (genau diese Überschriften in dieser Reihenfolge)');
   L.push('## SPRECHTEXT', 'Wird mir vorgelesen, 60 bis 90 Sekunden. Kurze, ganze Sätze ohne Listen, Klammern, Symbole und Abkürzungen. Reihenfolge: die Map in einem Satz, mein Plan, die größte Gefahr, eine Sache für später.');
   L.push('## KERN', 'Genau drei Zeilen:', 'Map: …', 'Plan: …', 'Achtung: …');
@@ -558,8 +562,8 @@ function buildPrompt() {
   L.push('## GEGNER', `${n === 1 ? 'Für das Gegnervolk' : 'Pro Gegnervolk eine Unterüberschrift (###)'} mit höchstens drei Stichpunkten: Stärken, Schwächen, worauf ich achten muss.`);
   L.push('## MEIN TEAM', n === 1 ? 'Mein Volk: höchstens drei Stichpunkte zu Stärken, Schwächen und meiner Rolle in diesem Matchup.' : 'Zuerst mein Volk, dann die Verbündeten, je eine Unterüberschrift (###) mit höchstens drei Stichpunkten: Stärken, Schwächen, Rolle in diesem Spiel.');
   L.push('## SYNERGIEN UND SCHWACHSTELLEN', n === 1 ? 'Das Matchup: wo ich im Vorteil bin und wo der Gegner im Vorteil ist, je 2 bis 3 Stichpunkte.' : '**Wir:** Synergien (inklusive Teamboni) und Schwachstellen unserer Kombination.\n**Gegner:** Synergien und Schwachstellen ihrer Kombination.');
-  L.push('## PLAN', `Mein Plan nach Zeitaltern (Dunkle Zeit, Feudalzeit, Ritterzeit, Imperialzeit), je 1 bis 3 Stichpunkte.${n > 1 ? ' Danach ein Satz zum Teamplan.' : ''}`);
-  L.push('## GEGNER-ERWARTUNG', `Was ${n === 1 ? 'der Gegner' : 'das gegnerische Team'} wahrscheinlich vorhat und woran ich es früh erkenne, 2 bis 4 Stichpunkte.`);
+  L.push('## PLAN', `Mein Plan nach Zeitaltern (Dunkle Zeit, Feudalzeit, Ritterzeit, Imperialzeit), je 1 bis 3 Stichpunkte.${n > 1 ? ' Danach ein Stichpunkt zum Teamplan.' : ''}`);
+  L.push('## GEGNER-ERWARTUNG', `Was ${n === 1 ? 'der Gegner' : 'das gegnerische Team'} vorhat und woran ich es früh erkenne, 2 bis 4 Stichpunkte.`);
   L.push('## ZEITPLAN', '6 bis 10 Zeilen, jede genau im Format MM:SS | Hinweis. Spielzeit wie die Uhr im Spiel, erster Eintrag frühestens 01:00, letzter spätestens 40:00. Jeder Hinweis ist ein kurzer, vorlesbarer Satz – er wird mir zu dieser Spielzeit angesagt.');
   return L.join('\n');
 }
