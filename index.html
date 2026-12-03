@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AIofEmpires</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: knapp und ruhig – ein Werkzeug für den zweiten Monitor, während man spielt.
+   IDEA: der Kartentisch eines Feldherrn – eigene Marker blau, feindliche rot, wie die Spielerfarben im Spiel.
+   PICTURE: die Aufstellung selbst, daneben das große Briefing mit Spieluhr und Zeitplan.
+   COLOUR and TYPE: Steinschwarz (hell: Papierweiß), Spielerblau für uns, Spielerrot für Gegner; Cinzel für Titel, Inter für alles andere.
+   LAYOUT: links schmale Aufstellung, rechts breites Briefing; unter 1100px gestapelt; Fokusmodus blendet die Aufstellung aus. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#fbfbfa,#121417);--panel:light-dark(#ffffff,#1a1d22);--panel2:light-dark(#f1f0ec,#22262c);
+  --line:light-dark(#dddbd4,#2f343b);--ink:light-dark(#17191c,#ecebe7);--mute:light-dark(#5b5f66,#9ca2aa);
+  --blue:light-dark(#1d5bd0,#629aff);--blue-bg:light-dark(#e8effc,#18243a);--red:light-dark(#bf2f29,#ff6d60);--red-bg:light-dark(#fbeceb,#33191a);
+  --ok:light-dark(#1f7a3a,#4fc477);--warn:light-dark(#9a5a00,#f0a33a);--bad:light-dark(#bf2f29,#ff6d60)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.1}
+h1{font:700 28px/1.05 Cinzel,Georgia,serif;letter-spacing:.02em}
+h2{font:700 17px/1.2 Cinzel,Georgia,serif;letter-spacing:.03em}
+h3{font-size:16px;margin:18px 0 6px}
+a{color:var(--blue)}
+code{font-size:13px;background:var(--panel2);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+kbd{font:600 11px/1 Inter,sans-serif;border:1px solid currentColor;border-radius:4px;padding:2px 4px;opacity:.7;margin-left:4px}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:14px max(3vw,14px);border-bottom:1px solid var(--line);background:var(--panel)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{font:600 15px/1 Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:var(--mute)}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.ghost{background:transparent}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.chip{font:600 14px/1 Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.chip .dot{width:10px;height:10px;border-radius:50%;background:var(--mute)}
+.chip.ok .dot{background:var(--ok)}.chip.warn .dot{background:var(--warn)}.chip.bad .dot{background:var(--bad)}
+.chip.warn{border-color:var(--warn)}.chip.bad{border-color:var(--bad)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;padding:18px max(3vw,14px) 40px;max-width:1800px;margin:0 auto}
+@media(min-width:1100px){.grid{grid-template-columns:minmax(360px,430px) minmax(0,1fr);align-items:start}}
+body.focus .setup{display:none}body.focus .grid{grid-template-columns:minmax(0,1fr)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.setup{display:grid;gap:18px}
+.setup h2{margin-bottom:12px}
+.row,.slot{display:grid;grid-template-columns:118px minmax(0,1fr);gap:10px;align-items:center;margin-bottom:8px}
+.row>label,.slot>label{font-size:14px;color:var(--mute);font-weight:500}
+.row .flag{grid-column:2;font-size:13px;color:var(--mute);margin-top:-4px}
+.combo{position:relative}
+.ci{width:100%;font:500 16px/1.2 Inter,sans-serif;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.combo ul{position:absolute;z-index:20;left:0;right:0;top:calc(100% + 4px);margin:0;padding:4px;list-style:none;max-height:300px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 30px rgb(0 0 0/.25)}
+.combo li{padding:8px 10px;border-radius:6px;cursor:pointer;display:flex;gap:8px;align-items:baseline}
+.combo li small{color:var(--mute);font-size:13px}
+.combo li em{margin-left:auto;font-style:normal;font-size:13px;color:var(--warn)}
+.combo li em.has{color:var(--ok)}
+.combo li.hi{background:var(--blue);color:#fff}.combo li.hi small,.combo li.hi em{color:#fff}
+.combo li.none{color:var(--mute);cursor:default}
+.team{border-radius:10px;padding:10px 12px 4px;margin:12px 0 0}
+.team .lg{font:700 14px/1 Inter,sans-serif;margin:2px 0 10px}
+.team.own{background:var(--blue-bg)}.team.own .lg{color:var(--blue)}
+.team.enemy{background:var(--red-bg)}.team.enemy .lg{color:var(--red)}
+.slot.me>label{color:var(--blue);font-weight:700}
+.slot .flag{grid-column:2;font-size:13px;color:var(--warn);margin-top:-4px}
+.slot .flag:empty,.row .flag:empty{display:none}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.hint{font-size:14px;color:var(--mute);margin:8px 0 0}
+.banner{border:1px solid var(--warn);border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+textarea{width:100%;font:14px/1.45 ui-monospace,Consolas,monospace;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+#answer{font:15px/1.45 Inter,sans-serif}
+details{margin-top:12px}summary{cursor:pointer;font-weight:600;font-size:14px;min-height:32px;display:flex;align-items:center}
+.brief{display:grid;gap:16px}
+.briefhead{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+.briefhead h2{font-size:22px}
+.core{display:grid;gap:10px}
+.core:empty{display:none}
+.core .ln{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;align-items:baseline;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 18px;font-size:22px;line-height:1.3;font-weight:600}
+.core .ln b{font:700 14px/1.2 Inter,sans-serif;color:var(--blue)}
+.core .ln.warn{background:var(--red-bg);border-color:var(--red)}.core .ln.warn b{color:var(--red)}
+.coach{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 22px;align-items:center}
+.clock{font:700 clamp(44px,6vw,72px)/1 Inter,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.clockmeta{font-size:13px;color:var(--mute)}
+.cctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cctl input{width:84px;font:500 16px Inter,sans-serif;min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.cctl .set{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mute)}
+.next{grid-column:1/-1;margin:4px 0 0;font-size:20px;font-weight:600}
+.next.flash{animation:flash 1.6s ease-out}
+@keyframes flash{0%{background:var(--blue);color:#fff}100%{background:transparent}}
+@media(prefers-reduced-motion:reduce){.next.flash{animation:none}}
+.tl{grid-column:1/-1;margin:0;padding:0;list-style:none;display:grid;gap:2px}
+.tl li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;padding:6px 8px;border-radius:6px;font-size:15px}
+.tl time{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.tl li.done{color:var(--mute);text-decoration:line-through;text-decoration-thickness:1px}
+.tl li.next{background:var(--blue-bg)}
+.tl li.none{color:var(--mute);display:block}
+.secs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:16px}
+.sec{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;font-size:16px}
+.sec h2{margin-bottom:8px;color:var(--mute)}
+.sec.s-enemy h2,.sec.s-expect h2{color:var(--red)}.sec.s-team h2,.sec.s-plan h2{color:var(--blue)}
+.sec h4{margin:12px 0 4px;font-size:16px}
+.sec ul,.sec ol{margin:4px 0;padding-left:20px}.sec li{margin:3px 0}.sec li.sub{margin-left:16px}
+.sec p{margin:6px 0}
+.sec.s-speech{grid-column:1/-1}
+.empty{background:var(--panel);border:1px dashed var(--line);border-radius:12px;padding:20px}
+.empty ol{margin:8px 0 0;padding-left:22px}.empty li{margin:6px 0}
+.ov{position:fixed;inset:0;z-index:50;background:rgb(0 0 0/.55);display:grid;place-items:start center;overflow:auto;padding:5vh 12px}
+.ov[hidden]{display:none}
+.panel{width:min(640px,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px 22px}
+.panel.wide{width:min(860px,100%)}
+.ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.x{font-size:26px;line-height:1;width:44px;height:44px;border:0;background:transparent;color:var(--ink);cursor:pointer;border-radius:8px}
+.form{display:grid;gap:14px}
+.form label{display:grid;gap:6px;font-size:14px;font-weight:500}
+.form select,.form input[type=text],.form input[type=number]{font:16px Inter,sans-serif;min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+label.chk{display:flex!important;gap:10px;align-items:center;font-size:15px;font-weight:500;margin-top:10px}
+label.chk input{width:20px;height:20px}
+.drop{display:block;border:2px dashed var(--line);border-radius:10px;padding:18px;text-align:center;cursor:pointer;margin-top:8px}
+.drop.over{border-color:var(--blue);background:var(--blue-bg)}
+.msg{margin-top:12px;font-size:14px;white-space:pre-line}
+.msg.err{color:var(--bad)}
+.kv{display:grid;grid-template-columns:150px minmax(0,1fr);gap:4px 12px;font-size:15px;margin:6px 0}
+.kv dt{color:var(--mute)}.kv dd{margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chips button{font:500 13px Inter,sans-serif;min-height:32px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:80;max-width:min(560px,92vw);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:10px;font-size:15px;box-shadow:0 8px 24px rgb(0 0 0/.3)}
+#toast:empty{display:none}
+.help dl{display:grid;grid-template-columns:150px minmax(0,1fr);gap:6px 12px}.help dt{font-weight:600}.help dd{margin:0}
+@media(max-width:600px){.row,.slot{grid-template-columns:minmax(0,1fr);gap:4px}.row .flag,.slot .flag{grid-column:1}.core .ln{grid-template-columns:minmax(0,1fr);gap:2px;font-size:19px}.coach{grid-template-columns:minmax(0,1fr)}.kv,.help dl{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>AIofEmpires</h1>
+  <div class="tools">
+    <button id="dstat" class="chip" type="button" data-open="ov-data" title="Datenstand der Völkerdaten – klicken zum Aktualisieren"><i class="dot"></i><span>Daten: –</span></button>
+    <button class="btn ghost" type="button" data-open="ov-cards">Map-Karten</button>
+    <button class="btn ghost" type="button" data-open="ov-set">Einstellungen</button>
+    <button class="btn ghost" type="button" data-open="ov-help" aria-label="Hilfe und Tastenkürzel">?</button>
+  </div>
+</header>
+
+<main class="grid">
+  <section class="setup" aria-labelledby="h-setup">
+    <div class="card">
+      <h2 id="h-setup">Aufstellung</h2>
+      <div id="nodata" class="banner" hidden><span>Noch keine Völkerdaten geladen.</span><button class="btn primary" type="button" data-open="ov-data">Daten laden</button></div>
+      <div class="row"><label for="f-map">Map</label>
+        <div class="combo" id="c-map"><input id="f-map" class="ci" data-flow autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" placeholder="Map tippen …"><ul role="listbox" hidden></ul></div>
+        <span class="flag" id="mapflag"></span></div>
+      <div class="row"><label for="f-mode">Modus</label>
+        <div class="combo" id="c-mode"><input id="f-mode" class="ci" data-flow autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false"><ul role="listbox" hidden></ul></div></div>
+      <div class="row" id="row-pos" hidden><label for="f-pos">Meine Position</label>
+        <div class="combo" id="c-pos"><input id="f-pos" class="ci" data-flow autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false"><ul role="listbox" hidden></ul></div></div>
+      <div class="team own" role="group" aria-labelledby="lg-own"><div class="lg" id="lg-own">Mein Team</div><div id="own"></div></div>
+      <div class="team enemy" role="group" aria-labelledby="lg-enemy"><div class="lg" id="lg-enemy">Gegner</div><div id="enemy"></div></div>
+      <div class="actions">
+        <button id="copy" class="btn primary" type="button" data-flow>Prompt kopieren <kbd>Strg</kbd><kbd>Enter</kbd></button>
+        <button id="newgame" class="btn" type="button">Neues Spiel <kbd>Alt</kbd><kbd>N</kbd></button>
+      </div>
+      <details class="prev"><summary>Prompt ansehen</summary><textarea id="prompt" rows="12" readonly></textarea></details>
+    </div>
+    <div class="card">
+      <h2><label for="answer">Antwort aus dem Chat</label></h2>
+      <textarea id="answer" rows="6" placeholder="Komplette Antwort hier einfügen (Strg+V) – das Briefing erscheint sofort."></textarea>
+      <div class="actions"><button id="sample" class="btn ghost" type="button">Beispiel-Antwort laden</button><button id="clear" class="btn ghost" type="button">Leeren</button></div>
+    </div>
+  </section>
+
+  <section class="brief" aria-labelledby="h-brief">
+    <div class="briefhead"><h2 id="h-brief">Briefing</h2>
+      <div class="tools"><button id="speak" class="btn" type="button">Vorlesen <kbd>V</kbd></button><button id="focus" class="btn ghost" type="button">Fokus <kbd>F</kbd></button></div></div>
+    <div id="core" class="core"></div>
+    <div class="card coach" id="coach">
+      <div><div class="clock" id="clock">00:00</div><div class="clockmeta">Spielzeit · Faktor <span id="speedlbl">1,7</span></div></div>
+      <div class="cctl">
+        <button id="c-start" class="btn primary" type="button">Start <kbd>Leertaste</kbd></button>
+        <button id="c-minus" class="btn" type="button" aria-label="10 Sekunden zurück">−10 s</button>
+        <button id="c-plus" class="btn" type="button" aria-label="10 Sekunden vor">+10 s</button>
+        <button id="c-reset" class="btn ghost" type="button">Zurücksetzen</button>
+        <label class="set" for="c-set">Uhr stellen <input id="c-set" placeholder="MM:SS" inputmode="numeric" autocomplete="off"></label>
+      </div>
+      <p class="next" id="c-next"></p>
+      <ol class="tl" id="tl"></ol>
+    </div>
+    <div id="secs" class="secs"></div>
+    <div id="empty" class="empty">
+      <h2>So geht's</h2>
+      <ol>
+        <li>Links die Aufstellung ausfüllen: tippen, <kbd>Tab</kbd> übernimmt den ersten Treffer und springt weiter.</li>
+        <li><kbd>Strg</kbd><kbd>Enter</kbd> kopiert den Prompt. Im Chat einfügen und abschicken.</li>
+        <li>Die Antwort komplett kopieren und links unten einfügen – sie wird angezeigt und vorgelesen.</li>
+        <li>Wenn die Spieluhr losläuft: <kbd>Leertaste</kbd> (oder „Start“). Die Zeitplan-Hinweise werden zur passenden Spielzeit angesagt.</li>
+      </ol>
+    </div>
+  </section>
+</main>
+
+<div class="ov" id="ov-data" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="h-data">
+  <div class="ph"><h2 id="h-data">Völkerdaten</h2><button class="x" type="button" data-close aria-label="Schließen">×</button></div>
+  <div id="d-info"></div>
+  <div class="actions"><button id="d-update" class="btn primary" type="button">Jetzt aktualisieren</button></div>
+  <label class="chk"><input type="checkbox" id="d-auto"> Beim Öffnen automatisch aktualisieren, wenn älter als 7 Tage</label>
+  <div id="d-msg" class="msg"></div>
+  <details id="d-manual"><summary>Manuell laden (falls der direkte Abruf blockiert ist)</summary>
+    <p class="hint">Diese drei Dateien herunterladen und unten auswählen oder hineinziehen. Die beiden strings.json werden am Inhalt erkannt.</p>
+    <ul>
+      <li><a href="https://raw.githubusercontent.com/SiegeEngineers/aoe2techtree/master/data/data.json" target="_blank" rel="noopener">data.json</a></li>
+      <li><a href="https://raw.githubusercontent.com/SiegeEngineers/aoe2techtree/master/data/locales/de/strings.json" target="_blank" rel="noopener">strings.json (Deutsch)</a></li>
+      <li><a href="https://raw.githubusercontent.com/SiegeEngineers/aoe2techtree/master/data/locales/en/strings.json" target="_blank" rel="noopener">strings.json (Englisch)</a></li>
+    </ul>
+    <label class="drop" id="d-drop" for="d-files"><input type="file" id="d-files" multiple accept=".json,application/json" hidden>Dateien wählen oder hierher ziehen</label>
+  </details>
+  <p class="hint">Quelle: <a href="https://github.com/SiegeEngineers/aoe2techtree" target="_blank" rel="noopener">aoe2techtree</a> (aus den Spieldateien erzeugt). Die Quelle kann einem Spiel-Update hinterherhinken – Völker, die dort noch fehlen, sind im Prompt als „ohne geprüfte Daten“ markiert.</p>
+</div></div>
+
+<div class="ov" id="ov-cards" hidden><div class="panel wide" role="dialog" aria-modal="true" aria-labelledby="h-cards">
+  <div class="ph"><h2 id="h-cards">Map-Karten</h2><button class="x" type="button" data-close aria-label="Schließen">×</button></div>
+  <p class="hint">Eine Map-Karte ist eine kurze, geprüfte Beschreibung der Map (Gold, Stein, Jagd, Gefahren …). Sie wird in den Prompt eingefügt.</p>
+  <div class="row" style="margin-top:12px"><label for="k-map">Map</label>
+    <div class="combo" id="c-kmap"><input id="k-map" class="ci" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" placeholder="Map wählen …"><ul role="listbox" hidden></ul></div></div>
+  <div id="k-chips" class="chips"></div>
+  <h3>1. Aus dem Map-Skript erzeugen</h3>
+  <p class="hint">Die Skripte (.rms) liegen im Spielordner, meist unter <code>resources/_common/drs/gamedata_x2/</code>, z. B. <code>Arabia.rms</code>. Datei wählen → Prompt kopieren → im Chat abschicken → Antwort unten einfügen → Speichern.</p>
+  <div class="actions"><input type="file" id="k-rms" accept=".rms,.inc,.txt" hidden><button id="k-pick" class="btn" type="button">RMS-Datei wählen</button><button id="k-copy" class="btn primary" type="button" disabled>RMS-Prompt kopieren</button></div>
+  <p id="k-rmsinfo" class="hint"></p>
+  <h3>2. Karte</h3>
+  <textarea id="k-text" rows="9" placeholder="Map-Karte hier einfügen oder selbst schreiben …"></textarea>
+  <div class="actions"><button id="k-save" class="btn primary" type="button">Speichern</button><button id="k-del" class="btn ghost" type="button">Löschen</button></div>
+  <details><summary>Sichern und übertragen (Export &amp; Import)</summary>
+    <p class="hint">Map-Karten und Einstellungen als Text, z. B. für ein anderes Gerät.</p>
+    <textarea id="k-io" rows="5"></textarea>
+    <div class="actions"><button id="k-export" class="btn" type="button">Export kopieren</button><button id="k-import" class="btn" type="button">Aus Textfeld importieren</button></div>
+  </details>
+</div></div>
+
+<div class="ov" id="ov-set" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="h-set">
+  <div class="ph"><h2 id="h-set">Einstellungen</h2><button class="x" type="button" data-close aria-label="Schließen">×</button></div>
+  <div class="form">
+    <label>Sprache der Völker- und Einheitennamen<select id="s-lang"><option value="de">Deutsch</option><option value="en">English</option></select></label>
+    <label>Über mich (steht im Prompt)<input id="s-level" type="text"></label>
+    <label>Stimme<select id="s-voice"></select></label>
+    <label>Sprechtempo: <span id="s-rate-v"></span><input id="s-rate" type="range" min="0.7" max="1.6" step="0.05"></label>
+    <label>Spielgeschwindigkeit (Ranked „Normal“ = 1,7 – die Spieluhr läuft so viel schneller als echte Zeit)<input id="s-speed" type="number" min="0.5" max="3" step="0.1"></label>
+  </div>
+  <label class="chk"><input id="s-auto" type="checkbox"> Briefing nach dem Einfügen automatisch vorlesen</label>
+  <label class="chk"><input id="s-coach" type="checkbox"> Zeitplan-Hinweise ansagen</label>
+  <div class="actions"><button id="s-test" class="btn" type="button">Stimme testen</button></div>
+</div></div>
+
+<div class="ov" id="ov-help" hidden><div class="panel help" role="dialog" aria-modal="true" aria-labelledby="h-help">
+  <div class="ph"><h2 id="h-help">Tastenkürzel</h2><button class="x" type="button" data-close aria-label="Schließen">×</button></div>
+  <dl>
+    <dt>Tippen + Tab</dt><dd>übernimmt den markierten Treffer und springt weiter (Enter ebenso, Pfeiltasten wählen)</dd>
+    <dt>Strg + Enter</dt><dd>Prompt kopieren</dd>
+    <dt>Alt + N</dt><dd>Neues Spiel (Map, Völker und Antwort leeren)</dd>
+    <dt>Leertaste</dt><dd>Spieluhr starten / pausieren</dd>
+    <dt>← / →</dt><dd>Spieluhr 10 s zurück / vor</dd>
+    <dt>V</dt><dd>Briefing vorlesen / stoppen</dd>
+    <dt>F</dt><dd>Fokusmodus (nur Briefing)</dd>
+    <dt>Esc</dt><dd>Dialog schließen, Vorlesen stoppen</dd>
+  </dl>
+  <p class="hint">Damit ein Klick auf den zweiten Monitor das Spiel nicht minimiert, das Spiel im randlosen Fenster- bzw. Fenstermodus laufen lassen. Tastenkürzel wirken nur, wenn dieses Fenster den Fokus hat.</p>
+</div></div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+'use strict';
+// ---------- Konstanten ----------
+const SOURCES = ['https://raw.githubusercontent.com/SiegeEngineers/aoe2techtree/master/data/', 'https://aoe2techtree.net/data/'];
+const LS = {data:'aoe2b.data.v1', settings:'aoe2b.settings.v1', cards:'aoe2b.cards.v1', game:'aoe2b.game.v1', answer:'aoe2b.answer.v1'};
+const DEFAULTS = {lang:'de', level:'Gelegenheitsspieler', voice:'', rate:1.05, speed:1.7, autoSpeak:true, coachVoice:true, autoUpdate:false};
+const MAPS = ['Acropolis','African Clearing','Alpine Lakes','Arabia','Arena','Atacama','Baltic','Black Forest','Border Dispute','Budapest','Coastal','Coastal Forest','Continental','Crownwood','Enclosed','Fortified Clearing','Fortress','Four Lakes','Ghost Lake','Glade','Gold Rush','Golden Pit','Graupel','Graveyards','Haboob','Hideout','Highland','Hill Fort','Islands','Kilimanjaro','Land Nomad','Loch Ness','Lombardia','Marketplace','Mediterranean','MegaRandom','Migration','Nomad','Northern Isles','Oasis','Pilgrims','Rivers','Runestones','Scandinavia','Seasons','Socotra','Steppe','Team Islands','Team Moats','Valley','Yucatan'];
+// Nur genutzt, solange keine Daten geladen sind (deutsche Namen aus dem Kopf, werden durch die Daten ersetzt)
+const FALLBACK = 'Armenians:Armenier,Aztecs:Azteken,Bengalis:Bengalen,Berbers:Berber,Bohemians:Böhmen,Britons:Briten,Bulgarians:Bulgaren,Burgundians:Burgunder,Burmese:Birmanen,Byzantines:Byzantiner,Celts:Kelten,Chinese:Chinesen,Cumans:Kumanen,Dravidians:Draviden,Ethiopians:Äthiopier,Franks:Franken,Georgians:Georgier,Goths:Goten,Gurjaras:Gurjaras,Hindustanis:Hindustaner,Huns:Hunnen,Incas:Inka,Italians:Italiener,Japanese:Japaner,Jurchens:Jurchens,Khitans:Khitans,Khmer:Khmer,Koreans:Koreaner,Lithuanians:Litauer,Magyars:Magyaren,Malay:Malaien,Malians:Malier,Mapuche:Mapuche,Mayans:Maya,Mongols:Mongolen,Muisca:Muisca,Persians:Perser,Poles:Polen,Portuguese:Portugiesen,Romans:Römer,Saracens:Sarazenen,Shu:Shu,Sicilians:Sizilianer,Slavs:Slawen,Spanish:Spanier,Tatars:Tataren,Teutons:Teutonen,Tupi:Tupi,Turks:Türken,Vietnamese:Vietnamesen,Vikings:Wikinger,Wei:Wei,Wu:Wu'.split(',').map(p => p.split(':'));
+// Völker, die im Spiel existieren, in der Datenquelle aber (noch) fehlen können
+const EXTRA = [{key:'Danes', de:'Dänen', en:'Danes'}, {key:'Saxons', de:'Angelsachsen', en:'Saxons', alias:'Sachsen'}, {key:'Varangians', de:'Waräger', en:'Varangians'}];
+const MODES = ['1v1','2v2','3v3','4v4'];
+
+// ---------- Helfer ----------
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss');
+const mapKey = s => norm(s).replace(/[^a-z0-9]/g, '');
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+};
+const fmt = s => { s = Math.max(0, Math.floor(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+const dateDE = iso => { const d = new Date(iso); return isNaN(d) ? '–' : d.toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric'}); };
+let toastTimer;
+function toast(t, ms = 4500) { const el = $('#toast'); el.textContent = t; clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.textContent = ''; }, ms); }
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) {
+    const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (_) {} ta.remove(); return ok;
+  }
+}
+
+// ---------- Daten verarbeiten (aoe2techtree) ----------
+function cleanText(s) {
+  return String(s ?? '').replace(/\\n/g, '\n').replace(/\r/g, '').replace(/<br\s*\/?>[ \t]*\n?/gi, '\n').replace(/<\/?[a-z][^>]*>/gi, '')
+    .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+    .replace(/[ \t]+\n/g, '\n').replace(/\n[ \t]+/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+const cleanName = s => cleanText(s).replace(/-\s*\n\s*/g, '-').replace(/\s*\n\s*/g, ' ').trim();
+
+function processTechtree(data, strs, source) {
+  if (!data || typeof data !== 'object' || !data.civs || typeof data.civs !== 'object') throw new Error('data.json enthält kein "civs"-Objekt – hat sich das Format geändert?');
+  const det = data.data || {};
+  const all = Object.entries(data.civs).filter(([, c]) => c && typeof c === 'object' && !(typeof c.era === 'string' && /antiq/i.test(c.era)));
+  if (!all.length) throw new Error('Keine Völker in data.json gefunden.');
+  const cats = ['Unit', 'Building', 'Tech'];
+  const cnt = {}; cats.forEach(c => { cnt[c] = new Map(); });
+  for (const [, c] of all) for (const cat of cats) for (const id of new Set((c[cat] || []).map(String))) cnt[cat].set(id, (cnt[cat].get(id) || 0) + 1);
+  const n = all.length;
+  const langs = Object.keys(strs).filter(l => strs[l] && typeof strs[l] === 'object');
+  if (!langs.length) throw new Error('Keine strings.json vorhanden.');
+  const nameOf = (cat, id, S) => {
+    const e = det[cat] && det[cat][id]; if (!e) return null;
+    const sid = e.LanguageNameId ?? e.LanguageNameID ?? e.name_string_id;
+    // Namen stehen in strings.json bei LanguageNameId + 9000 (Einheiten, Gebäude) bzw. + 10000 (Techs), einzelne direkt unter der ID
+    let s = sid != null ? S[String(+sid + (cat === 'Tech' ? 10000 : 9000))] || S[String(sid)] : null;
+    if (!s && typeof e.Name === 'string') s = e.Name;
+    if (!s) return null;
+    s = cleanName(s);
+    return s && !/^\d+$/.test(s) ? s : null;
+  };
+  const sorted = {}; cats.forEach(cat => { sorted[cat] = [...cnt[cat].entries()].sort((a, b) => b[1] - a[1]); });
+  const civs = {};
+  for (const [key, c] of all) {
+    const mine = {}; cats.forEach(cat => { mine[cat] = new Set((c[cat] || []).map(String)); });
+    const rec = {key};
+    for (const l of langs) {
+      const S = strs[l];
+      const name = cleanName(S[String(c.name_string_id)] || '') || key;
+      const help = cleanText(S[String(c.help_string_id)] || '');
+      const missing = [], rare = [], seen = new Set();
+      for (const cat of cats) for (const [id, k] of sorted[cat]) {
+        const share = k / n;
+        if (share >= 0.6 && !mine[cat].has(id)) { const nm = nameOf(cat, id, S); if (nm && !seen.has('m' + nm)) { seen.add('m' + nm); missing.push(nm); } }
+        else if (cat !== 'Tech' && k >= 2 && share <= 0.4 && mine[cat].has(id)) { const nm = nameOf(cat, id, S); if (nm && !seen.has('r' + nm)) { seen.add('r' + nm); rare.push(nm); } }
+      }
+      rec[l] = {name, help, missing: missing.slice(0, 40), rare: rare.slice(0, 25)};
+    }
+    civs[key] = rec;
+  }
+  return {v: 1, source, fetchedAt: new Date().toISOString(), langs, civs};
+}
+function diffData(o, nw) {
+  if (!o || !o.civs) return null;
+  const sig = r => JSON.stringify(r ? [r.en ? r.en.help : r.de && r.de.help, r.en ? r.en.missing : r.de && r.de.missing] : '');
+  return {
+    added: Object.keys(nw.civs).filter(k => !o.civs[k]),
+    removed: Object.keys(o.civs).filter(k => !nw.civs[k]),
+    changed: Object.keys(nw.civs).filter(k => o.civs[k] && sig(o.civs[k]) !== sig(nw.civs[k]))
+  };
+}
+function detectLang(S, data) {
+  let same = 0, tot = 0;
+  for (const [k, c] of Object.entries(data.civs)) { const v = S[String(c.name_string_id)]; if (typeof v === 'string') { tot++; if (cleanName(v) === k) same++; } }
+  if (!tot) return null;
+  return same / tot > 0.5 ? 'en' : 'de';
+}
+
+// ---------- Zustand ----------
+let settings = Object.assign({}, DEFAULTS, store.get(LS.settings, {}));
+let civData = store.get(LS.data, null); if (!civData || !civData.civs) civData = null;
+let cards = store.get(LS.cards, {}); if (!cards || typeof cards !== 'object') cards = {};
+let game = Object.assign({map: '', mode: '1v1', pos: 'flank', own: [''], enemy: ['']}, store.get(LS.game, {}));
+if (!MODES.includes(game.mode)) game.mode = '1v1';
+let lastDiff = null;
+
+const saveSettings = () => store.set(LS.settings, settings);
+function saveGame() { store.set(LS.game, game); $('#prompt').value = buildPrompt(); updateFlags(); }
+
+// ---------- Optionen ----------
+function civRec(v) { return civData && civData.civs[v] ? civData.civs[v] : null; }
+function civLabel(v) {
+  if (!v) return '';
+  const r = civRec(v), lang = settings.lang;
+  if (r) { const L = r[lang] || r.de || r.en; return L.name; }
+  const x = EXTRA.find(x => x.key === v); if (x) return lang === 'de' ? x.de : x.en;
+  const f = FALLBACK.find(f => f[0] === v); if (f) return lang === 'de' ? f[1] : f[0];
+  return v;
+}
+function civOptions() {
+  const opts = [], lang = settings.lang;
+  if (civData) {
+    for (const [k, r] of Object.entries(civData.civs)) {
+      const L = r[lang] || r.de || r.en, en = r.en ? r.en.name : k;
+      opts.push({value: k, label: L.name, sub: L.name !== en ? en : '', search: norm([L.name, k, r.de && r.de.name, en].join(' '))});
+    }
+  } else {
+    for (const [k, de] of FALLBACK) { const lab = lang === 'de' ? de : k; opts.push({value: k, label: lab, sub: lab !== k ? k : '', search: norm(k + ' ' + de), tag: 'ohne Daten'}); }
+  }
+  for (const x of EXTRA) if (!civData || !civData.civs[x.key]) {
+    const lab = lang === 'de' ? x.de : x.en;
+    if (!opts.some(o => o.value === x.key)) opts.push({value: x.key, label: lab, sub: lab !== x.key ? x.key : '', search: norm([x.key, x.de, x.en, x.alias].join(' ')), tag: 'ohne Daten'});
+  }
+  return opts.sort((a, b) => a.label.localeCompare(b.label, 'de'));
+}
+function mapOptions() {
+  const names = new Map(); MAPS.forEach(m => names.set(mapKey(m), m));
+  Object.values(cards).forEach(c => { if (c && c.name) names.set(mapKey(c.name), c.name); });
+  return [...names.values()].sort((a, b) => a.localeCompare(b, 'de')).map(m => ({value: m, label: m, search: norm(m), tag: cards[mapKey(m)] ? 'Karte' : '', has: true}));
+}
+const modeOptions = () => MODES.map(m => ({value: m, label: m, search: m + ' ' + m[0]}));
+const posOptions = () => [{value: 'flank', label: 'Flanke', search: 'flanke flank aussen'}, {value: 'pocket', label: 'Pocket', search: 'pocket mitte'}];
+function ownLabels(n, pos) {
+  if (n === 1) return ['Ich'];
+  if (n === 2) return ['Ich', 'Partner'];
+  if (n === 3) return pos === 'pocket' ? ['Ich – Pocket (Mitte)', 'Flanke', 'Flanke'] : ['Ich – Flanke', 'Pocket (Mitte)', 'Flanke (andere Seite)'];
+  return pos === 'pocket' ? ['Ich – Pocket', 'Flanke neben mir', 'Pocket (andere Seite)', 'Flanke (andere Seite)'] : ['Ich – Flanke', 'Pocket neben mir', 'Pocket (andere Seite)', 'Flanke (andere Seite)'];
+}
+
+// ---------- Combobox (Tastatur: tippen, Tab/Enter übernimmt) ----------
+let comboSeq = 0;
+function makeCombo(root, cfg) {
+  const inp = $('input', root), ul = $('ul', root), lid = 'cl' + (++comboSeq);
+  ul.id = lid; inp.setAttribute('aria-controls', lid);
+  let value = cfg.value || '', filtered = [], hi = -1, dirty = false, open = false;
+  const labelOf = v => { if (!v) return ''; const o = cfg.getOptions().find(o => o.value === v); return o ? o.label : (cfg.labelOf ? cfg.labelOf(v) : v); };
+  function render() {
+    ul.innerHTML = filtered.length ? filtered.map((o, i) => `<li role="option" id="${lid}-${i}" data-i="${i}" class="${i === hi ? 'hi' : ''}" aria-selected="${i === hi}">${esc(o.label)}${o.sub ? `<small>${esc(o.sub)}</small>` : ''}${o.tag ? `<em class="${o.has ? 'has' : ''}">${esc(o.tag)}</em>` : ''}</li>`).join('')
+      : `<li class="none">${cfg.allowFree ? 'Kein Treffer – Tab übernimmt den Text' : 'Kein Treffer'}</li>`;
+    if (hi >= 0) inp.setAttribute('aria-activedescendant', `${lid}-${hi}`); else inp.removeAttribute('aria-activedescendant');
+    const h = $('.hi', ul); if (h) h.scrollIntoView({block: 'nearest'});
+  }
+  function filter(q) {
+    const opts = cfg.getOptions(), nq = norm(q).trim();
+    if (!nq) { filtered = opts; hi = Math.max(0, opts.findIndex(o => o.value === value)); if (!opts.length) hi = -1; return; }
+    const sc = [];
+    for (const o of opts) {
+      const s = o.search || norm(o.label), l = norm(o.label); let r = -1;
+      if (l.startsWith(nq)) r = 0; else if (s.split(/\s+/).some(w => w.startsWith(nq))) r = 1; else if (s.includes(nq)) r = 2;
+      if (r >= 0) sc.push([r, o]);
+    }
+    sc.sort((a, b) => a[0] - b[0]); filtered = sc.map(x => x[1]); hi = filtered.length ? 0 : -1;
+  }
+  const show = () => { open = true; ul.hidden = false; inp.setAttribute('aria-expanded', 'true'); render(); };
+  const hide = () => { open = false; ul.hidden = true; inp.setAttribute('aria-expanded', 'false'); };
+  function setVal(v, silent) { value = v; inp.value = labelOf(v); root.classList.toggle('filled', !!v); if (!silent && cfg.onCommit) cfg.onCommit(v); }
+  function commit() {
+    if (!dirty) { inp.value = labelOf(value); return; }
+    dirty = false;
+    const q = inp.value.trim();
+    if (!q) { if (cfg.required) inp.value = labelOf(value); else setVal(''); }
+    else if (hi >= 0 && filtered[hi]) setVal(filtered[hi].value);
+    else if (cfg.allowFree) setVal(q);
+    else inp.value = labelOf(value);
+  }
+  let mouseFocus = false;
+  inp.addEventListener('mousedown', () => { if (document.activeElement !== inp) mouseFocus = true; });
+  inp.addEventListener('mouseup', e => { if (mouseFocus) { e.preventDefault(); inp.select(); mouseFocus = false; } });
+  // Liste nur bei Mausklick sofort zeigen; per Tastatur erscheint sie beim Tippen oder mit Pfeil runter
+  // Text sofort markieren, damit Tippen ihn ersetzt (synchron – ein verzögertes select() kollidiert mit schnellem Tippen)
+  inp.addEventListener('focus', () => { dirty = false; filter(''); if (mouseFocus) show(); inp.select(); });
+  inp.addEventListener('click', () => { if (!open) { filter(dirty ? inp.value : ''); show(); } });
+  inp.addEventListener('input', () => { dirty = true; filter(inp.value); show(); });
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault(); if (!open) { filter(dirty ? inp.value : ''); show(); }
+      if (filtered.length) { hi = (hi + (e.key === 'ArrowDown' ? 1 : -1) + filtered.length) % filtered.length; dirty = true; }
+      render();
+    } else if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); commit(); hide(); focusNext(inp); }
+    else if (e.key === 'Tab') { commit(); hide(); }
+    else if (e.key === 'Escape' && open) { e.preventDefault(); e.stopPropagation(); dirty = false; inp.value = labelOf(value); hide(); }
+  });
+  inp.addEventListener('blur', () => { commit(); hide(); });
+  ul.addEventListener('mousedown', e => { e.preventDefault(); const li = e.target.closest('li[data-i]'); if (!li) return; hi = +li.dataset.i; dirty = true; commit(); hide(); focusNext(inp); });
+  setVal(value, true);
+  return {get value() { return value; }, set(v) { setVal(v, true); }, refresh() { inp.value = labelOf(value); }, focus() { inp.focus(); }, input: inp};
+}
+function focusNext(el) {
+  const f = $$('[data-flow]').filter(x => !x.disabled && x.offsetParent !== null);
+  const i = f.indexOf(el); const nx = f[i + 1] || $('#copy'); if (nx && nx !== el) nx.focus();
+}
+
+// ---------- Aufstellung ----------
+const mapCombo = makeCombo($('#c-map'), {getOptions: mapOptions, allowFree: true, value: game.map, onCommit: v => { game.map = v; saveGame(); }});
+const modeCombo = makeCombo($('#c-mode'), {getOptions: modeOptions, required: true, value: game.mode, onCommit: v => { game.mode = v; rebuildTeams(); }});
+const posCombo = makeCombo($('#c-pos'), {getOptions: posOptions, required: true, value: game.pos, onCommit: v => { game.pos = v; rebuildTeams(); }});
+let ownCombos = [], enemyCombos = [];
+function slotHTML(t, i, l) {
+  const id = `f-${t}${i}`;
+  return `<div class="slot${t === 'o' && i === 0 ? ' me' : ''}"><label for="${id}">${esc(l)}</label><div class="combo" id="c-${t}${i}"><input id="${id}" class="ci" data-flow autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" placeholder="Volk tippen …"><ul role="listbox" hidden></ul></div><span class="flag" id="fl-${t}${i}"></span></div>`;
+}
+function rebuildTeams() {
+  const n = +game.mode[0] || 1;
+  game.own = Array.from({length: n}, (_, i) => game.own[i] || '');
+  game.enemy = Array.from({length: n}, (_, i) => game.enemy[i] || '');
+  $('#row-pos').hidden = n < 3;
+  $('#own').innerHTML = ownLabels(n, game.pos).map((l, i) => slotHTML('o', i, l)).join('');
+  $('#enemy').innerHTML = game.enemy.map((_, i) => slotHTML('e', i, n === 1 ? 'Gegner' : `Gegner ${i + 1}`)).join('');
+  ownCombos = game.own.map((v, i) => makeCombo($(`#c-o${i}`), {getOptions: civOptions, labelOf: civLabel, allowFree: true, value: v, onCommit: x => { game.own[i] = x; saveGame(); }}));
+  enemyCombos = game.enemy.map((v, i) => makeCombo($(`#c-e${i}`), {getOptions: civOptions, labelOf: civLabel, allowFree: true, value: v, onCommit: x => { game.enemy[i] = x; saveGame(); }}));
+  saveGame();
+}
+function updateFlags() {
+  const f = (v, el) => { if (el) el.textContent = v && !civRec(v) ? 'ohne geprüfte Daten – der Chat soll nachschlagen' : ''; };
+  game.own.forEach((v, i) => f(v, $(`#fl-o${i}`)));
+  game.enemy.forEach((v, i) => f(v, $(`#fl-e${i}`)));
+  $('#mapflag').textContent = game.map ? (cards[mapKey(game.map)] ? 'Map-Karte vorhanden' : 'keine Map-Karte (unter „Map-Karten“ anlegen)') : '';
+}
+function refreshCombos() { [mapCombo, modeCombo, posCombo, ...ownCombos, ...enemyCombos].forEach(c => c.refresh()); updateFlags(); }
+
+// ---------- Prompt ----------
+function civTitle(v) { const lab = civLabel(v); const r = civRec(v); const en = r && r.en ? r.en.name : v; return lab === en ? lab : `${lab} (${en})`; }
+function buildPrompt() {
+  const n = +game.mode[0] || 1, lang = settings.lang, team = n >= 3;
+  const labs = ownLabels(n, game.pos);
+  const L = [];
+  L.push('Du bist mein Coach für Age of Empires II: Definitive Edition.');
+  L.push(`Über mich: ${settings.level}. Das Spiel beginnt gerade. Ich höre und lese deine Antwort, während ich die ersten Minuten spiele – also knapp, konkret und nach Wichtigkeit sortiert.`);
+  L.push('', '# SPIEL');
+  L.push(`- Modus: ${game.mode}`);
+  L.push(`- Map: ${game.map || 'unbekannt'}`);
+  if (team) L.push(`- Meine Position: ${game.pos === 'pocket' ? 'Pocket' : 'Flanke'}`);
+  L.push('- Mein Team:');
+  game.own.forEach((v, i) => L.push(`  - ${labs[i]}: ${v ? civTitle(v) : 'unbekannt'}`));
+  L.push(team ? '- Gegner (Positionen unbekannt):' : '- Gegner:');
+  game.enemy.forEach(v => L.push(`  - ${v ? civTitle(v) : 'unbekannt'}`));
+  L.push('', '# MAP-KARTE');
+  const card = game.map ? cards[mapKey(game.map)] : null;
+  L.push(card ? card.text : 'Keine geprüfte Map-Karte vorhanden. Beschreibe die Map nur, soweit du sie sicher kennst, und kennzeichne Unsicherheit ausdrücklich.');
+  L.push('', civData ? `# VÖLKER-FAKTEN (aus den Spieldaten via aoe2techtree, geladen am ${dateDE(civData.fetchedAt)})` : '# VÖLKER-FAKTEN (keine Daten geladen)');
+  const seen = new Set();
+  for (const v of [...game.own, ...game.enemy]) {
+    if (!v || seen.has(v)) continue; seen.add(v);
+    const r = civRec(v);
+    if (r) {
+      const D = r[lang] || r.de || r.en;
+      L.push('', `## ${civTitle(v)}`, D.help || '(keine Beschreibung in den Daten)');
+      if (D.missing.length || D.rare.length) L.push('', 'Aus dem Tech Tree abgeleitet:');
+      if (D.missing.length) L.push(`- Fehlt im Tech Tree (haben die meisten Völker): ${D.missing.join(', ')}`);
+      if (D.rare.length) L.push(`- Seltenere Einheiten/Gebäude, die dieses Volk hat: ${D.rare.join(', ')}`);
+    } else {
+      L.push('', `## ${civTitle(v)} – KEINE GEPRÜFTEN DATEN`, 'Dieses Volk fehlt in meiner Datenquelle (vermutlich neu oder ein Tippfehler).');
+    }
+  }
+  L.push('', '# REGELN');
+  L.push('1. Völkerspezifische Fakten (Boni, Spezialeinheiten, Technologien, Teamboni, fehlende Upgrades) nur aus den VÖLKER-FAKTEN übernehmen. Nichts ergänzen, was dort nicht steht – dein Gedächtnis zu einzelnen Völkern kann veraltet sein.');
+  L.push('2. Für Völker mit „KEINE GEPRÜFTEN DATEN“: Wenn du eine Websuche hast, schlag die aktuellen Boni nach (z. B. Liquipedia oder das Age-of-Empires-Wiki) und nenne die Quelle. Sonst sag klar, dass du bei diesem Volk unsicher bist, und bleib allgemein.');
+  L.push('3. Allgemeines Spielwissen darfst du nutzen: Konter, typische Timings, Build-Order-Typen, Map-Typen.');
+  L.push(team ? '4. Berücksichtige ausdrücklich meine Position und die meiner Verbündeten (Flanke/Pocket).' : '4. In diesem Modus gibt es keine Flanke und keine Pocket-Position – verwende diese Begriffe nicht.');
+  L.push('5. Die Pläne müssen für mich machbar sein: wenige, robuste Entscheidungen statt Profi-Micro.');
+  L.push('6. Antworte auf Deutsch. Einheiten- und Technamen wie in den VÖLKER-FAKTEN. Keine Tabellen, keine Codeblöcke, kein Text vor der ersten Überschrift.');
+  L.push('', '# AUSGABEFORMAT (genau diese Überschriften in dieser Reihenfolge)');
+  L.push('## SPRECHTEXT', 'Wird mir vorgelesen, 60 bis 90 Sekunden. Kurze, ganze Sätze ohne Listen, Klammern, Symbole und Abkürzungen. Reihenfolge: die Map in einem Satz, mein Plan, die größte Gefahr, eine Sache für später.');
+  L.push('## KERN', 'Genau drei Zeilen:', 'Map: …', 'Plan: …', 'Achtung: …');
+  L.push('## MAP', '2 bis 4 Stichpunkte: was die Map für genau dieses Spiel bedeutet.');
+  L.push('## GEGNER', `${n === 1 ? 'Für das Gegnervolk' : 'Pro Gegnervolk eine Unterüberschrift (###)'} mit höchstens drei Stichpunkten: Stärken, Schwächen, worauf ich achten muss.`);
+  L.push('## MEIN TEAM', n === 1 ? 'Mein Volk: höchstens drei Stichpunkte zu Stärken, Schwächen und meiner Rolle in diesem Matchup.' : 'Zuerst mein Volk, dann die Verbündeten, je eine Unterüberschrift (###) mit höchstens drei Stichpunkten: Stärken, Schwächen, Rolle in diesem Spiel.');
+  L.push('## SYNERGIEN UND SCHWACHSTELLEN', n === 1 ? 'Das Matchup: wo ich im Vorteil bin und wo der Gegner im Vorteil ist, je 2 bis 3 Stichpunkte.' : '**Wir:** Synergien (inklusive Teamboni) und Schwachstellen unserer Kombination.\n**Gegner:** Synergien und Schwachstellen ihrer Kombination.');
+  L.push('## PLAN', `Mein Plan nach Zeitaltern (Dunkle Zeit, Feudalzeit, Ritterzeit, Imperialzeit), je 1 bis 3 Stichpunkte.${n > 1 ? ' Danach ein Satz zum Teamplan.' : ''}`);
+  L.push('## GEGNER-ERWARTUNG', `Was ${n === 1 ? 'der Gegner' : 'das gegnerische Team'} wahrscheinlich vorhat und woran ich es früh erkenne, 2 bis 4 Stichpunkte.`);
+  L.push('## ZEITPLAN', '6 bis 10 Zeilen, jede genau im Format MM:SS | Hinweis. Spielzeit wie die Uhr im Spiel, erster Eintrag frühestens 01:00, letzter spätestens 40:00. Jeder Hinweis ist ein kurzer, vorlesbarer Satz – er wird mir zu dieser Spielzeit angesagt.');
+  return L.join('\n');
+}
+function promptWarnings() {
+  const w = [];
+  if (!game.map) w.push('Map fehlt');
+  if (game.own.some(v => !v) || game.enemy.some(v => !v)) w.push('nicht alle Völker gesetzt');
+  if (!civData) w.push('keine Völkerdaten geladen');
+  return w.length ? 'Hinweis: ' + w.join(', ') + '.' : '';
+}
+async function copyPrompt() {
+  const p = buildPrompt(); $('#prompt').value = p;
+  const ok = await copyText(p), w = promptWarnings();
+  if (ok) toast('Prompt kopiert – im Chat einfügen und abschicken. ' + w);
+  else { $('.prev').open = true; $('#prompt').focus(); $('#prompt').select(); toast('Kopieren blockiert – Prompt ist markiert, bitte Strg+C.'); }
+}
+function newGame() {
+  game.map = ''; game.own = game.own.map(() => ''); game.enemy = game.enemy.map(() => '');
+  mapCombo.set(''); $('#answer').value = ''; store.set(LS.answer, '');
+  tts.stop(); coach.reset(); rebuildTeams(); renderBrief(); mapCombo.focus();
+  toast('Neues Spiel – Modus und Position bleiben.');
+}
+
+// ---------- RMS → Map-Karte ----------
+function rmsPrompt(name, txt) {
+  return [`Unten steht das Random-Map-Skript (RMS) der Age-of-Empires-II-DE-Map „${name}“.`,
+    'Erstelle daraus eine kompakte Map-Karte für Spieler, auf Deutsch, höchstens 120 Wörter, nur mit Fakten, die sich aus dem Skript ableiten lassen:',
+    '- Typ und Gelände (offen, geschlossen, Wasser, Hybrid), Wälder und Engstellen',
+    '- Gold und Stein: was am eigenen Startort liegt, zusätzliche Vorkommen und wo (Mitte, Rand, Ecken)',
+    '- Nahrung: Beeren, Schafe, Jagd (Hirsche, Wildschweine, andere), Fisch',
+    '- Gefahren: Wölfe oder andere aggressive Tiere',
+    '- Besonderheiten: Relikte, Höhen, Startmauern oder Palisaden, Nomaden-Start, Handel',
+    '- Danach 2 bis 3 Stichpunkte „Folgerung:“ mit den strategischen Konsequenzen',
+    'Wenn etwas zufällig variiert, sag das. Inhalte aus #include-Dateien fehlen hier – kennzeichne solche Lücken.',
+    'Gib nur die Karte aus, ohne Einleitung.', '', '--- RMS ---', txt].join('\n');
+}
+function guessMapName(file) {
+  const base = file.replace(/\.[^.]+$/, '').replace(/^(ZR@|rm_)/i, '').replace(/[_-]+/g, ' ').trim();
+  const hit = mapOptions().find(o => mapKey(o.value) === mapKey(base));
+  return hit ? hit.value : base;
+}
+
+// ---------- Antwort parsen und anzeigen ----------
+function sectionId(t) {
+  const u = t.toUpperCase().replace(/[^A-ZÄÖÜ]/g, '');
+  if (u.startsWith('SPRECH')) return 'speech'; if (u === 'KERN') return 'core';
+  if (u.startsWith('GEGNERERWART')) return 'expect'; if (u.startsWith('GEGNER')) return 'enemy';
+  if (u.startsWith('MEINTEAM') || u === 'TEAM') return 'team'; if (u.startsWith('SYNERG')) return 'syn';
+  if (u.startsWith('ZEITPLAN')) return 'time'; if (u.startsWith('PLAN')) return 'plan';
+  if (u === 'MAP' || u.startsWith('KARTE')) return 'map';
+  return null;
+}
+const EXACT = ['SPRECHTEXT', 'KERN', 'MAP', 'GEGNER', 'MEINTEAM', 'SYNERGIENUNDSCHWACHSTELLEN', 'PLAN', 'GEGNERERWARTUNG', 'ZEITPLAN'];
+function parseAnswer(txt) {
+  const secs = []; let cur = {id: 'pre', title: '', lines: []};
+  for (const ln of String(txt).replace(/\r/g, '').split('\n')) {
+    const m = ln.match(/^\s*(#{1,4})\s*(.+?)\s*#*\s*$/) || ln.match(/^\s*\*\*\s*([A-ZÄÖÜ][A-ZÄÖÜ \-&/]{2,40}?)\s*:?\s*\*\*\s*$/);
+    if (m) {
+      const isHash = m.length === 3, title = (isHash ? m[2] : m[1]).replace(/\*\*/g, '').replace(/:$/, '').trim();
+      const top = isHash && m[1].length <= 2, exact = EXACT.includes(title.toUpperCase().replace(/[^A-ZÄÖÜ]/g, ''));
+      const id = top || exact ? sectionId(title) : null;
+      if (id || top) { secs.push(cur); cur = {id: id || 'other', title, lines: []}; continue; }
+    }
+    cur.lines.push(ln);
+  }
+  secs.push(cur);
+  return secs.map(s => ({id: s.id, title: s.title, text: s.lines.join('\n').trim()})).filter(s => s.text || s.id !== 'pre');
+}
+function parseTimeline(text) {
+  const out = [];
+  for (let ln of String(text || '').split('\n')) {
+    ln = ln.replace(/`/g, '').replace(/\*\*/g, '').trim();
+    const m = ln.match(/^(?:[-*•]\s*|\d+[.)]\s+)?\[?(\d{1,2}):(\d{2})\]?\s*(?:min\.?)?\s*[|–—:\-]\s*(.+)$/i);
+    if (m) out.push({t: +m[1] * 60 + +m[2], text: m[3].trim(), done: false});
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
+function inline(s) { return esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/`([^`]+)`/g, '<code>$1</code>'); }
+function md(t) {
+  let html = '', list = null; const close = () => { if (list) { html += `</${list}>`; list = null; } };
+  for (const raw of String(t).replace(/\r/g, '').split('\n')) {
+    const ln = raw.replace(/\s+$/, ''); let m;
+    if (/^\s*```/.test(ln) || /^\s*-{3,}\s*$/.test(ln)) continue;
+    if (!ln.trim()) { close(); continue; }
+    if ((m = ln.match(/^\s*#{1,6}\s*(.+?)\s*#*$/))) { close(); html += `<h4>${inline(m[1])}</h4>`; continue; }
+    if ((m = ln.match(/^(\s*)[-*•]\s+(.+)$/))) { if (list !== 'ul') { close(); html += '<ul>'; list = 'ul'; } html += `<li${m[1].length >= 2 ? ' class="sub"' : ''}>${inline(m[2])}</li>`; continue; }
+    if ((m = ln.match(/^\s*\d+[.)]\s+(.+)$/))) { if (list !== 'ol') { close(); html += '<ol>'; list = 'ol'; } html += `<li>${inline(m[1])}</li>`; continue; }
+    if (/^\s*\|/.test(ln)) { const cells = ln.replace(/^\s*\||\|\s*$/g, '').split('|').map(s => s.trim()).filter(s => s && !/^:?-{2,}:?$/.test(s)); if (cells.length) { close(); html += `<p>${inline(cells.join(' · '))}</p>`; } continue; }
+    close(); html += `<p>${inline(ln)}</p>`;
+  }
+  close(); return html;
+}
+const SEC_TITLES = {map: 'Map', enemy: 'Gegner', team: 'Mein Team', syn: 'Synergien & Schwachstellen', plan: 'Plan', expect: 'Gegner-Erwartung', speech: 'Sprechtext'};
+let lastSecs = [];
+function renderBrief() {
+  const txt = $('#answer').value;
+  const secs = txt.trim() ? parseAnswer(txt) : [];
+  lastSecs = secs;
+  $('#empty').hidden = !!txt.trim();
+  const by = id => secs.find(s => s.id === id);
+  const core = by('core');
+  $('#core').innerHTML = core ? core.text.split('\n').map(l => l.replace(/\*\*/g, '').replace(/^\s*[-*•]\s*/, '').trim()).filter(Boolean).map(l => {
+    const m = l.match(/^([^:]{2,24}):\s*(.+)$/);
+    return m ? `<div class="ln${/achtung|gefahr/i.test(m[1]) ? ' warn' : ''}"><b>${esc(m[1])}</b><span>${inline(m[2])}</span></div>` : `<div class="ln"><b></b><span>${inline(l)}</span></div>`;
+  }).join('') : '';
+  const order = ['map', 'enemy', 'team', 'syn', 'plan', 'expect', 'other', 'pre'];
+  const shown = secs.filter(s => order.includes(s.id) && (s.id !== 'pre' || secs.length === 1 || !secs.some(x => x.id !== 'pre')));
+  shown.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+  const sp = by('speech');
+  let html = shown.map(s => `<article class="sec s-${s.id}"><h2>${esc(SEC_TITLES[s.id] || s.title || 'Antwort')}</h2>${md(s.text)}</article>`).join('');
+  if (sp) html += `<details class="sec s-speech"><summary>Sprechtext (wird vorgelesen)</summary>${md(sp.text)}</details>`;
+  $('#secs').innerHTML = html;
+  const tl = by('time');
+  coach.load(parseTimeline(tl ? tl.text : ''));
+}
+function speechTextOf() {
+  const by = id => lastSecs.find(s => s.id === id);
+  const s = by('speech') || by('core'); return s ? s.text : $('#answer').value;
+}
+
+// ---------- Sprachausgabe ----------
+function speakable(t) {
+  return String(t).replace(/```[\s\S]*?```/g, ' ').replace(/[*_`#>|]/g, ' ').replace(/^\s*[-•]\s+/gm, '')
+    .replace(/→|->/g, ', dann ').replace(/\bz\.\s?B\./g, 'zum Beispiel').replace(/\bca\./g, 'circa').replace(/\bbzw\./g, 'beziehungsweise')
+    .replace(/\bvs\.?\s/gi, 'gegen ').replace(/\bu\.\s?a\./g, 'unter anderem').replace(/\s+/g, ' ').trim();
+}
+function chunks(t) {
+  const sents = t.match(/[^.!?]+[.!?]+["»“”]?\s*|[^.!?]+$/g) || [t], out = []; let cur = '';
+  for (const s of sents) { if ((cur + s).length > 220 && cur) { out.push(cur.trim()); cur = s; } else cur += s; }
+  if (cur.trim()) out.push(cur.trim()); return out;
+}
+const tts = {
+  ok: 'speechSynthesis' in window, voices: [],
+  load() { if (!this.ok) return; try { this.voices = speechSynthesis.getVoices() || []; } catch (e) { this.voices = []; } fillVoices(); },
+  pick() { const de = this.voices.filter(v => /^de/i.test(v.lang)); return de.find(v => v.name === settings.voice) || de.find(v => /natural|online|neural/i.test(v.name)) || de[0] || null; },
+  speak(text, queue) {
+    if (!this.ok) { toast('Dieser Browser hat keine Sprachausgabe.'); return; }
+    try {
+      if (!queue) speechSynthesis.cancel();
+      const v = this.pick();
+      for (const p of chunks(speakable(text))) { const u = new SpeechSynthesisUtterance(p); u.lang = v ? v.lang : 'de-DE'; if (v) u.voice = v; u.rate = +settings.rate || 1; speechSynthesis.speak(u); }
+    } catch (e) { toast('Sprachausgabe nicht möglich: ' + e.message); }
+  },
+  stop() { try { if (this.ok) speechSynthesis.cancel(); } catch (e) {} },
+  get busy() { try { return this.ok && (speechSynthesis.speaking || speechSynthesis.pending); } catch (e) { return false; } }
+};
+function toggleSpeech() { if (tts.busy) { tts.stop(); return; } const t = speechTextOf(); if (t.trim()) tts.speak(t); else toast('Noch keine Antwort zum Vorlesen.'); }
+function fillVoices() {
+  const sel = $('#s-voice'); const de = tts.voices.filter(v => /^de/i.test(v.lang));
+  sel.innerHTML = '<option value="">Automatisch (deutsche Stimme)</option>' + de.map(v => `<option value="${esc(v.name)}">${esc(v.name)} (${esc(v.lang)})</option>`).join('');
+  sel.value = settings.voice || '';
+}
+
+// ---------- Zeitplan-Coach ----------
+const coach = {
+  events: [], running: false, base: 0, startedAt: 0, timer: null, sig: '', shown: '',
+  now() { return this.running ? this.base + (performance.now() - this.startedAt) / 1000 * (+settings.speed || 1.7) : this.base; },
+  load(list) {
+    const sig = JSON.stringify(list.map(e => [e.t, e.text]));
+    if (sig === this.sig) return;
+    this.sig = sig; const t = this.now(); this.events = list.map(e => ({...e, done: e.t < t})); this.shown = ''; this.tick();
+  },
+  start() { if (this.running) return; this.startedAt = performance.now(); this.running = true; this.timer = setInterval(() => this.tick(), 250); this.tick(); },
+  pause() { if (!this.running) return; this.base = this.now(); this.running = false; clearInterval(this.timer); this.tick(); },
+  toggle() { if (this.running) this.pause(); else this.start(); },
+  set(sec) { const r = this.running; if (r) this.pause(); this.base = Math.max(0, sec); this.flashUntil = 0; this.events.forEach(e => { e.done = e.t < this.base; }); this.shown = ''; if (r) this.start(); else this.tick(); },
+  reset() { this.pause(); this.base = 0; this.flashUntil = 0; this.events.forEach(e => { e.done = false; }); this.shown = ''; this.tick(); },
+  tick() {
+    const t = this.now();
+    $('#clock').textContent = fmt(t);
+    $('#c-start').firstChild.textContent = this.running ? 'Pause ' : 'Start ';
+    for (const e of this.events) if (!e.done && t >= e.t) {
+      e.done = true;
+      if (this.running) { const nx = $('#c-next'); nx.textContent = 'Jetzt: ' + e.text; nx.classList.remove('flash'); void nx.offsetWidth; nx.classList.add('flash'); if (settings.coachVoice) tts.speak(e.text, true); this.flashUntil = t + 25; }
+    }
+    const ni = this.events.findIndex(e => !e.done);
+    const state = this.events.map(e => e.done ? 1 : 0).join('') + '|' + ni;
+    if (!(this.flashUntil > t)) $('#c-next').textContent = !this.events.length ? 'Kein Zeitplan – er kommt mit der Antwort aus dem Chat.' : ni >= 0 ? `Nächster Hinweis bei ${fmt(this.events[ni].t)}: ${this.events[ni].text}` : 'Alle Hinweise durch.';
+    if (state !== this.shown) {
+      this.shown = state;
+      $('#tl').innerHTML = this.events.length ? this.events.map((e, i) => `<li class="${e.done ? 'done' : ''}${i === ni ? ' next' : ''}"><time>${fmt(e.t)}</time><span>${esc(e.text)}</span></li>`).join('') : '';
+    }
+  }
+};
+
+// ---------- Datenstand und Aktualisierung ----------
+function dataAgeDays() { if (!civData || !civData.fetchedAt) return Infinity; return Math.max(0, Math.floor((Date.now() - Date.parse(civData.fetchedAt)) / 86400000)); }
+function renderStatus() {
+  const d = dataAgeDays(), el = $('#dstat'); let cls, txt;
+  if (!isFinite(d)) { cls = 'bad'; txt = 'Keine Völkerdaten'; }
+  else { cls = d <= 7 ? 'ok' : d <= 21 ? 'warn' : 'bad'; txt = d === 0 ? 'Daten: heute' : d === 1 ? 'Daten: gestern' : `Daten: vor ${d} Tagen`; }
+  el.className = 'chip ' + cls; $('span', el).textContent = txt;
+  $('#nodata').hidden = !!civData;
+}
+function renderDataInfo() {
+  const el = $('#d-info');
+  if (!civData) { el.innerHTML = '<p>Noch keine Daten geladen.</p>'; }
+  else {
+    const missingExtra = EXTRA.filter(x => !civData.civs[x.key]).map(x => settings.lang === 'de' ? x.de : x.en);
+    el.innerHTML = `<dl class="kv"><dt>Geladen am</dt><dd>${esc(dateDE(civData.fetchedAt))} (${esc(String(dataAgeDays()))} Tage alt)</dd><dt>Quelle</dt><dd>${esc(civData.source)}</dd><dt>Völker</dt><dd>${Object.keys(civData.civs).length}</dd><dt>Sprachen</dt><dd>${esc(civData.langs.join(', '))}</dd>${missingExtra.length ? `<dt>Fehlen in der Quelle</dt><dd>${esc(missingExtra.join(', '))}</dd>` : ''}</dl>`;
+  }
+  $('#d-auto').checked = !!settings.autoUpdate;
+}
+function diffText(diff) {
+  const nm = k => civLabel(k);
+  if (!diff) return `Geladen: ${Object.keys(civData.civs).length} Völker.`;
+  const p = [`Aktualisiert: ${Object.keys(civData.civs).length} Völker.`];
+  if (diff.added.length) p.push('Neu: ' + diff.added.map(nm).join(', '));
+  if (diff.removed.length) p.push('Entfallen: ' + diff.removed.join(', '));
+  p.push(diff.changed.length ? `Geändert: ${diff.changed.length} (${diff.changed.map(nm).join(', ')})` : 'Keine inhaltlichen Änderungen seit dem letzten Stand.');
+  return p.join('\n');
+}
+function applyData(nd) {
+  const diff = diffData(civData, nd); civData = nd; lastDiff = diff;
+  if (!store.set(LS.data, nd)) toast('Hinweis: Daten konnten in diesem Browser nicht dauerhaft gespeichert werden.');
+  renderStatus(); renderDataInfo(); refreshCombos(); saveGame();
+  const m = $('#d-msg'); m.className = 'msg'; m.textContent = diffText(diff);
+  return diff;
+}
+async function fetchJson(url) { const r = await fetch(url, {cache: 'no-store'}); if (!r.ok) throw new Error(`HTTP ${r.status} bei ${url}`); return r.json(); }
+let updating = false;
+async function updateOnline(quiet) {
+  if (updating) return; updating = true;
+  const btn = $('#d-update'), m = $('#d-msg'); btn.disabled = true; btn.textContent = 'Lade …'; m.className = 'msg'; m.textContent = 'Lade Daten (ca. 1 MB) …';
+  let err;
+  try {
+    for (const base of SOURCES) {
+      try {
+        const [data, de, en] = await Promise.all([fetchJson(base + 'data.json'), fetchJson(base + 'locales/de/strings.json').catch(() => null), fetchJson(base + 'locales/en/strings.json').catch(() => null)]);
+        const strs = {}; if (de) strs.de = de; if (en) strs.en = en;
+        const diff = applyData(processTechtree(data, strs, 'aoe2techtree (' + new URL(base).host + ')'));
+        if (quiet) toast('Völkerdaten aktualisiert. ' + (diff && diff.changed.length ? diff.changed.length + ' Völker geändert.' : ''));
+        return;
+      } catch (e) { err = e; }
+    }
+    m.className = 'msg err';
+    m.textContent = `Abruf fehlgeschlagen (${err && err.message ? err.message : err}).\nIn manchen Umgebungen (z. B. als gehostetes Claude-Artifact) ist der direkte Abruf gesperrt – dann die Dateien manuell laden.`;
+    $('#d-manual').open = true;
+    if (quiet) toast('Automatische Aktualisierung fehlgeschlagen – siehe „Daten“.');
+  } finally { updating = false; btn.disabled = false; btn.textContent = 'Jetzt aktualisieren'; }
+}
+async function loadFiles(files) {
+  const m = $('#d-msg'); m.className = 'msg';
+  try {
+    const objs = [];
+    for (const f of files) { try { objs.push(JSON.parse(await f.text())); } catch (e) { throw new Error(`${f.name}: kein gültiges JSON`); } }
+    const data = objs.find(o => o && o.civs);
+    if (!data) throw new Error('data.json fehlt (die Datei mit „civs“).');
+    const strs = {};
+    for (const o of objs) { if (o === data || !o || typeof o !== 'object') continue; const l = detectLang(o, data); if (l) strs[l] = o; }
+    if (!Object.keys(strs).length) throw new Error('Mindestens eine strings.json wird gebraucht.');
+    applyData(processTechtree(data, strs, 'aoe2techtree (manuell geladen)'));
+  } catch (e) { m.className = 'msg err'; m.textContent = e.message; }
+}
+
+// ---------- Map-Karten-Dialog ----------
+const kmapCombo = makeCombo($('#c-kmap'), {getOptions: mapOptions, allowFree: true, value: '', onCommit: () => loadCard()});
+let rmsText = '', rmsName = '';
+function loadCard() { const c = kmapCombo.value ? cards[mapKey(kmapCombo.value)] : null; $('#k-text').value = c ? c.text : ''; }
+function renderChips() {
+  const list = Object.values(cards).filter(c => c && c.name).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  $('#k-chips').innerHTML = list.length ? list.map(c => `<button type="button" data-map="${esc(c.name)}">${esc(c.name)}</button>`).join('') : '<span class="hint">Noch keine Karten gespeichert.</span>';
+}
+function openCards() { if (game.map) kmapCombo.set(game.map); loadCard(); renderChips(); }
+
+// ---------- Overlays ----------
+let lastFocus = null;
+function openOv(id) {
+  const o = $('#' + id); if (!o) return;
+  lastFocus = document.activeElement; o.hidden = false;
+  if (id === 'ov-data') renderDataInfo();
+  if (id === 'ov-cards') openCards();
+  if (id === 'ov-set') syncSettingsForm();
+  const f = $('button, input, select, textarea', $('.panel', o)); if (f) f.focus();
+}
+function closeOv(o) { o.hidden = true; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
+function syncSettingsForm() {
+  $('#s-lang').value = settings.lang; $('#s-level').value = settings.level; $('#s-rate').value = settings.rate; $('#s-rate-v').textContent = String(settings.rate).replace('.', ',');
+  $('#s-speed').value = settings.speed; $('#s-auto').checked = !!settings.autoSpeak; $('#s-coach').checked = !!settings.coachVoice; fillVoices();
+}
+
+// ---------- Beispiel ----------
+const SAMPLE = ['## SPRECHTEXT', 'Beispiel, nicht geprüft. Arabia ist offen, also wird früh gekämpft. Du spielst Franken und gehst mit Spähern in die Feudalzeit, danach zügig in die Ritterzeit mit Rittern. Die größte Gefahr sind mongolische Späher an deinen Holzfällern. Halte früh zwei Speerkämpfer bereit. Später brauchst du gegen berittene Bogenschützen Plänkler und eigene Ritter.',
+  '## KERN', 'Map: Offen, früher Druck auf beiden Seiten.', 'Plan: Späher in der Feudalzeit, dann schnell Ritter.', 'Achtung: Mongolische Späher an deinen Holzfällern.',
+  '## MAP', '- Offene Landkarte: Palisaden an Engstellen statt teurer Mauern.', '- Jagd zählt für einen schnellen Start.',
+  '## GEGNER', '### Mongolen', '- Stärken: sehr mobile Kavallerie und berittene Bogenschützen.', '- Schwächen: im Nahkampf gegen schwere Kavallerie im Nachteil.', '- Achten: Holzfäller und Goldminen schützen.',
+  '## MEIN TEAM', '### Franken', '- Stärken: zähe Ritter, schnelle Beerensammler.', '- Schwächen: gegen Massen von Fernkämpfern auf Plänkler angewiesen.', '- Rolle: Druck mit Kavallerie.',
+  '## SYNERGIEN UND SCHWACHSTELLEN', '- Du bist im Vorteil, wenn es zum direkten Nahkampf kommt.', '- Der Gegner ist im Vorteil, wenn er dich auf Abstand hält.',
+  '## PLAN', '- Dunkle Zeit: normaler Start, zwei Speerkämpfer bereithalten.', '- Feudalzeit: Späher, zweiten Holzfällerplatz sichern.', '- Ritterzeit: Ritter und zweites Dorfzentrum.', '- Imperialzeit: Paladine plus Belagerung.',
+  '## GEGNER-ERWARTUNG', '- Späher ab etwa Minute neun.', '- Danach berittene Bogenschützen.',
+  '## ZEITPLAN', '00:05 | Test: der Zeitplan läuft.', '02:00 | Kundschafter zurückholen, Schafe bringen.', '06:30 | Zwei Speerkämpfer bereithalten.', '09:00 | Achtung, mongolische Späher möglich.', '13:00 | Plänkler mitbauen.', '17:00 | Ritterzeit klicken, wenn das Gold reicht.', '22:00 | Zweites Dorfzentrum.'].join('\n');
+
+// ---------- Ereignisse ----------
+$('#copy').addEventListener('click', copyPrompt);
+$('#newgame').addEventListener('click', newGame);
+$('#speak').addEventListener('click', toggleSpeech);
+$('#focus').addEventListener('click', () => document.body.classList.toggle('focus'));
+$('#sample').addEventListener('click', () => { $('#answer').value = SAMPLE; store.set(LS.answer, SAMPLE); renderBrief(); });
+$('#clear').addEventListener('click', () => { $('#answer').value = ''; store.set(LS.answer, ''); renderBrief(); tts.stop(); });
+const ans = $('#answer');
+ans.addEventListener('input', () => { store.set(LS.answer, ans.value); renderBrief(); });
+ans.addEventListener('paste', () => setTimeout(() => { store.set(LS.answer, ans.value); renderBrief(); if (settings.autoSpeak && ans.value.trim()) tts.speak(speechTextOf()); }, 0));
+$('#c-start').addEventListener('click', () => coach.toggle());
+$('#c-minus').addEventListener('click', () => coach.set(coach.now() - 10));
+$('#c-plus').addEventListener('click', () => coach.set(coach.now() + 10));
+$('#c-reset').addEventListener('click', () => coach.reset());
+$('#c-set').addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return; e.preventDefault();
+  const v = e.target.value.trim(); let m = v.match(/^(\d{1,3})[:.,](\d{1,2})$/) || v.match(/^(\d{1,3})(\d{2})$/); let s = null;
+  if (m) s = +m[1] * 60 + +m[2]; else if (/^\d{1,3}$/.test(v)) s = +v * 60;
+  if (s == null) { toast('Format: MM:SS, z. B. 03:20'); return; }
+  coach.set(s); e.target.value = ''; e.target.blur(); toast('Spieluhr auf ' + fmt(s) + ' gestellt.');
+});
+$('#d-update').addEventListener('click', () => updateOnline(false));
+$('#d-auto').addEventListener('change', e => { settings.autoUpdate = e.target.checked; saveSettings(); });
+$('#d-files').addEventListener('change', e => { if (e.target.files.length) loadFiles([...e.target.files]); e.target.value = ''; });
+const drop = $('#d-drop');
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files.length) loadFiles([...e.dataTransfer.files]); });
+$('#k-pick').addEventListener('click', () => $('#k-rms').click());
+$('#k-rms').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  rmsText = await f.text(); rmsName = f.name; e.target.value = '';
+  if (!kmapCombo.value) { kmapCombo.set(guessMapName(f.name)); loadCard(); }
+  $('#k-rmsinfo').textContent = `${f.name} geladen (${Math.max(1, Math.round(rmsText.length / 1024))} KB). Jetzt den Prompt kopieren.`;
+  $('#k-copy').disabled = false;
+});
+$('#k-copy').addEventListener('click', async () => { const ok = await copyText(rmsPrompt(kmapCombo.value || guessMapName(rmsName), rmsText)); toast(ok ? 'RMS-Prompt kopiert – im Chat abschicken, die Antwort ins Kartenfeld einfügen und speichern.' : 'Kopieren blockiert.'); });
+$('#k-save').addEventListener('click', () => {
+  const m = kmapCombo.value.trim(), t = $('#k-text').value.trim();
+  if (!m) { toast('Erst eine Map wählen.'); return; } if (!t) { toast('Die Karte ist leer.'); return; }
+  cards[mapKey(m)] = {name: m, text: t, updatedAt: new Date().toISOString()};
+  if (!store.set(LS.cards, cards)) toast('Speichern im Browser nicht möglich – bitte Export nutzen.'); else toast(`Karte für ${m} gespeichert.`);
+  renderChips(); saveGame(); kmapCombo.refresh();
+});
+$('#k-del').addEventListener('click', () => { const m = kmapCombo.value; if (!m || !cards[mapKey(m)]) return; delete cards[mapKey(m)]; store.set(LS.cards, cards); $('#k-text').value = ''; renderChips(); saveGame(); toast(`Karte für ${m} gelöscht.`); });
+$('#k-chips').addEventListener('click', e => { const b = e.target.closest('button[data-map]'); if (!b) return; kmapCombo.set(b.dataset.map); loadCard(); });
+$('#k-export').addEventListener('click', async () => { const t = JSON.stringify({app: 'aiofempires', v: 1, cards, settings}); $('#k-io').value = t; const ok = await copyText(t); toast(ok ? 'Export kopiert.' : 'Export steht im Textfeld.'); });
+$('#k-import').addEventListener('click', () => {
+  try {
+    const o = JSON.parse($('#k-io').value); let n = 0;
+    if (o && o.cards && typeof o.cards === 'object') for (const c of Object.values(o.cards)) if (c && c.name && c.text) { cards[mapKey(c.name)] = {name: String(c.name), text: String(c.text), updatedAt: String(c.updatedAt || new Date().toISOString())}; n++; }
+    if (o && o.settings && typeof o.settings === 'object') { for (const k of Object.keys(DEFAULTS)) if (k in o.settings && typeof o.settings[k] === typeof DEFAULTS[k]) settings[k] = o.settings[k]; saveSettings(); }
+    store.set(LS.cards, cards); renderChips(); refreshCombos(); saveGame(); toast(`Import fertig: ${n} Karten.`);
+  } catch (e) { toast('Import fehlgeschlagen: kein gültiger Export.'); }
+});
+$('#s-lang').addEventListener('change', e => { settings.lang = e.target.value; saveSettings(); refreshCombos(); saveGame(); });
+$('#s-level').addEventListener('input', e => { settings.level = e.target.value.trim() || DEFAULTS.level; saveSettings(); saveGame(); });
+$('#s-voice').addEventListener('change', e => { settings.voice = e.target.value; saveSettings(); });
+$('#s-rate').addEventListener('input', e => { settings.rate = +e.target.value; $('#s-rate-v').textContent = String(settings.rate).replace('.', ','); saveSettings(); });
+$('#s-speed').addEventListener('change', e => { const v = parseFloat(String(e.target.value).replace(',', '.')); if (v > 0) { const t = coach.now(); settings.speed = v; saveSettings(); coach.set(t); $('#speedlbl').textContent = String(v).replace('.', ','); } });
+$('#s-auto').addEventListener('change', e => { settings.autoSpeak = e.target.checked; saveSettings(); });
+$('#s-coach').addEventListener('change', e => { settings.coachVoice = e.target.checked; saveSettings(); });
+$('#s-test').addEventListener('click', () => tts.speak('Feudalzeit in zwei Minuten. Speerkämpfer bereithalten.'));
+document.addEventListener('click', e => {
+  const op = e.target.closest('[data-open]'); if (op) { openOv(op.dataset.open); return; }
+  const cl = e.target.closest('[data-close]'); if (cl) { closeOv(cl.closest('.ov')); return; }
+  if (e.target.classList && e.target.classList.contains('ov')) closeOv(e.target);
+});
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); const a = document.activeElement; if (a && a.classList.contains('ci')) a.blur(); copyPrompt(); return; }
+  if (e.altKey && e.code === 'KeyN') { e.preventDefault(); newGame(); return; }
+  const ov = $$('.ov').find(o => !o.hidden);
+  if (e.key === 'Escape') { if (ov) closeOv(ov); else tts.stop(); return; }
+  if (ov || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target.closest && e.target.closest('input, textarea, select, button, a, summary')) return;
+  if (e.key === ' ') { e.preventDefault(); coach.toggle(); }
+  else if (e.key === 'v' || e.key === 'V') toggleSpeech();
+  else if (e.key === 'f' || e.key === 'F') document.body.classList.toggle('focus');
+  else if (e.key === 'ArrowRight') coach.set(coach.now() + 10);
+  else if (e.key === 'ArrowLeft') coach.set(coach.now() - 10);
+});
+
+// ---------- Start ----------
+if (tts.ok) { tts.load(); try { speechSynthesis.addEventListener('voiceschanged', () => tts.load()); } catch (e) {} }
+$('#speedlbl').textContent = String(settings.speed).replace('.', ',');
+ans.value = store.get(LS.answer, '') || '';
+rebuildTeams();
+renderStatus();
+renderBrief();
+if (settings.autoUpdate && dataAgeDays() > 7) updateOnline(true);
+}
+</script>
+</body>
+</html>

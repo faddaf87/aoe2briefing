@@ -1,0 +1,10 @@
+# Testausgaben
+tests/fix/
+tests/shots/
+
+# Python
+__pycache__/
+.venv/
+
+# Lokale Einstellungen
+.claude/settings.local.json

@@ -1,0 +1,241 @@
+import json, os, sys, time, threading, http.server, socketserver, functools
+from playwright.sync_api import sync_playwright
+
+APP = sys.argv[1]       # Ordner mit index.html
+FIX = sys.argv[2]       # Fixture-Ordner
+SHOTS = sys.argv[3]
+os.makedirs(SHOTS, exist_ok=True)
+
+Handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=APP)
+class Q(socketserver.TCPServer):
+    allow_reuse_address = True
+srv = Q(("127.0.0.1", 0), Handler)
+port = srv.server_address[1]
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+URL = f"http://127.0.0.1:{port}/index.html"
+
+errors, results = [], []
+def check(name, cond, info=""):
+    results.append((name, bool(cond), info))
+    print(("PASS " if cond else "FAIL ") + name + (f"  [{info}]" if info and not cond else ""))
+
+def serve_fixture(route):
+    u = route.request.url
+    rel = u.split("/data/", 1)[1]
+    p = os.path.join(FIX, rel)
+    if os.path.exists(p):
+        route.fulfill(path=p, content_type="application/json", headers={"Access-Control-Allow-Origin": "*"})
+    else:
+        route.fulfill(status=404, body="nope")
+
+with sync_playwright() as pw:
+    b = pw.chromium.launch()
+    ctx = b.new_context(viewport={"width": 1600, "height": 1000}, color_scheme="dark")
+    ctx.grant_permissions(["clipboard-read", "clipboard-write"], origin=f"http://127.0.0.1:{port}")
+    ctx.route("https://raw.githubusercontent.com/**", serve_fixture)
+    ctx.route("https://fonts.googleapis.com/**", lambda r: r.abort())
+    ctx.route("https://fonts.gstatic.com/**", lambda r: r.abort())
+    pg = ctx.new_page()
+    pg.on("pageerror", lambda e: errors.append("pageerror: " + str(e)))
+    pg.on("console", lambda m: errors.append("console: " + m.text) if m.type == "error" and "fonts" not in m.text and "ERR_FAILED" not in m.text else None)
+    pg.goto(URL)
+    pg.wait_for_timeout(300)
+    check("Status ohne Daten", "Keine Völkerdaten" in pg.inner_text("#dstat"))
+    check("Banner sichtbar", pg.is_visible("#nodata"))
+    pg.screenshot(path=f"{SHOTS}/0_leer.png")
+
+    # Daten laden
+    pg.click("#dstat")
+    pg.click("#d-update")
+    pg.wait_for_function("document.querySelector('#d-msg').textContent.includes('Völker')", timeout=5000)
+    msg = pg.inner_text("#d-msg")
+    check("Daten geladen (11 Völker, Antike gefiltert)", "11 Völker" in msg, msg)
+    pg.screenshot(path=f"{SHOTS}/1_daten.png")
+    pg.keyboard.press("Escape")
+    check("Status grün", "ok" in pg.get_attribute("#dstat", "class") and "heute" in pg.inner_text("#dstat"))
+
+    stored = pg.evaluate("JSON.parse(localStorage.getItem('aoe2b.data.v1'))")
+    az = stored["civs"]["Aztecs"]["de"]
+    check("Azteken: Stall/Ritter/Blutlinien fehlen", all(x in az["missing"] for x in ["Stall", "Ritter", "Blutlinien"]), az["missing"])
+    check("Azteken: Adlerkundschafter selten", "Adlerkundschafter" in az["rare"], az["rare"])
+    check("Hilfetext bereinigt", "<b>" not in az["help"] and "Teambonus:" in az["help"] and "• Dorfbewohner" in az["help"], az["help"][:200])
+    mo = stored["civs"]["Mongols"]["de"]
+    check("Mongolen: Armschutz fehlt", "Armschutz" in mo["missing"], mo["missing"])
+    check("Name mit Umbruch bereinigt", "Elite-Steppenreiter" in mo["rare"], mo["rare"])
+    check("Versteckte Einzel-Tech nicht gemeldet", not any("Versteckter" in x for c in stored["civs"].values() for x in c["de"]["missing"] + c["de"]["rare"]))
+    check("Antike gefiltert", "Egyptians" not in stored["civs"])
+
+    # Tastatur-Durchlauf 3v3
+    pg.click("#f-map")
+    pg.keyboard.type("arab"); pg.keyboard.press("Tab")
+    pg.keyboard.type("3"); pg.keyboard.press("Tab")
+    check("Positionsfeld sichtbar bei 3v3", pg.is_visible("#row-pos"))
+    pg.keyboard.type("poc"); pg.keyboard.press("Tab")
+    for t in ["fran", "brit", "dän"]:
+        pg.keyboard.type(t); pg.keyboard.press("Tab")
+    for t in ["mong", "azt", "xyzneu"]:
+        pg.keyboard.type(t); pg.keyboard.press("Tab")
+    focused = pg.evaluate("document.activeElement.id")
+    check("Fokus landet auf Kopieren", focused == "copy", focused)
+    g = pg.evaluate("JSON.parse(localStorage.getItem('aoe2b.game.v1'))")
+    check("Spielstand korrekt", g["map"] == "Arabia" and g["mode"] == "3v3" and g["pos"] == "pocket"
+          and g["own"] == ["Franks", "Britons", "Danes"] and g["enemy"] == ["Mongols", "Aztecs", "xyzneu"], g)
+    labels = pg.eval_on_selector_all("#own label", "els => els.map(e => e.textContent)")
+    check("Positionslabels Pocket", labels == ["Ich – Pocket (Mitte)", "Flanke", "Flanke"], labels)
+    check("Flag ohne Daten bei Dänen", "ohne geprüfte Daten" in pg.inner_text("#fl-o2"))
+    pg.keyboard.press("Control+Enter")
+    pg.wait_for_timeout(200)
+    prompt = pg.evaluate("navigator.clipboard.readText()")
+    for s in ["Modus: 3v3", "Map: Arabia", "Meine Position: Pocket", "Ich – Pocket (Mitte): Franken (Franks)",
+              "## Dänen (Danes) – KEINE GEPRÜFTEN DATEN", "## xyzneu – KEINE GEPRÜFTEN DATEN", "Fehlt im Tech Tree (haben die meisten Völker): ",
+              "Flanke/Pocket", "## ZEITPLAN", "Keine geprüfte Map-Karte"]:
+        check("Prompt enthält: " + s, s in prompt)
+    check("Azteken-Fakten im Prompt", "## Azteken (Aztecs)" in prompt and "Stall" in prompt)
+    with open(f"{SHOTS}/prompt_3v3.txt", "w") as f: f.write(prompt)
+
+    # Mausauswahl + Moduswechsel 2v2
+    pg.click("#f-mode"); pg.keyboard.type("2"); pg.keyboard.press("Enter")
+    check("Positionsfeld weg bei 2v2", not pg.is_visible("#row-pos"))
+    labels = pg.eval_on_selector_all("#own label", "els => els.map(e => e.textContent)")
+    check("Labels 2v2", labels == ["Ich", "Partner"], labels)
+    p2 = pg.input_value("#prompt")
+    check("2v2: keine Positionsangabe, Regel ohne Flanke", "Meine Position" not in p2 and "keine Flanke und keine Pocket" in p2)
+    # Klickauswahl in Liste
+    pg.click("#f-e1"); pg.keyboard.type("sar")
+    pg.click("#c-e1 li[data-i='0']")
+    g = pg.evaluate("JSON.parse(localStorage.getItem('aoe2b.game.v1'))")
+    check("Klick wählt Sarazenen", g["enemy"][1] == "Saracens", g["enemy"])
+    # Escape stellt alten Wert wieder her
+    pg.click("#f-o0"); pg.keyboard.type("teu"); pg.keyboard.press("Escape"); pg.keyboard.press("Tab")
+    g = pg.evaluate("JSON.parse(localStorage.getItem('aoe2b.game.v1'))")
+    check("Escape verwirft Eingabe", g["own"][0] == "Franks", g["own"])
+
+    # Map-Karte anlegen
+    pg.click("button[data-open='ov-cards']")
+    check("Kartendialog übernimmt Map", pg.input_value("#k-map") == "Arabia", pg.input_value("#k-map"))
+    pg.fill("#k-text", "Offene Map. Gold und Stein am Startort, Jagd: Hirsche und Wildschweine.")
+    pg.click("#k-save")
+    pg.keyboard.press("Escape")
+    check("Map-Flag: Karte vorhanden", "vorhanden" in pg.inner_text("#mapflag"))
+    check("Karte im Prompt", "Gold und Stein am Startort" in pg.input_value("#prompt"))
+    # RMS-Datei
+    rms = os.path.join(SHOTS, "Gold_Rush.rms")
+    with open(rms, "w") as f: f.write("<PLAYER_SETUP>\nrandom_placement\n<OBJECTS_GENERATION>\ncreate_object GOLD { number_of_objects 7 }\n")
+    pg.click("button[data-open='ov-cards']")
+    pg.fill("#k-map", ""); pg.keyboard.press("Tab")
+    pg.set_input_files("#k-rms", rms)
+    pg.wait_for_timeout(150)
+    check("RMS: Map-Name erraten", pg.input_value("#k-map") == "Gold Rush", pg.input_value("#k-map"))
+    pg.click("#k-copy"); pg.wait_for_timeout(150)
+    rp = pg.evaluate("navigator.clipboard.readText()")
+    check("RMS-Prompt enthält Skript", "„Gold Rush“" in rp and "number_of_objects 7" in rp)
+    pg.screenshot(path=f"{SHOTS}/2_karten.png")
+    pg.keyboard.press("Escape")
+
+    # Antwort einfügen (Beispiel) + Coach
+    pg.click("#sample")
+    pg.wait_for_timeout(200)
+    core = pg.eval_on_selector_all("#core .ln b", "els => els.map(e => e.textContent)")
+    check("KERN-Zeilen", core == ["Map", "Plan", "Achtung"], core)
+    secs = pg.eval_on_selector_all("#secs > .sec h2, #secs > details summary", "els => els.map(e => e.textContent)")
+    check("Abschnitte gerendert", len(secs) >= 7, secs)
+    n_tl = pg.eval_on_selector_all("#tl li", "els => els.length")
+    check("Zeitplan 7 Einträge", n_tl == 7, n_tl)
+    check("Empty-State weg", not pg.is_visible("#empty"))
+    pg.click("#c-start")
+    pg.wait_for_timeout(3400)
+    clock = pg.inner_text("#clock")
+    check("Uhr läuft mit Faktor 1,7 (~00:05)", clock in ("00:05", "00:06"), clock)
+    nxt = pg.inner_text("#c-next")
+    check("Hinweis 00:05 ausgelöst", "Test: der Zeitplan läuft" in nxt, nxt)
+    done = pg.eval_on_selector_all("#tl li.done", "els => els.length")
+    check("Erster Eintrag erledigt", done == 1, done)
+    pg.screenshot(path=f"{SHOTS}/3_briefing_desktop.png", full_page=True)
+    pg.keyboard.press("Escape")
+    pg.click("body", position={"x": 5, "y": 300})
+    pg.keyboard.press("Space")  # Pause
+    t1 = pg.inner_text("#clock"); pg.wait_for_timeout(1300); t2 = pg.inner_text("#clock")
+    check("Leertaste pausiert", t1 == t2, (t1, t2))
+    pg.fill("#c-set", "08:50"); pg.keyboard.press("Enter")
+    check("Uhr stellen", pg.inner_text("#clock") == "08:50")
+    done = pg.eval_on_selector_all("#tl li.done", "els => els.length")
+    check("Frühere Einträge still erledigt", done == 3, done)
+    pg.keyboard.press("ArrowRight")
+    check("Pfeil rechts +10 s", pg.inner_text("#clock") == "09:00", pg.inner_text("#clock"))
+
+    # Echte Antwort mit Abweichungen im Format
+    weird = ("Klar, hier ist dein Briefing:\n\n**SPRECHTEXT**\nKurz und gut.\n\n### KERN\n- **Map:** offen\n- **Plan:** Bogen\n- **Achtung:** Rammen\n\n"
+             "## GEGNER\n### Gegner 1: Mongolen\n- schnell\n\n## ZEITPLAN\n- `05:00 | eins`\n- 10:30 – zwei\n1. 12:00: drei\n| Zeit | Hinweis |\n|---|---|\n")
+    pg.fill("#answer", weird)
+    pg.wait_for_timeout(150)
+    core = pg.eval_on_selector_all("#core .ln b", "els => els.map(e => e.textContent)")
+    check("Robust: fett/### Überschriften", core == ["Map", "Plan", "Achtung"], core)
+    n_tl = pg.eval_on_selector_all("#tl li", "els => els.length")
+    check("Robust: Zeitformate", n_tl == 3, n_tl)
+    enemy_h4 = pg.eval_on_selector_all(".sec.s-enemy h4", "els => els.map(e => e.textContent)")
+    check("Unterüberschrift 'Gegner 1: Mongolen' bleibt im Abschnitt", enemy_h4 == ["Gegner 1: Mongolen"], enemy_h4)
+
+    # Neues Spiel
+    pg.click("#sample")
+    pg.keyboard.press("Alt+n")
+    g = pg.evaluate("JSON.parse(localStorage.getItem('aoe2b.game.v1'))")
+    check("Neues Spiel leert", g["map"] == "" and all(v == "" for v in g["own"] + g["enemy"]) and g["mode"] == "2v2", g)
+    check("Fokus auf Map", pg.evaluate("document.activeElement.id") == "f-map")
+
+    # Persistenz nach Reload
+    pg.reload(); pg.wait_for_timeout(300)
+    check("Nach Reload: Daten + Karten da", "heute" in pg.inner_text("#dstat") and pg.evaluate("Object.keys(JSON.parse(localStorage.getItem('aoe2b.cards.v1'))).length") == 1)
+
+    # Englisch
+    pg.click("button[data-open='ov-set']"); pg.select_option("#s-lang", "en"); pg.keyboard.press("Escape")
+    pg.click("#f-o0"); pg.keyboard.type("bri"); pg.keyboard.press("Tab")
+    check("Englische Namen", pg.input_value("#f-o0") == "Britons" and "## Britons" in pg.input_value("#prompt"))
+    pg.click("button[data-open='ov-set']"); pg.select_option("#s-lang", "de"); pg.keyboard.press("Escape")
+
+    # Völkersuche findet deutsche und englische Namen, egal welche Sprache eingestellt ist (plan.md U10)
+    for lang in ["de", "en"]:
+        pg.click("button[data-open='ov-set']"); pg.select_option("#s-lang", lang); pg.keyboard.press("Escape")
+        for q in ["c", "k"]:
+            pg.click("#f-e1"); pg.keyboard.type(q)
+            hits = pg.eval_on_selector_all("#c-e1 li", "els => els.map(e => e.textContent)")
+            check(f"Sprache {lang}: '{q}' findet Kumanen/Cumans", any("Kumanen" in h or "Cumans" in h for h in hits), hits)
+            pg.keyboard.press("Escape")
+    pg.click("button[data-open='ov-set']"); pg.select_option("#s-lang", "de"); pg.keyboard.press("Escape")
+
+    # Fallback manuell: Abruf blockiert
+    ctx.unroute("https://raw.githubusercontent.com/**")
+    ctx.route("https://raw.githubusercontent.com/**", lambda r: r.abort())
+    ctx.route("https://aoe2techtree.net/**", lambda r: r.abort())
+    pg.click("#dstat"); pg.click("#d-update")
+    pg.wait_for_function("document.querySelector('#d-msg').classList.contains('err')", timeout=5000)
+    check("Fehler zeigt manuellen Weg", pg.evaluate("document.querySelector('#d-manual').open"))
+    pg.set_input_files("#d-files", [os.path.join(FIX, "data.json"), os.path.join(FIX, "locales/de/strings.json"), os.path.join(FIX, "locales/en/strings.json")])
+    pg.wait_for_function("document.querySelector('#d-msg').textContent.includes('Völker')", timeout=5000)
+    m = pg.inner_text("#d-msg")
+    check("Manuell geladen, Sprachen erkannt", "Keine inhaltlichen Änderungen" in m and "de, en" in pg.inner_text("#d-info"), m)
+    pg.keyboard.press("Escape")
+
+    # Altersanzeige
+    pg.evaluate("""() => { const d = JSON.parse(localStorage.getItem('aoe2b.data.v1')); d.fetchedAt = new Date(Date.now() - 10*86400000).toISOString(); localStorage.setItem('aoe2b.data.v1', JSON.stringify(d)); }""")
+    pg.reload(); pg.wait_for_timeout(200)
+    check("Gelb ab >7 Tagen", "warn" in pg.get_attribute("#dstat", "class") and "vor 10 Tagen" in pg.inner_text("#dstat"))
+    pg.evaluate("""() => { const d = JSON.parse(localStorage.getItem('aoe2b.data.v1')); d.fetchedAt = new Date(Date.now() - 30*86400000).toISOString(); localStorage.setItem('aoe2b.data.v1', JSON.stringify(d)); }""")
+    pg.reload(); pg.wait_for_timeout(200)
+    check("Rot ab >21 Tagen", "bad" in pg.get_attribute("#dstat", "class"))
+
+    # Mobil + hell
+    m = b.new_context(viewport={"width": 390, "height": 844}, color_scheme="light", device_scale_factor=2)
+    m.route("https://fonts.googleapis.com/**", lambda r: r.abort())
+    mp = m.new_page()
+    mp.on("pageerror", lambda e: errors.append("mobile pageerror: " + str(e)))
+    mp.goto(URL); mp.wait_for_timeout(200)
+    mp.click("#sample"); mp.wait_for_timeout(150)
+    sw = mp.evaluate("document.documentElement.scrollWidth")
+    check("Mobil: kein horizontales Scrollen", sw <= 390, sw)
+    mp.screenshot(path=f"{SHOTS}/4_mobil.png", full_page=True)
+    b.close()
+
+srv.shutdown()
+print("\nErrors:", errors if errors else "keine")
+fails = [r for r in results if not r[1]]
+print(f"{len(results) - len(fails)}/{len(results)} bestanden")
