@@ -68,7 +68,7 @@ Legende: **übernommen** · **angepasst** · **zurückgestellt** · **verworfen*
 | D1 | Daten vor jeder Spielsession neu einlesen, später automatisieren; Anzeige, wie alt die Daten sind, mit Warnfarben ab > 1 Woche | Inhaber | übernommen | Schwellen (Claude): grün ≤ 7 Tage, gelb 8–21, rot > 21 oder keine Daten. Nach jedem Update zeigt die App neue, entfallene und geänderte Völker. Optional automatisches Update beim Öffnen, wenn älter als 7 Tage (Standard: aus). |
 | D2 | Quelle: aoe2techtree (SiegeEngineers, MIT, aus Spieldateien erzeugt) via raw.githubusercontent.com, Fallback aoe2techtree.net | Claude | übernommen | Einfach, per Browser abrufbar (CORS), enthält Völkertexte DE/EN und Tech Trees. |
 | D3 | Quelle kann dem Spiel hinterherhinken | Claude (geprüft) | bekannt | Nachgeprüft am 03.12.2026: **Dänen, Sachsen und Waräger sind inzwischen enthalten** (56 Völker). Die Liste `EXTRA` bleibt als Vorkehrung für künftige Völker: Sie sind wählbar, im Prompt als „KEINE GEPRÜFTEN DATEN“ markiert, und das LLM wird gebeten, per Websuche nachzuschlagen. |
-| D4 | Direkt aus den lokalen Spieldateien lesen (immer aktuell) | Claude | zurückgestellt | Formate von `resources/_common/dat/civilizations.json`, `CivTechTrees/*.json` und den Key-Value-Strings sind nicht geprüft. Später als kleines Python-Skript denkbar (§9, P3). |
+| D4 | Direkt aus den lokalen Spieldateien lesen (immer aktuell) | Claude | zurückgestellt | Formate von `resources/_common/dat/civilizations.json` und `CivTechTrees/*.json` sind nicht geprüft, die Key-Value-Strings schon (§4.4). Später als kleines Python-Skript denkbar (§9, P3). |
 | D5 | „Fehlt im Tech Tree“ per Heuristik: Einheiten/Gebäude/Techs, die ≥ 60 % der Völker haben, dieses aber nicht | Claude | übernommen | Keine gepflegte Liste nötig, passt sich Patches an. Dazu „Seltenere Einheiten/Gebäude“ (bei 2 Völkern bis höchstens 40 % aller Völker vorhanden, nur Einheiten und Gebäude). **Mit echten Daten auf unsinnige Einträge prüfen** (§8). |
 | D6 | Völker der Antike (Return of Rome) ausfiltern | Claude | übernommen (Annahme) | Filter: `era` enthält „antiq“. Die tatsächlichen `era`-Werte sind ungeprüft. |
 | D7 | Manuelles Laden der drei JSON-Dateien als Fallback; Sprache der strings.json wird am Inhalt erkannt | Claude | übernommen | Nötig in Umgebungen ohne Netzzugriff (z. B. als gehostetes Claude-Artifact). Die Dateien heißen alle `strings.json`. |
@@ -81,11 +81,14 @@ Legende: **übernommen** · **angepasst** · **zurückgestellt** · **verworfen*
 | # | Idee / Annahme | Von | Status | Begründung |
 |---|---|---|---|---|
 | M1 | „Map-Karten“: kurze, geprüfte Beschreibung pro Map, im Prompt enthalten | Claude, Inhaber: „gute Idee“ | übernommen | Neue oder rotierende Maps kennt kein Modell zuverlässig. |
-| M2 | Map-Karten aus den Map-Skripten (.rms) per LLM erzeugen | Claude | übernommen (halbautomatisch) | RMS-Datei wählen → App baut einen Prompt → Antwort aus dem Chat einfügen → speichern. Das LLM fasst hier nur zusammen, was im Skript steht. |
-| M3 | Speicherort der Skripte: `resources/_common/drs/gamedata_x2/` | Claude | Annahme | Aus der RMS-Doku („GeneratingObjects.inc liegt in gamedata_x2“). Mods/eigene Maps liegen unter `…/random-map-scripts`. Im Spielordner prüfen. |
+| M2 | Map-Karten aus den Map-Skripten (.rms) per LLM erzeugen | Claude | übernommen (halbautomatisch), **für große Skripte untauglich** → M7 | RMS-Datei wählen → App baut einen Prompt → Antwort aus dem Chat einfügen → speichern. Das LLM fasst hier nur zusammen, was im Skript steht. |
+| M3 | Speicherort der Skripte: `resources/_common/drs/gamedata_x2/` | Claude | bestätigt 03.12.2026 | Aus der RMS-Doku („GeneratingObjects.inc liegt in gamedata_x2“). Mods/eigene Maps liegen unter `…/random-map-scripts`. Details in §4.4. |
 | M4 | Map-Liste fest eingebaut, Freitext erlaubt | Claude | übernommen | Grundlage: Ranked-Pools (1v1 und Team) laut aoe2-guide, Stand Okt. 2026, plus Klassiker. Der Pool rotiert, daher ist Freitext erlaubt. |
 | M5 | Ohne Karte: LLM soll die Map nur beschreiben, wenn es sie sicher kennt, und Unsicherheit kennzeichnen | Claude | übernommen | |
 | M6 | Export/Import der Karten und Einstellungen als Text | Claude | übernommen | Für ein anderes Gerät (Handy) und als Sicherung. |
+| M7 | Fertige Map-Karten in die App einbauen. Ein kleines lokales Python-Skript liest den Spielordner, entfernt wiederholte Zeilen und ergänzt die nötigen Include-Dateien; daraus schreibt Claude die Karten, Inhaber prüft sie | Claude | zurückgestellt (Inhaber, 03.12.2026: gerade nicht nötig) | Anlass: Für Arena stand im Prompt „Keine geprüfte Map-Karte vorhanden“. Das ist das vorgesehene Verhalten, denn die App liefert keine Karten mit, es gibt nur selbst gespeicherte im Browser. Der Weg über den Dialog (M2) scheitert bei Arena an Größe und fehlenden Includes (§4.4). Nur statische Spieldateien, also vereinbar mit G3. Selbst gespeicherte Karten sollen Vorrang vor eingebauten haben. |
+| M8 | Deutsche Map-Namen aus den Spieldateien in die Auswahlliste (Suche in beiden Sprachen, U10) | Claude | zurückgestellt (Inhaber, 03.12.2026: gerade nicht nötig) | Für alle 51 Maps der App vorhanden (§4.4). |
+| M9 | Offizielle Kurzbeschreibungen der Maps nicht in die veröffentlichte App übernehmen, sondern eigene Texte schreiben | Claude | vorgeschlagen | Die Texte gehören Microsoft, und ein Satz pro Map reicht für einen Plan ohnehin nicht. |
 
 ### 3.4 Bedienung und Darstellung
 
@@ -100,7 +103,7 @@ Legende: **übernommen** · **angepasst** · **zurückgestellt** · **verworfen*
 | U7 | Nach dem Einfügen automatisch vorlesen | Claude | übernommen (abschaltbar) | Einfügen zählt als Nutzeraktion, deshalb erlaubt der Browser die Sprachausgabe. |
 | U8 | „Neues Spiel“ leert Map, Völker und Antwort, behält Modus und Position | Claude | übernommen | Im Ranked ändert sich meist die Map, der Modus nicht. |
 | U9 | Hinweis: Spiel im randlosen Fenster laufen lassen | Claude | übernommen (Hilfe-Dialog) | Damit ein Klick auf den 2. Monitor das Spiel nicht minimiert. |
-| U10 | App auf Deutsch **und** Englisch; die Auswahllisten finden unabhängig von der gewählten Sprache beide Namen („C“ wie „K“ für Cumans/Kumanen) | Inhaber | übernommen; Oberfläche, Prompt und Parser auf Englisch noch offen | **Völker:** funktioniert bereits (geprüft 03.12.2026 mit echten Daten, in den Tests abgesichert). **Maps:** Die Liste kennt nur englische Namen, „Schwarzwald“ findet Black Forest nicht; die Datenquelle enthält keine Map-Namen. Deutsche Namen aus verlässlicher Quelle ergänzen, z. B. den Spieldateien. Zusammen mit der Migration (T8), wenn sie kommt. |
+| U10 | App auf Deutsch **und** Englisch; die Auswahllisten finden unabhängig von der gewählten Sprache beide Namen („C“ wie „K“ für Cumans/Kumanen) | Inhaber | übernommen; Oberfläche, Prompt und Parser auf Englisch noch offen | **Völker:** funktioniert bereits (geprüft 03.12.2026 mit echten Daten, in den Tests abgesichert). **Maps:** Die Liste kennt nur englische Namen, „Schwarzwald“ findet Black Forest nicht; die Datenquelle enthält keine Map-Namen. Deutsche Namen stehen in den Spieldateien → M8. Oberfläche, Prompt und Parser auf Englisch zusammen mit der Migration (T8), wenn sie kommt. |
 | U11 | Antworten knapp: Stichpunkte, kein „laut <Quelle>“, keine Absicherungen wie „wahrscheinlich“ (auch nicht in GEGNER-ERWARTUNG) | Inhaber | übernommen (Regel 7 im Prompt) | Dass es KI-Vorschläge sind, ist bekannt und lenkt nur ab. Claude: SPRECHTEXT bleibt in kurzen Sätzen, weil er vorgelesen wird; KERN und ZEITPLAN behalten ihr Format für den Parser. Einzige erlaubte Markierung ist „(ungeprüft)“ bei Völkern oder Maps ohne geprüfte Daten. Wirkung mit echten Chat-Antworten noch prüfen. |
 
 ### 3.5 Technik
@@ -146,8 +149,17 @@ Legende: **übernommen** · **angepasst** · **zurückgestellt** · **verworfen*
 2. ~~ID existiert direkt in beiden strings-Dateien~~ **Widerlegt 03.12.2026:** `LanguageNameId` ist immer vorhanden, die Namen stehen aber meist bei einer versetzten ID → D10.
 3. **Bestätigt 03.12.2026:** raw.githubusercontent.com liefert `Access-Control-Allow-Origin: *`. Der Abruf klappt über http://127.0.0.1 und über file:// (Chromium).
 4. Spielgeschwindigkeit 1,7 (G10).
-5. RMS-Pfad (M3).
+5. **Bestätigt 03.12.2026:** RMS-Pfad (M3), siehe §4.4.
 6. **Weitgehend bestätigt 03.12.2026:** Hilfetext-ID = `LanguageNameId + 21000` – vorhanden für 247 von 255 Einheiten, alle 40 Gebäude und alle 201 Techs. Geprüft ist das Vorhandensein der IDs, inhaltlich nur der Husar (5661 → 26661). Deutsche Formulierung dort: „Außergewöhnlich wirksam gegen …“ / „Schwach gegen …“.
+
+### 4.4 Lokale Spieldateien (geprüft am 03.12.2026, nur gelesen)
+- Spielordner (Steam-Standard): `…/steamapps/common/AoE2DE/resources/`
+- **Map-Skripte:** `_common/drs/gamedata_x2/*.rms`, 180 verschiedene Dateien, 31 davon über 150 KB. 41 der 51 Maps der App sind unter ihrem Namen vorhanden. Nicht unter dem Namen gefunden: Acropolis, Budapest, Golden Pit, Hideout, Hill Fort, Lombardia, MegaRandom, Scandinavia, Steppe, Valley (andere Dateinamen noch nicht geprüft).
+- **Größe:** `Arena.rms` 937 KB (davon 886 KB `LAND_GENERATION` mit 3774 × `create_land`), `Arabia.rms` 53 KB, `Black_Forest.rms` 46 KB, `Gold_Rush.rms` 23 KB.
+- **Includes:** Die Skripte binden gemeinsame Dateien ein (`#include_drs includes/….inc`). Bei Arena stehen Gold und Stein nur dort (`starting_resources.inc`, `remote_resources.inc`), nicht im Skript selbst. Auch Jagd, Schafe, Raubtiere und Reliquien haben eigene Includes. Der RMS-Prompt der App sieht nur die eine Datei.
+- **Texte:** `de|en/strings/key-value/key-value-strings-utf8.txt`, Zeilen `<id> "<text>"`, in beiden Sprachen dieselben IDs (19 680).
+  - Map-Namen: für alle 51 Maps der App deutsch und englisch, z. B. 10878 „Schwarzwald“/„Black Forest“, 10883 „Goldrausch“/„Gold Rush“. Manche Namen kommen mehrfach vor („Fortress“ ist z. B. auch der Name 5187/14187), daher über geprüfte IDs zuordnen.
+  - Kurzbeschreibungen (ein Satz, „<Map> - …“) für 47 der 51 Maps, z. B. 30111 Arena. Keine gefunden für Alpine Lakes, Hill Fort, Kilimanjaro, Socotra.
 
 ---
 
@@ -201,7 +213,8 @@ Tippen + Tab/Enter (übernehmen und weiter) · Pfeiltasten (in der Liste wählen
 - Einzelne Namen enthalten Trennstellen aus dem Spiel („Steinberg bau“, „Daumen-ring“).
 - Die Heuristik für fehlende Upgrades kann bei echten Daten Rauschen liefern (z. B. versteckte Techs, die die meisten Völker „haben“).
 - Völkerboni (z. B. „+20 % TP“) stehen nur als Text im Prompt, sie werden nicht verrechnet.
-- Map-Liste ist eine Momentaufnahme.
+- Map-Liste ist eine Momentaufnahme und kennt nur englische Namen (M8).
+- Keine Map-Karten eingebaut. Ohne selbst gespeicherte Karte enthält der Prompt nur den Hinweis „Keine geprüfte Map-Karte vorhanden“ (M7).
 - In Chrome unter Linux gibt es teils keine deutschen Stimmen. Unter Windows sind sie vorhanden (Edge: „Natural“-Stimmen).
 - Die Spieluhr muss von Hand gestartet werden (bewusst, G3/G4).
 
@@ -247,11 +260,12 @@ Tippen + Tab/Enter (übernehmen und weiter) · Pfeiltasten (in der Liste wählen
 
 ### P0 – bis Samstag
 1. ✓ **Echte Daten geladen** (03.12.2026): 56 Völker, Völkertexte vorhanden, Listen nach dem Fix D10 gefüllt (5 bis 33 fehlende Einträge je Volk). Noch offen: Inhaber prüft die Listen für 3–4 bekannte Völker auf Plausibilität.
-2. **Restliche Annahmen aus §4.3 bestätigen:** Faktor 1,7 an der Ingame-Uhr und RMS-Pfad (era und CORS sind geprüft).
-3. **Map-Karten** für die 3–5 meistgespielten Maps aus den RMS-Skripten erzeugen.
+2. **Restliche Annahmen aus §4.3 bestätigen:** Faktor 1,7 an der Ingame-Uhr (era, CORS und RMS-Pfad sind geprüft).
+3. **Map-Karten:** eingebaute Karten sind zurückgestellt (M7, siehe P1). Bei Bedarf eigenen Text unter „Map-Karten“ → „2. Karte“ speichern.
 4. **1–2 echte Spiele** spielen, die Antwort des Chats einsammeln, Prompt und Parser nachschärfen (z. B. Länge des SPRECHTEXTs, Anzahl Zeitplan-Einträge).
 
 ### P1
+- **Eingebaute Map-Karten und deutsche Map-Namen** (M7, M8; zurückgestellt, bis Inhaber sie braucht): Skript für den Spielordner, Namen in die Auswahlliste, erste Karten für die 3–5 meistgespielten Maps (Vorschlag: Arena, Arabia, Black Forest, Gold Rush, Nomad), die übrigen später.
 - **Konter-Einheiten** (§10).
 - **Entscheidung Vue** (T1) und ggf. Umzug – sinnvoll zusammen mit P1.
 - Smoke-Test mit echten Daten (§8).
