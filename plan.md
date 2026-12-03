@@ -11,7 +11,7 @@ Dieses Dokument ist die Grundlage für die Weiterarbeit (z. B. mit Claude Code).
 - **Was:** Eine Web-App (eine HTML-Datei, kein Build), die vor bzw. in den ersten Minuten eines Spiels von *Age of Empires II: Definitive Edition* ein Briefing liefert: Map, Stärken und Schwächen der Gegner, des eigenen Volks und der Verbündeten, Synergien und Schwachstellen beider Teams, Plan und „Worauf einstellen“.
 - **Wie:** Aufstellung per Tastatur eingeben → App baut einen Prompt mit **geprüften Fakten aus den Spieldaten** → Prompt in einen LLM-Chat kopieren → Antwort zurück in die App → Anzeige (2. Monitor), **Vorlesen** und **Zeitplan-Ansagen nach Spielzeit**.
 - **Prinzip:** Das LLM schreibt den Text zusammen und leitet daraus den Plan ab. Die Fakten zu den Völkern liefert die App aus den Spieldaten und nicht das Gedächtnis des Modells.
-- **Status:** Prototyp läuft, 66 automatische Browser-Tests grün. Daten-Abruf am 03.12.2026 erstmals mit **echten Daten** geprüft (56 Völker, siehe §4.3 und D10). Offen: ein echtes Spiel mit echter Chat-Antwort.
+- **Status:** Prototyp läuft, 77 automatische Browser-Tests grün. Daten-Abruf am 03.12.2026 erstmals mit **echten Daten** geprüft (56 Völker, siehe §4.3 und D10). Offen: ein echtes Spiel mit echter Chat-Antwort.
 
 ---
 
@@ -113,11 +113,15 @@ Legende: **übernommen** · **angepasst** · **zurückgestellt** · **verworfen*
 | T1 | Vue.js | Inhaber (Präferenz) | **offen** | Der Prototyp ist bewusst Vanilla-JS in einer Datei: In Claudes Umgebung war keine Vue-Kopie verfügbar (kein Netz), und so ließ er sich vollständig im Browser testen. Die Logik steckt in reinen Funktionen (§5.2) und lässt sich direkt übernehmen. **Empfehlung:** Mit dem Konter-Feature auf Vue 3 ohne Build-Schritt (ESM vom CDN, ein paar Dateien) umsteigen; Vite erst, wenn es wirklich größer wird. Inhaber entscheidet. |
 | T2 | Single File, keine Abhängigkeiten außer Google Fonts | Claude | übernommen | Läuft per Doppelklick (file://), über `python3 -m http.server`, über nginx und als Claude-Artifact. |
 | T3 | Speicherung in localStorage | Claude | übernommen | Pro Browser. Größe ca. 100–200 KB für die verarbeiteten Daten. Alles in try/catch. |
-| T4 | Sprachausgabe: Sätze in Stücke ≤ 220 Zeichen teilen | Claude | übernommen | Chrome bricht lange Äußerungen teils ab. Bevorzugt werden deutsche Stimmen mit „Natural/Online/Neural“ im Namen (in Edge meist besser als in Chrome). |
+| T4 | Sprachausgabe: Text in Stücke ≤ 220 Zeichen teilen, längere Sätze möglichst am Komma | Claude | übernommen | Chrome bricht lange Äußerungen teils ab. Bevorzugt werden deutsche Stimmen mit „Natural/Online/Neural“ im Namen (in Edge meist besser als in Chrome). |
 | T5 | Robuster Antwort-Parser | Claude | übernommen | Erkennt `##`, `###` mit exaktem Abschnittsnamen und **fette** Überschriften; Zeitplan in vielen Varianten (`- \`05:00 | x\``, `10:30 – x`, `1. 12:00: x`). Unterüberschriften wie „### Gegner 1: Mongolen“ bleiben im Abschnitt. |
 | T6 | Gehostetes Claude-Artifact zusätzlich zur Datei | Claude | übernommen | Remote-Zugriff. **Einschränkung:** dort sind Abrufe zu anderen Hosts blockiert → Daten nur manuell ladbar, Speicher pro Browser. |
 | T7 | App liegt direkt im Projektordner, Unterordner `aoe2-briefing/` aufgelöst, Git-Repository angelegt | Claude, bestätigt von Inhaber | übernommen | `CLAUDE.md` liegt damit im Wurzelverzeichnis. |
 | T8 | Stack für die Veröffentlichung: Vue 3 + TypeScript + Vite als statische App, Daten per nächtlichem Job vorverarbeitet, zunächst ohne Backend | Claude | vorgeschlagen (Inhaber: klingt gut, bleibt vorerst Vorschlag) | Umstieg erst nach dem Samstag-Test. Bei Zustimmung ersetzt das die Empfehlung „ohne Build-Schritt“ aus T1 – die galt für rein private Nutzung. Vor der Veröffentlichung: Schriften selbst hosten, Hinweis nach Microsofts Game Content Usage Rules, MIT-Hinweis für aoe2techtree, Impressum/Datenschutz klären. |
+| T9 | Weckton (0,7 s) vor jeder Ansage, wenn gerade nichts gesprochen wird; die Sprache beginnt erst danach | Claude (Vorschlag), Inhaber (bestätigt) | übernommen | Das erste Wort wurde verschluckt („Bewohner“ statt „Dorfbewohner“). Die Stimme selbst liefert den Anfang vollständig (geprüft mit Hedda als Datei). **Annahme:** Der Funk-Kopfhörer schläft bei Stille ein. Mit echtem Kopfhörer noch zu bestätigen. |
+| T10 | Zeitplan-Hinweise beginnen mit „Minute X“, nur im Ton, nicht in der Anzeige | Inhaber | übernommen | Claude: X ist die volle Spielminute des Hinweises (10:30 → „Minute 10“), eigene Äußerung, damit „5.“ nicht als „fünfte“ gelesen wird. Das Briefing (SPRECHTEXT) bekommt keine Minute, „Stimme testen“ sagt zur Probe „Minute 8“. |
+| T11 | Fällt eine Stimme aus, liest die nächste verfügbare weiter (mit Meldung); Hinweis in den Einstellungen, wenn es keine „Natural“-Stimme gibt | Claude (Vorschlag), Inhaber (bestätigt) | übernommen | Vorher blieb es ohne Meldung still. Greift nur, wenn der Browser den Fehler meldet oder offline ist. |
+| T12 | Piper (neuronale Stimme im Browser, offline) als Alternative zur Web Speech API | Claude | zurückgestellt | Ca. 92 MB einmaliger Download und neue Abhängigkeit (gegen T2). Erst, wenn Edge-Stimmen nicht reichen. Vor einer Veröffentlichung Lizenz von espeak-ng (GPL) prüfen. |
 
 ---
 
@@ -202,7 +206,7 @@ Legende: **übernommen** · **angepasst** · **zurückgestellt** · **verworfen*
 Weitere Teile des Prompts: Rolle und Niveau → SPIEL (Modus, Map, Position, Teams) → MAP-KARTE → VÖLKER-FAKTEN (Hilfetext + „Aus dem Tech Tree abgeleitet“) → REGELN (1. Fakten nur aus den Daten; 2. ohne Daten nachschlagen oder mit „(ungeprüft)“ markieren; 3. allgemeines Wissen erlaubt; 4. Flanke/Pocket nur im Teamspiel; 5. machbar für das Niveau; 6. Deutsch, keine Tabellen/Codeblöcke; 7. Stil: Stichpunkte, keine Quellenverweise, keine Absicherungen – siehe U11) → AUSGABEFORMAT. Bei 1v1 sind einzelne Abschnitte anders formuliert („Das Matchup …“).
 
 ### 5.5 Spieluhr (Coach)
-- Spielzeit = Startwert + Echtzeit × Faktor (Standard 1,7). Abgelaufene Hinweise werden markiert und, wenn die Uhr läuft, angesagt (eingereiht, nicht unterbrechend). Beim Stellen der Uhr werden frühere Hinweise still als erledigt markiert.
+- Spielzeit = Startwert + Echtzeit × Faktor (Standard 1,7). Abgelaufene Hinweise werden markiert und, wenn die Uhr läuft, angesagt (Weckton, „Minute X“, Hinweis; eingereiht, nicht unterbrechend – siehe T9, T10). Beim Stellen der Uhr werden frühere Hinweise still als erledigt markiert.
 - Pausieren mit der Leertaste (wenn das Spiel pausiert).
 
 ### 5.6 Tastenkürzel
@@ -237,7 +241,7 @@ Tippen + Tab/Enter (übernehmen und weiter) · Pfeiltasten (in der Liste wählen
 
 ## 8. Tests
 - `tests/make_fixture.py <ordner>` erzeugt nachgebaute Daten im geprüften Schema: 11 Völker plus 1 Antike-Volk zum Herausfiltern, Einheiten/Gebäude/Techs mit `LanguageNameId`, Hilfetexte DE/EN mit `<br>\n`, `<b>`, `•`, Namen mit Umbruch („Elite-<br>\nSteppenreiter“).
-- `tests/run_test.py <app-ordner> <fixture-ordner> <screenshot-ordner>`: Playwright (Python, Chromium). Leitet die GitHub-URLs auf die Testdaten um und blockiert Fonts. **66 Prüfungen**, u. a.:
+- `tests/run_test.py <app-ordner> <fixture-ordner> <screenshot-ordner>`: Playwright (Python, Chromium). Leitet die GitHub-URLs auf die Testdaten um und blockiert Fonts. **77 Prüfungen**, u. a.:
   - Datenverarbeitung: fehlende/seltene Einträge, Bereinigung, Antike-Filter
   - Tastaturfluss 3v3, Positionslabels, Prompt-Inhalt, Moduswechsel auf 2v2 (keine Position, Regel 4)
   - Mausauswahl, Esc, Map-Karte samt RMS-Prompt
@@ -246,6 +250,7 @@ Tippen + Tab/Enter (übernehmen und weiter) · Pfeiltasten (in der Liste wählen
   - Fallback bei blockiertem Abruf mit manuellem Laden und Spracherkennung
   - Altersfarben (10 und 30 Tage)
   - Mobil 390 px ohne horizontales Scrollen
+  - Sprachausgabe mit nachgebauter Speech-API: Weckton, „Minute X“, Ausweichstimme, Textaufbereitung, Stopp (nicht geprüft: echter Klang und echter Kopfhörer)
 - Ausführen:
   ```bash
   pip install playwright && playwright install chromium

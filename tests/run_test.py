@@ -235,6 +235,68 @@ with sync_playwright() as pw:
     sw = mp.evaluate("document.documentElement.scrollWidth")
     check("Mobil: kein horizontales Scrollen", sw <= 390, sw)
     mp.screenshot(path=f"{SHOTS}/4_mobil.png", full_page=True)
+
+    # Sprachausgabe mit nachgebauter Speech-API (plan.md T9)
+    v = b.new_context(viewport={"width": 1600, "height": 1000})
+    v.route("https://fonts.googleapis.com/**", lambda r: r.abort())
+    v.add_init_script("""(() => {
+      const HEDDA = {name: 'Microsoft Hedda', lang: 'de-DE', localService: true}, NAT = {name: 'Microsoft Katja Online (Natural)', lang: 'de-DE', localService: false};
+      window.__log = []; window.__fail = false; window.__voices = [HEDDA];
+      window.__natural = on => { window.__voices = on ? [HEDDA, NAT] : [HEDDA]; synth.dispatchEvent(new Event('voiceschanged')); };
+      class Synth extends EventTarget {
+        q = []; timer = 0;
+        get speaking() { return this.q.length > 0; } get pending() { return this.q.length > 1; }
+        getVoices() { return window.__voices; }
+        speak(u) { this.q.push(u); if (!this.timer) this.next(); }
+        next() { const u = this.q[0]; if (!u) { this.timer = 0; return; }
+          this.timer = setTimeout(() => { this.q.shift();
+            if (window.__fail && u.voice && !u.voice.localService) u.onerror({error: 'network'});
+            else { window.__log.push({text: u.text, voice: u.voice && u.voice.name, t: performance.now()}); u.onend({}); }
+            this.next(); }, 20); }
+        cancel() { const q = this.q; this.q = []; clearTimeout(this.timer); this.timer = 0; q.forEach(u => u.onerror({error: 'canceled'})); }
+      }
+      const synth = new Synth();
+      Object.defineProperty(window, 'speechSynthesis', {value: synth, configurable: true});
+      window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
+      const start = AudioScheduledSourceNode.prototype.start;
+      AudioScheduledSourceNode.prototype.start = function (...a) { window.__log.push({text: '<ton>', t: performance.now()}); return start.apply(this, a); };
+    })()""")
+    vp = v.new_page()
+    vp.on("pageerror", lambda e: errors.append("speech pageerror: " + str(e)))
+    vp.goto(URL); vp.wait_for_timeout(200)
+    def spoken(ms=1800):
+        vp.wait_for_timeout(ms)
+        l = vp.evaluate("window.__log.splice(0)")
+        return l, [x["text"] for x in l]
+    vp.click("button[data-open='ov-set']")
+    check("Hinweis bei nur einfachen Stimmen", vp.is_visible("#voice-hint") and "Edge" in vp.inner_text("#voice-hint"))
+    vp.click("#s-test")
+    l, t = spoken()
+    check("Stimme testen: Weckton, Minute, Text", t == ["<ton>", "Minute 8", "Feudalzeit in zwei Minuten. Speerkämpfer bereithalten."], t)
+    check("Sprache beginnt erst nach dem Weckton", len(l) > 1 and l[1]["t"] - l[0]["t"] >= 650, l)
+    vp.evaluate("window.__natural(true)")
+    check("Kein Hinweis mit Natural-Stimme", not vp.is_visible("#voice-hint"))
+    vp.evaluate("window.__fail = true"); vp.click("#s-test")
+    l, t = spoken()
+    check("Stimme fällt aus: alles mit lokaler Stimme", t == ["<ton>", "Minute 8", "Feudalzeit in zwei Minuten. Speerkämpfer bereithalten."] and {x["voice"] for x in l[1:]} == {"Microsoft Hedda"}, l)
+    check("Stimme fällt aus: Meldung", "funktioniert gerade nicht" in vp.inner_text("#toast"), vp.inner_text("#toast"))
+    vp.evaluate("window.__fail = false; window.__natural(false)")
+    vp.keyboard.press("Escape")
+    long = "Wort " * 60 + "und dann, " + "Wort " * 30 + "Ende."
+    vp.fill("#answer", "## SPRECHTEXT\n- Feudalzeit -> Ritterzeit\n- Dorfbewohner: 20\n- Mauern bauen\n" + long + "\n\n## ZEITPLAN\n05:00 | Speerkämpfer bauen\n")
+    vp.click("#speak")
+    l, t = spoken(2500)
+    full = " ".join(t[1:])
+    check("Vorlesen: Pfeil, Pausen, keine Minute", full.startswith("Feudalzeit, dann Ritterzeit. Dorfbewohner: 20; Mauern bauen. Wort") and "Minute" not in full, full[:120])
+    check("Vorlesen: Stücke höchstens 220 Zeichen, nichts verloren", max(map(len, t)) <= 220 and full.count("Wort") == 90 and full.endswith("Ende."), [len(x) for x in t])
+    vp.click("#speak"); vp.wait_for_timeout(200); vp.click("#speak")
+    l, t = spoken()
+    check("Stopp während des Wecktons", t == ["<ton>"], t)
+    vp.fill("#c-set", "04:59"); vp.keyboard.press("Enter"); vp.click("#c-start")
+    l, t = spoken(2500)
+    check("Zeitplan: Weckton, Minute 5, Hinweis", t == ["<ton>", "Minute 5", "Speerkämpfer bauen"], t)
+    nxt = vp.inner_text("#c-next")
+    check("Minute nur im Ton, nicht in der Anzeige", nxt == "Jetzt: Speerkämpfer bauen" and "Minute 5" not in vp.inner_text("body"), nxt)
     b.close()
 
 srv.shutdown()
