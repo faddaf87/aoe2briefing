@@ -208,6 +208,21 @@ with sync_playwright() as pw:
     pg.fill("#answer", weird[weird.index("### KERN"):])
     check("Ohne SPRECHTEXT: Vorlesen beginnt mit dem ersten Abschnitt", pg.is_visible("#coach") and chaps()[0] == "Gegner", chaps())
 
+    # Paket H: Testlauf aus Prompt v2 (ohne ZEITPLAN) besteht die Antwortprüfung und wird vollständig erkannt
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from check_answer import check_answer
+    tl = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "golden", "testlauf_v2.md"), encoding="utf-8").read()
+    bad = [(n, i) for n, ok, i in check_answer(tl) if not ok]
+    check("Antwortprüfung: Testlauf v2 besteht alle Regeln", not bad, bad)
+    pg.fill("#answer", tl); pg.wait_for_timeout(150)
+    core = pg.eval_on_selector_all("#core .ln b", "els => els.map(e => e.textContent)")
+    check("Testlauf: KERN, alle Kapitel", core == ["Map", "Plan", "Achtung"] and chaps() == ["Sprechtext", "Map", "Gegner", "Mein Team", "Synergien & Schwachstellen", "Plan", "Gegner-Erwartung"], (core, chaps()))
+    h4 = pg.eval_on_selector_all(".sec.s-enemy h4, .sec.s-team h4", "els => els.map(e => e.textContent)")
+    check("Testlauf: Unterüberschriften je Volk", h4 == ["Kitan", "Inka", "Armenier", "Burgunder", "Polen (du)", "Mongolen", "Portugiesen", "Tataren"], h4)
+    strong = pg.eval_on_selector_all(".sec.s-plan strong", "els => els.map(e => e.textContent)")
+    check("Testlauf: PLAN-Zwischentitel bleiben im Abschnitt", strong == ["Dunkle Zeit:", "Feudalzeit:", "Ritterzeit:", "Imperialzeit:", "Wechsel und Team:"], strong)
+    check("Testlauf: Briefing ohne Rest vor der ersten Überschrift", pg.locator(".sec.s-pre, .sec.s-other").count() == 0)
+
     # 1v1: ohne Teamboni-Satz, Wechsel ohne Team
     pg.click("#f-mode"); pg.keyboard.type("1"); pg.keyboard.press("Enter")
     p1 = pg.input_value("#prompt")
