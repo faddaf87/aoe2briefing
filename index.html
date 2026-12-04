@@ -290,6 +290,32 @@ const FALLBACK = 'Armenians:Armenier,Aztecs:Azteken,Bengalis:Bengalen,Berbers:Be
 // Völker, die im Spiel existieren, in der Datenquelle aber (noch) fehlen können
 const EXTRA = [{key:'Danes', de:'Dänen', en:'Danes'}, {key:'Saxons', de:'Angelsachsen', en:'Saxons', alias:'Sachsen'}, {key:'Varangians', de:'Waräger', en:'Varangians'}];
 const MODES = ['1v1','2v2','3v3','4v4'];
+// ---- Feste Zuordnungen über IDs aus data.json (U = Einheit, B = Gebäude, T = Technologie), geprüft am 04.12.2026, plan.md D11–D14 ----
+// Namen, die sich aus den Kurzbeschriftungen nicht sauber ergeben (Kürzel, Tippfehler), und ein Name pro Einheit
+const NAME_FIX = {
+  de: {U473: 'Zweihandschwertkämpfer', U1125: 'Elite-Karambitkämpfer', U1753: 'Elite-Shrivamsha-Reiter', U1800: 'Kompositbogenschütze', U1802: 'Elite-Kompositbogenschütze',
+    U2700: 'Berittener Armbrustschütze', U2701: 'Schwerer Berittener Armbrustschütze', U2704: 'Elite-Warägergarde', U1007: 'Kamelbogenschütze', U1009: 'Elite-Kamelbogenschütze',
+    U2587: 'Elite-Tempelwächter', T81: 'Schuppenpanzer für Pferde', T211: 'Gefütterte Rüstung für Bogenschützen', T212: 'Lederpanzer für Bogenschützen', T219: 'Kettenhemd für Bogenschützen',
+    U1707: 'Geflügelter Husar', U1370: 'Steppenlanzenreiter', U1372: 'Elite-Steppenlanzenreiter', U283: 'Kavalier', U1228: 'Keshik', U1230: 'Elite-Keshik'},
+  en: {U1753: 'Elite Shrivamsha Rider', U1802: 'Elite Composite Bowman', U2701: 'Heavy Mounted Crossbowman', U2704: 'Elite Varangian Guard'}
+};
+// Gebäude, die ein Volk durch ein eigenes ersetzt – kein Nachteil
+const REPLACED = [
+  {by: 'B1734', of: ['B68']},                  // Gutshof → Mühle (Polen)
+  {by: 'B1889', of: ['B50']},                  // Weide → Feld (Kitan)
+  {by: 'B1806', of: ['B104']},                 // Befestigte Kirche → Kloster (Armenier, Georgier)
+  {by: 'B1808', of: ['B562', 'B584']},         // Maultierkarren → Holzfäller-, Bergarbeiterlager
+  {by: 'B2556', of: ['B68', 'B562', 'B584']},  // Siedlung → Mühle und Lager (Inka, Mapuche, Muisca, Tupi)
+  {by: 'B1665', of: ['B79', 'B234', 'B235', 'T140', 'T63']},  // Donjon → Türme samt Turm-Technologien (Sizilianer)
+  {civ: 'Huns', of: ['B70'], to: {de: 'nicht nötig', en: 'not needed'}}
+];
+// Fehlt ein ganzes Gebäude, werden die Einträge dazu gebündelt (Stall: alles aus dem Stall plus Pferderüstungen der Schmiede)
+const BUNDLES = [{need: 'B101', label: {de: 'Stall und damit alle Kavallerie', en: 'Stable and with it all cavalry'},
+  items: 'U448 U546 U441 U38 U283 U569 U329 U330 U207 U1370 U1372 U1707 U1751 U1753 U1755 U1813 U1944 U1946 U886 U887 U1132 U1134 T39 T435 T80 T81 T82'.split(' ')}];
+const LINES = [['U74', 'U75', 'U77', 'U473', 'U567'], ['U93', 'U358', 'U359']]; // ganze Linien, die fehlen können
+// Seekrieg: alles aus Hafen und Kriegshafen plus die Schiffstechnologien der Universität
+const NAVAL = new Set(('B45 B199 B1189 T34 T35 T65 T906 T373 T374 T375 T380 T907 T908 T909 T910 U13 U17 U21 U250 U420 U442 U527 U528 U529 U532 U533 U539 U545 U691 ' +
+  'U831 U832 U1004 U1006 U1103 U1104 U1302 U1750 U1795 U1948 U2626 U2627 U2628 U2633').split(' '));
 
 // ---------- Helfer ----------
 const $ = (s, r = document) => r.querySelector(s);
@@ -319,6 +345,34 @@ function cleanText(s) {
     .replace(/[ \t]+\n/g, '\n').replace(/\n[ \t]+/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 const cleanName = s => cleanText(s).replace(/-\s*\n\s*/g, '-').replace(/\s*\n\s*/g, ' ').trim();
+// Kurzbeschriftung aus dem Techtree („Goldberg<br>bau“, „Langschwert-<br>kämpfer“) zu einem Namen zusammenfügen.
+// Kleinbuchstabe nach dem Umbruch = dasselbe Wort, außer der Hilfetext schreibt die beiden Wörter getrennt („Wächter der weißen Feder“).
+function joinLabel(raw, bold) {
+  const parts = String(raw).replace(/\\n/g, '\n').split(/<br\s*\/?>|\n/i).map(p => cleanText(p).replace(/\s+/g, ' ').trim()).filter(Boolean);
+  let out = parts[0] || '';
+  for (const p of parts.slice(1)) {
+    const low = /^\p{Ll}/u.test(p);
+    if (out.endsWith('-')) out = low ? out.slice(0, -1) + p : out + p;
+    else if (low && !out.endsWith('.') && !bold.includes((out.split(' ').pop() + ' ' + p.split(' ')[0]).toLowerCase())) out += p;
+    else out += ' ' + p;
+  }
+  return out;
+}
+// Hilfetext eines Gebäudes ohne „X bauen (‹cost›)“, Weiterentwicklungen und Platzhalter
+function buildingHelp(h) {
+  h = String(h || '').replace(/\\n/g, '\n').split(/‹DEFAULT›|<DEFAULT>/)[0].replace(/^[\s\S]*?<br\s*\/?>/i, '').replace(/<i>\s*(Weiterentwicklungen|Upgrades)[\s\S]*?<\/i>/gi, '');
+  return cleanText(h).replace(/\s+/g, ' ').trim();
+}
+// Spezialtechnologien: erst Ritterzeit, dann Imperialzeit – bei allen 56 Völkern mit den Baumdateien von aoe2techtree geprüft (plan.md D12)
+function techAges(help, ages) {
+  const L = help.split('\n'), i = L.findIndex(l => /^(Spezialtechnologien?|Unique Techs?)\s*:/i.test(l.trim()));
+  if (i < 0) return help;
+  const idx = []; for (let j = i + 1; j < L.length && L[j].trim(); j++) if (/^\s*•/.test(L[j])) idx.push(j);
+  if (idx.length !== 2) return help;
+  idx.forEach((j, k) => { L[j] = L[j].replace(/^\s*•\s*/, `• ${ages[k]}: `); });
+  return L.join('\n');
+}
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 function processTechtree(data, strs, source) {
   if (!data || typeof data !== 'object' || !data.civs || typeof data.civs !== 'object') throw new Error('data.json enthält kein "civs"-Objekt – hat sich das Format geändert?');
@@ -326,41 +380,69 @@ function processTechtree(data, strs, source) {
   const all = Object.entries(data.civs).filter(([, c]) => c && typeof c === 'object' && !(typeof c.era === 'string' && /antiq/i.test(c.era)));
   if (!all.length) throw new Error('Keine Völker in data.json gefunden.');
   const cats = ['Unit', 'Building', 'Tech'];
-  const cnt = {}; cats.forEach(c => { cnt[c] = new Map(); });
-  for (const [, c] of all) for (const cat of cats) for (const id of new Set((c[cat] || []).map(String))) cnt[cat].set(id, (cnt[cat].get(id) || 0) + 1);
+  const cnt = new Map();
+  for (const [, c] of all) for (const cat of cats) for (const id of new Set((c[cat] || []).map(String))) cnt.set(cat[0] + id, (cnt.get(cat[0] + id) || 0) + 1);
   const n = all.length;
   const langs = Object.keys(strs).filter(l => strs[l] && typeof strs[l] === 'object');
   if (!langs.length) throw new Error('Keine strings.json vorhanden.');
-  const nameOf = (cat, id, S) => {
-    const e = det[cat] && det[cat][id]; if (!e) return null;
+  const entry = key => { const cat = {U: 'Unit', B: 'Building', T: 'Tech'}[key[0]]; return det[cat] && det[cat][key.slice(1)]; };
+  const nameOf = (key, S, l) => {
+    const e = entry(key); if (!e) return null;
+    if (NAME_FIX[l] && NAME_FIX[l][key]) return NAME_FIX[l][key];
     const sid = e.LanguageNameId ?? e.LanguageNameID ?? e.name_string_id;
-    // Namen stehen in strings.json bei LanguageNameId + 9000 (Einheiten, Gebäude) bzw. + 10000 (Techs), einzelne direkt unter der ID
-    let s = sid != null ? S[String(+sid + (cat === 'Tech' ? 10000 : 9000))] || S[String(sid)] : null;
+    // Namen stehen in strings.json bei LanguageNameId + 9000 (Einheiten, Gebäude) bzw. + 10000 (Techs), einzelne direkt unter der ID; Hilfetexte bei + 21000
+    let s = sid != null ? S[String(+sid + (key[0] === 'T' ? 10000 : 9000))] || S[String(sid)] : null;
     if (!s && typeof e.Name === 'string') s = e.Name;
     if (!s) return null;
-    s = cleanName(s);
+    const b = sid != null && String(S[String(+sid + 21000)] || '').match(/<b>([\s\S]*?)<\/b>/i);
+    s = joinLabel(s, b ? cleanText(b[1]).toLowerCase() : '');
     return s && !/^\d+$/.test(s) ? s : null;
   };
-  const sorted = {}; cats.forEach(cat => { sorted[cat] = [...cnt[cat].entries()].sort((a, b) => b[1] - a[1]); });
+  const sorted = [...cnt.entries()].sort((a, b) => 'UBT'.indexOf(a[0][0]) - 'UBT'.indexOf(b[0][0]) || b[1] - a[1]);
+  const common = new Set(sorted.filter(([, k]) => k / n >= 0.6).map(([key]) => key));
+  const fixNames = Object.values(NAME_FIX).flatMap(o => Object.values(o));
   const civs = {};
   for (const [key, c] of all) {
-    const mine = {}; cats.forEach(cat => { mine[cat] = new Set((c[cat] || []).map(String)); });
+    const mine = new Set(cats.flatMap(cat => (c[cat] || []).map(id => cat[0] + id)));
+    let miss = sorted.filter(([k]) => common.has(k) && !mine.has(k)).map(([k]) => k);
+    const rareIds = sorted.filter(([k, cn]) => k[0] !== 'T' && cn >= 2 && cn / n <= 0.4 && mine.has(k)).map(([k]) => k);
+    const ownB = sorted.filter(([k, cn]) => k[0] === 'B' && cn <= Math.max(1, Math.floor(n / 10)) && mine.has(k)).map(([k]) => k);
+    // Ersetzt (A3), Bündel (A7), Rest – alles auf IDs, Namen erst je Sprache
+    const repl = [];
+    for (const r of REPLACED) {
+      if (r.civ ? r.civ !== key : !mine.has(r.by)) continue;
+      const of = r.of.filter(k => miss.includes(k)); if (!of.length) continue;
+      repl.push({of, by: r.by, to: r.to}); miss = miss.filter(k => !of.includes(k));
+    }
+    const groups = [];
+    for (const b of BUNDLES) if (miss.includes(b.need)) {
+      const items = b.items.filter(k => miss.includes(k));
+      groups.push({b, items}); miss = miss.filter(k => k !== b.need && !items.includes(k));
+    }
+    for (const line of LINES) {
+      const std = line.filter(k => common.has(k));
+      if (std.length >= 3 && std.every(k => miss.includes(k))) { groups.push({line: std}); miss = miss.filter(k => !std.includes(k)); }
+    }
     const rec = {key};
     for (const l of langs) {
-      const S = strs[l];
-      const name = cleanName(S[String(c.name_string_id)] || '') || key;
-      const help = cleanText(S[String(c.help_string_id)] || '');
-      const missing = [], rare = [], seen = new Set();
-      for (const cat of cats) for (const [id, k] of sorted[cat]) {
-        const share = k / n;
-        if (share >= 0.6 && !mine[cat].has(id)) { const nm = nameOf(cat, id, S); if (nm && !seen.has('m' + nm)) { seen.add('m' + nm); missing.push(nm); } }
-        else if (cat !== 'Tech' && k >= 2 && share <= 0.4 && mine[cat].has(id)) { const nm = nameOf(cat, id, S); if (nm && !seen.has('r' + nm)) { seen.add('r' + nm); rare.push(nm); } }
-      }
-      rec[l] = {name, help, missing: missing.slice(0, 40), rare: rare.slice(0, 25)};
+      const S = strs[l], nm = k => nameOf(k, S, l), list = ks => [...new Set(ks.map(nm).filter(Boolean))];
+      const ages = [2, 3].map(i => cleanName(S[String(((data.age_names || {}).base || [])[i])] || '') || (l === 'de' ? ['Ritterzeit', 'Imperialzeit'] : ['Castle Age', 'Imperial Age'])[i - 2]);
+      let help = techAges(cleanText(S[String(c.help_string_id)] || ''), ages);
+      for (const f of fixNames) help = help.replace(new RegExp(`(?<![\\p{L}-])${reEsc(f)}(?![\\p{L}])`, 'giu'), f); // nur Groß-/Kleinschreibung angleichen
+      const missing = groups.map(g => g.b
+        ? {n: `${g.b.label[l] || g.b.label.en}${g.items.length ? ` (${list(g.items).join(', ')})` : ''}`, grp: 1}
+        : {n: l === 'de' ? `${nm(g.line[0])}-Linie (${nm(g.line[0])} bis ${nm(g.line.at(-1))})` : `${nm(g.line[0])} line (${nm(g.line[0])} to ${nm(g.line.at(-1))})`, grp: 1});
+      const seen = new Set();
+      for (const k of miss) { const x = nm(k); if (x && !seen.has(x)) { seen.add(x); missing.push(NAVAL.has(k) ? {n: x, sea: 1} : {n: x}); } }
+      const rare = []; seen.clear();
+      for (const k of rareIds) { const x = nm(k); if (x && !seen.has(x)) { seen.add(x); rare.push(NAVAL.has(k) ? {n: x, sea: 1} : {n: x}); } }
+      const replaced = repl.map(r => ({from: list(r.of), to: r.to ? r.to[l] || r.to.en : nm(r.by)}));
+      const buildings = ownB.map(k => { const e = entry(k), t = buildingHelp(S[String(+e.LanguageNameId + 21000)]); return t && nm(k) ? (NAVAL.has(k) ? {n: nm(k), text: t, sea: 1} : {n: nm(k), text: t}) : null; }).filter(Boolean);
+      rec[l] = {name: cleanName(S[String(c.name_string_id)] || '') || key, help, replaced, missing: missing.slice(0, 40), rare: rare.slice(0, 25), buildings};
     }
     civs[key] = rec;
   }
-  return {v: 1, source, fetchedAt: new Date().toISOString(), langs, civs};
+  return {v: 2, source, fetchedAt: new Date().toISOString(), langs, civs};
 }
 function diffData(o, nw) {
   if (!o || !o.civs) return null;
@@ -380,7 +462,7 @@ function detectLang(S, data) {
 
 // ---------- Zustand ----------
 let settings = Object.assign({}, DEFAULTS, store.get(LS.settings, {}));
-let civData = store.get(LS.data, null); if (!civData || !civData.civs) civData = null;
+let civData = store.get(LS.data, null); if (!civData || !civData.civs || civData.v !== 2) civData = null; // altes Format (v1): einmal neu laden
 let cards = store.get(LS.cards, {}); if (!cards || typeof cards !== 'object') cards = {};
 let game = Object.assign({map: '', mode: '1v1', pos: 'flank', own: [''], enemy: ['']}, store.get(LS.game, {}));
 if (!MODES.includes(game.mode)) game.mode = '1v1';
@@ -547,15 +629,18 @@ function buildPrompt() {
     if (r) {
       const D = r[lang] || r.de || r.en;
       L.push('', `## ${civTitle(v)}`, D.help || '(keine Beschreibung in den Daten)');
-      if (D.missing.length || D.rare.length) L.push('', 'Aus dem Tech Tree abgeleitet:');
-      if (D.missing.length) L.push(`- Fehlt im Tech Tree (haben die meisten Völker): ${D.missing.join(', ')}`);
-      if (D.rare.length) L.push(`- Seltenere Einheiten/Gebäude, die dieses Volk hat: ${D.rare.join(', ')}`);
+      const bld = D.buildings || [], repl = D.replaced || [], miss = D.missing, rare = D.rare;
+      if (bld.length) L.push('', 'Gebäude:', ...bld.map(b => `• ${b.n}: ${b.text}`));
+      if (repl.length || miss.length || rare.length) L.push('', 'Aus dem Tech Tree abgeleitet:');
+      if (repl.length) L.push(`- Ersetzt (kein Nachteil): ${repl.map(r => `${r.from.join(', ')} → ${r.to}`).join('; ')}`);
+      if (miss.length) { const g = miss.filter(x => x.grp).map(x => x.n), r = miss.filter(x => !x.grp).map(x => x.n); L.push(`- Fehlt (haben die meisten Völker): ${[...g, ...(r.length ? [r.join(', ')] : [])].join('; ')}`); }
+      if (rare.length) L.push(`- Seltenere Einheiten/Gebäude, die dieses Volk hat: ${rare.map(x => x.n).join(', ')}`);
     } else {
       L.push('', `## ${civTitle(v)} – KEINE GEPRÜFTEN DATEN`, 'Dieses Volk fehlt in meiner Datenquelle (vermutlich neu oder ein Tippfehler).');
     }
   }
   L.push('', '# REGELN');
-  L.push('1. Völkerspezifische Fakten (Boni, Spezialeinheiten, Technologien, Teamboni, fehlende Upgrades) nur aus den VÖLKER-FAKTEN übernehmen. Nichts ergänzen, was dort nicht steht – dein Gedächtnis zu einzelnen Völkern kann veraltet sein.');
+  L.push('1. Völkerspezifische Fakten (Boni, Spezialeinheiten, Technologien, Gebäude, Teamboni, fehlende Upgrades) nur aus den VÖLKER-FAKTEN übernehmen. Nichts ergänzen, was dort nicht steht – dein Gedächtnis zu einzelnen Völkern kann veraltet sein. „Ersetzt“ ist kein Nachteil.');
   L.push('2. Für Völker mit „KEINE GEPRÜFTEN DATEN“: Wenn du eine Websuche hast, schlag die aktuellen Boni nach (z. B. Liquipedia oder das Age-of-Empires-Wiki). Sonst bleib bei diesem Volk allgemein und markiere es einmal mit „(ungeprüft)“, ohne weitere Erklärung.');
   L.push('3. Allgemeines Spielwissen darfst du nutzen: Konter, typische Timings, Build-Order-Typen, Map-Typen.');
   L.push(team ? '4. Berücksichtige ausdrücklich meine Position und die meiner Verbündeten (Flanke/Pocket).' : '4. In diesem Modus gibt es keine Flanke und keine Pocket-Position – verwende diese Begriffe nicht.');

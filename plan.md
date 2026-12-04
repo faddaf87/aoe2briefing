@@ -75,6 +75,11 @@ Legende: **übernommen** · **angepasst** · **zurückgestellt** · **verworfen*
 | D8 | Datenspiegel auf dem Raspi (nächtlicher Cron holt die Dateien, App lädt sie vom selben Server) | Claude | vorgeschlagen (P2) | Löst die Automatisierung aus D1 und das Handy-/Artifact-Problem ohne manuelles Laden. |
 | D9 | Deutsche Völkernamen ohne geladene Daten | Claude | übernommen (Notlösung) | Liste `FALLBACK` aus dem Gedächtnis, wird von den echten Daten überschrieben. Für Jurchens/Khitans steht vorerst der englische Name. |
 | D10 | Namen stehen in `strings.json` bei `LanguageNameId + 9000` (Einheiten, Gebäude) bzw. `+ 10000` (Techs), einzelne direkt unter der ID | Claude (geprüft) | übernommen | Mit echten Daten waren „Fehlt im Tech Tree“ und „Seltenere Einheiten“ bei allen Völkern leer, weil nur die direkte ID gesucht wurde. Die Testdaten hatten denselben Fehler und bilden jetzt das echte Schema ab. |
+| D11 | Namen aus den Kurzbeschriftungen zusammenfügen (Kleinbuchstabe nach dem Umbruch = dasselbe Wort, außer der Hilfetext schreibt getrennt), Rest über die Tabelle `NAME_FIX` (IDs); ein Name pro Einheit | Inhaber (Auftrag A1/A2), Claude | übernommen | Die vollen Namen in den Hilfetexten (`+ 21000`) sind oft gebeugt („Schweren Skorpion“) oder falsch (Deutschritter → „Elite-Deutschritter“) und dienen nur als Hilfe beim Trennen. Mit echten Daten geprüft: 10 deutsche und 4 englische Kürzel brauchen die Tabelle, dazu die Doppelnamen (Flügelhusar, Steppenreiter, Chevalier, Keshig). Bonustexte werden nur in der Groß-/Kleinschreibung angeglichen („geflügelter Husar“). |
+| D12 | Zeitalter der Spezialtechnologien: die erste ist Ritterzeit, die zweite Imperialzeit | Inhaber (A6), Claude | übernommen | `data.json` hat keine Zeitalter, die Baumdateien der Quelle (`data/trees/*.json`, zusammen 5,6 MB) schon. Dort am 04.12.2026 für alle 56 Völker geprüft, deshalb lädt die App die Bäume nicht. Greift nur bei genau zwei Spezialtechnologien, die Zeitalter-Namen kommen aus `age_names`. |
+| D13 | Ersetzte Gebäude (`REPLACED`), Bündel für fehlenden Stall und ganze Linien (`BUNDLES`, `LINES`), Seekrieg (`NAVAL`) als kleine ID-Tabellen | Inhaber (A3, A4, A7), Claude | übernommen | Nicht allgemein ableitbar, die ID-Listen stammen aus den Baumdateien. Zusätzlich gefunden: Georgier, Mapuche, Muisca, Tupi, Sizilianer (Donjon ersetzt Türme samt Turm-Techs), Hunnen (kein Haus nötig). Nicht als ersetzt gekennzeichnet: Hei-Guang-Kavallerie und Zug-Trébuchet (Wei, Shu, Wu) – laut Baumdateien eigene Einheiten neben Ritter und Tribok. „Eifer“ ist eine Kloster-Tech (Fervor) und gehört nicht ins Stall-Bündel (in Prompt v2 von Hand falsch). Linien werden erst ab drei fehlenden Stufen gebündelt. |
+| D14 | Datenformat v2: Einträge mit Seekriegs-Markierung, „Ersetzt“ und „Gebäude“ (Hilfetexte ohne Kosten, Weiterentwicklungen, Platzhalter); Daten im alten Format gelten als „keine Daten“ | Claude | übernommen | Nach dem Update einmal „Jetzt aktualisieren“. Altersanzeige und Warnfarben bleiben unverändert. Die Erklärung der Weide ist in den Spieldaten fast der Feld-Text. |
+| D15 | Inka-Nahrungsrabatt 15/20/25/30 % ist aktuell | Inhaber (A8), Claude (geprüft 04.12.2026) | bestätigt | [Update 177723](https://www.ageofempires.com/news/age-of-empires-ii-definitive-edition-update-177723/) hat von 5/10/15/20 % erhöht, die lokalen Spieltexte stimmen überein. aoe2insights ist veraltet. Kein Abgleich-Mechanismus nötig. |
 
 ### 3.3 Map
 
@@ -195,7 +200,7 @@ Legende: **übernommen** · **angepasst** · **zurückgestellt** · **verworfen*
 | Dialoge | Map-Karten, Einstellungen, Hilfe, Daten | DOM |
 
 ### 5.3 Gespeicherte Daten (localStorage)
-- `aoe2b.data.v1`: `{v:1, source, fetchedAt (ISO), langs:['de','en'], civs:{<Key>:{key, de:{name, help, missing[], rare[]}, en:{…}}}}`
+- `aoe2b.data.v1` (Schlüssel bleibt, Inhalt Format 2): `{v:2, source, fetchedAt (ISO), langs:['de','en'], civs:{<Key>:{key, de:{name, help, replaced:[{from[], to}], missing:[{n, sea?, grp?}], rare:[{n, sea?}], buildings:[{n, text, sea?}]}, en:{…}}}}` – `sea` = Seekrieg, `grp` = Bündel (D13, D14)
 - `aoe2b.settings.v1`: `{lang, level, voice, rate, speed, autoSpeak, coachVoice, autoUpdate}`
 - `aoe2b.cards.v1`: `{<mapKey>: {name, text, updatedAt}}` (`mapKey` = Name klein, nur a–z0–9)
 - `aoe2b.game.v1`: `{map, mode, pos:'flank'|'pocket', own:[civKey|Freitext], enemy:[…]}` – `own[0]` ist immer „Ich“
@@ -217,7 +222,6 @@ Tippen + Tab/Enter (übernehmen und weiter) · Pfeiltasten (in der Liste wählen
 
 ### 5.7 Bekannte Grenzen des Prototyps
 - Die automatischen Tests nutzen nachgebaute Daten. Mit echten Daten wurde bisher nur der Abruf samt Listen einmalig geprüft (03.12.2026).
-- Einzelne Namen enthalten Trennstellen aus dem Spiel („Steinberg bau“, „Daumen-ring“).
 - Die Heuristik für fehlende Upgrades kann bei echten Daten Rauschen liefern (z. B. versteckte Techs, die die meisten Völker „haben“).
 - Völkerboni (z. B. „+20 % TP“) stehen nur als Text im Prompt, sie werden nicht verrechnet.
 - Map-Liste ist eine Momentaufnahme und kennt nur englische Namen (M8).
@@ -265,7 +269,7 @@ Tippen + Tab/Enter (übernehmen und weiter) · Pfeiltasten (in der Liste wählen
   .venv/Scripts/python tests/run_test.py . tests/fix tests/shots
   ```
   Unter Linux/macOS: `python3 -m venv .venv` und `.venv/bin/python` statt `.venv/Scripts/python`.
-- **Fehlt:** ein Smoke-Test mit echten Daten. Vorschlag: `tests/real_smoke.py` lädt die echten Dateien und prüft Völkerzahl ≥ 50, die Briten-Hilfe enthält „Teambonus“, `missing` je Volk < 40 Einträge, keine Namen, die nur aus Zahlen bestehen. Die Liste der fehlenden Upgrades für 3–4 bekannte Völker zur Sichtprüfung ausgeben.
+- **Echte Daten:** `tests/get_real.py tests/real` lädt einen festen Stand von aoe2techtree (Commit im Skript, Update 188329), `tests/real_test.py . tests/real tests/shots` prüft damit Namen (kein Bindestrich vor Kleinbuchstaben, keine Wortteile, keine Kürzel), Ersetzt, Gebäude, Zeitalter, Bündel und Seekriegs-Markierung und schreibt `real_civs.json` zur Sichtprüfung. Braucht einmal Netz; `tests/real/` ist nicht im Git.
 
 ---
 

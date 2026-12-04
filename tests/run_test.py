@@ -49,20 +49,27 @@ with sync_playwright() as pw:
     pg.click("#d-update")
     pg.wait_for_function("document.querySelector('#d-msg').textContent.includes('Völker')", timeout=5000)
     msg = pg.inner_text("#d-msg")
-    check("Daten geladen (11 Völker, Antike gefiltert)", "11 Völker" in msg, msg)
+    check("Daten geladen (12 Völker, Antike gefiltert)", "12 Völker" in msg, msg)
     pg.screenshot(path=f"{SHOTS}/1_daten.png")
     pg.keyboard.press("Escape")
     check("Status grün", "ok" in pg.get_attribute("#dstat", "class") and "heute" in pg.inner_text("#dstat"))
 
     stored = pg.evaluate("JSON.parse(localStorage.getItem('aoe2b.data.v1'))")
+    N = lambda civ, f: [x["n"] for x in stored["civs"][civ]["de"][f]]
     az = stored["civs"]["Aztecs"]["de"]
-    check("Azteken: Stall/Ritter/Blutlinien fehlen", all(x in az["missing"] for x in ["Stall", "Ritter", "Blutlinien"]), az["missing"])
-    check("Azteken: Adlerkundschafter selten", "Adlerkundschafter" in az["rare"], az["rare"])
+    check("Azteken: fehlender Stall bündelt Husar, Ritter, Blutlinien", N("Aztecs", "missing")[0] == "Stall und damit alle Kavallerie (Husar, Ritter, Blutlinien)", N("Aztecs", "missing"))
+    check("Azteken: Galeone als Seekrieg markiert", {"n": "Galeone", "sea": 1} in az["missing"], az["missing"])
+    check("Azteken: Adlerkundschafter selten", "Adlerkundschafter" in N("Aztecs", "rare"), az["rare"])
     check("Hilfetext bereinigt", "<b>" not in az["help"] and "Teambonus:" in az["help"] and "• Dorfbewohner" in az["help"], az["help"][:200])
-    mo = stored["civs"]["Mongols"]["de"]
-    check("Mongolen: Armschutz fehlt", "Armschutz" in mo["missing"], mo["missing"])
-    check("Name mit Umbruch bereinigt", "Elite-Steppenreiter" in mo["rare"], mo["rare"])
-    check("Versteckte Einzel-Tech nicht gemeldet", not any("Versteckter" in x for c in stored["civs"].values() for x in c["de"]["missing"] + c["de"]["rare"]))
+    check("Spezialtechnologien mit Zeitalter", "• Ritterzeit: Tech A (+1 Reichweite)\n• Imperialzeit: Tech B (+2 Rüstung)" in az["help"], az["help"])
+    mo = N("Mongols", "missing")
+    check("Mongolen: Armschutz fehlt", "Armschutz" in mo, mo)
+    check("Namen: Goldbergbau zusammengefügt, Kürzel aufgelöst", "Goldbergbau" in mo and "Kettenhemd für Bogenschützen" in mo, mo)
+    check("Name mit Umbruch bereinigt", "Elite-Steppenreiter" in N("Mongols", "rare") and "Langbogenschütze" not in mo, N("Mongols", "rare"))
+    po = stored["civs"]["Poles"]["de"]
+    check("Polen: Mühle → Gutshof unter Ersetzt, nicht unter Fehlt", po["replaced"] == [{"from": ["Mühle"], "to": "Gutshof"}] and "Mühle" not in N("Poles", "missing"), po)
+    check("Polen: Gebäude-Erklärung aus dem Hilfetext", po["buildings"] == [{"n": "Gutshof", "text": "Ersetzt die Mühle. Testtext."}], po["buildings"])
+    check("Versteckte Einzel-Tech nicht gemeldet", not any("Versteckter" in x["n"] for c in stored["civs"].values() for x in c["de"]["missing"] + c["de"]["rare"]))
     check("Antike gefiltert", "Egyptians" not in stored["civs"])
 
     # Tastatur-Durchlauf 3v3
@@ -87,7 +94,7 @@ with sync_playwright() as pw:
     pg.wait_for_timeout(200)
     prompt = pg.evaluate("navigator.clipboard.readText()")
     for s in ["Modus: 3v3", "Map: Arabia", "Meine Position: Pocket", "Ich – Pocket (Mitte): Franken (Franks)",
-              "## Dänen (Danes) – KEINE GEPRÜFTEN DATEN", "## xyzneu – KEINE GEPRÜFTEN DATEN", "Fehlt im Tech Tree (haben die meisten Völker): ",
+              "## Dänen (Danes) – KEINE GEPRÜFTEN DATEN", "## xyzneu – KEINE GEPRÜFTEN DATEN", "- Fehlt (haben die meisten Völker): ",
               "Flanke/Pocket", "## ZEITPLAN", "Keine geprüfte Map-Karte"]:
         check("Prompt enthält: " + s, s in prompt)
     check("Prompt verlangt Stichpunkte ohne Füllwörter", "7. Stil: " in prompt and "Stichpunkte im Telegrammstil" in prompt and "Keine Quellenverweise" in prompt)

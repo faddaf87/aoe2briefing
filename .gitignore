@@ -8,3 +8,4 @@ __pycache__/
 
 # Lokale Einstellungen
 .claude/settings.local.json
+tests/real/
