@@ -58,6 +58,7 @@ body.focus .setup{display:none}body.focus .grid{grid-template-columns:minmax(0,1
 .combo li em{margin-left:auto;font-style:normal;font-size:13px;color:var(--warn)}
 .combo li em.has{color:var(--ok)}
 .combo li.hi{background:var(--blue);color:#fff}.combo li.hi small,.combo li.hi em{color:#fff}
+.combo li[data-i]:not(.hi):hover{background:var(--panel2)}
 .combo li.none{color:var(--mute);cursor:default}
 .team{border-radius:10px;padding:10px 12px 4px;margin:12px 0 0}
 .team .lg{font:700 14px/1 Inter,sans-serif;margin:2px 0 10px}
@@ -141,11 +142,12 @@ label.chk input{width:20px;height:20px}
     <div class="card">
       <h2 id="h-setup">Aufstellung</h2>
       <div id="nodata" class="banner" hidden><span>Noch keine Völkerdaten geladen.</span><button class="btn primary" type="button" data-open="ov-data">Daten laden</button></div>
+      <div class="row"><label for="f-mode">Modus</label>
+        <div class="combo" id="c-mode"><input id="f-mode" class="ci" data-flow autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false"><ul role="listbox" hidden></ul></div></div>
       <div class="row"><label for="f-map">Map</label>
         <div class="combo" id="c-map"><input id="f-map" class="ci" data-flow autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" placeholder="Map tippen …"><ul role="listbox" hidden></ul></div>
         <span class="flag" id="mapflag"></span></div>
-      <div class="row"><label for="f-mode">Modus</label>
-        <div class="combo" id="c-mode"><input id="f-mode" class="ci" data-flow autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false"><ul role="listbox" hidden></ul></div></div>
+      <!-- Modus oben, weil er Position und Völkerfelder bestimmt; Position unter der Map, damit die Map beim Wechsel auf 3v3/4v4 nicht springt (U20) -->
       <div class="row" id="row-pos" hidden><label for="f-pos">Meine Position</label>
         <div class="combo" id="c-pos"><input id="f-pos" class="ci" data-flow autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false"><ul role="listbox" hidden></ul></div></div>
       <div class="team own" role="group" aria-labelledby="lg-own"><div class="lg" id="lg-own">Mein Team</div><div id="own"></div></div>
@@ -580,7 +582,8 @@ function makeCombo(root, cfg) {
   }
   function filter(q) {
     const opts = cfg.getOptions(), nq = norm(q).trim();
-    if (!nq) { filtered = opts; hi = Math.max(0, opts.findIndex(o => o.value === value)); if (!opts.length) hi = -1; return; }
+    // Ohne Suchtext ist nur der gespeicherte Wert markiert; leeres Feld oder gelöschter Text: nichts, Tab übernimmt dann nichts (U19)
+    if (!nq) { filtered = opts; hi = dirty ? -1 : opts.findIndex(o => o.value === value); return; }
     const sc = [];
     for (const o of opts) {
       const s = o.search || norm(o.label), l = norm(o.label); let r = -1;
@@ -591,13 +594,16 @@ function makeCombo(root, cfg) {
   }
   const show = () => { open = true; ul.hidden = false; inp.setAttribute('aria-expanded', 'true'); render(); };
   const hide = () => { open = false; ul.hidden = true; inp.setAttribute('aria-expanded', 'false'); };
-  function setVal(v, silent) { value = v; inp.value = labelOf(v); root.classList.toggle('filled', !!v); if (!silent && cfg.onCommit) cfg.onCommit(v); }
+  function setVal(v, silent) { const changed = v !== value; value = v; inp.value = labelOf(v); root.classList.toggle('filled', !!v); if (!silent && changed && cfg.onCommit) cfg.onCommit(v); }
+  // Der markierte Eintrag der offenen Liste gewinnt (Klick, Pfeiltasten, erster Treffer beim Tippen), auch wenn das Feld leer ist (U19).
+  // Sonst zählt der getippte Text: leer = löschen (Pflichtfeld: zurücksetzen), freier Text nur mit allowFree.
   function commit() {
-    if (!dirty) { inp.value = labelOf(value); return; }
+    const pick = open && hi >= 0 ? filtered[hi] : null, typed = dirty;
     dirty = false;
+    if (pick) { setVal(pick.value); return; }
+    if (!typed) { inp.value = labelOf(value); return; }
     const q = inp.value.trim();
     if (!q) { if (cfg.required) inp.value = labelOf(value); else setVal(''); }
-    else if (hi >= 0 && filtered[hi]) setVal(filtered[hi].value);
     else if (cfg.allowFree) setVal(q);
     else inp.value = labelOf(value);
   }
@@ -611,15 +617,17 @@ function makeCombo(root, cfg) {
   inp.addEventListener('input', () => { dirty = true; filter(inp.value); show(); });
   inp.addEventListener('keydown', e => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      e.preventDefault(); if (!open) { filter(dirty ? inp.value : ''); show(); }
-      if (filtered.length) { hi = (hi + (e.key === 'ArrowDown' ? 1 : -1) + filtered.length) % filtered.length; dirty = true; }
+      e.preventDefault(); const d = e.key === 'ArrowDown' ? 1 : -1;
+      if (!open) { filter(dirty ? inp.value : ''); show(); }
+      // ohne Markierung beginnt Pfeil runter beim ersten, Pfeil hoch beim letzten Eintrag
+      if (filtered.length) hi = hi < 0 ? (d > 0 ? 0 : filtered.length - 1) : (hi + d + filtered.length) % filtered.length;
       render();
     } else if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); commit(); hide(); focusNext(inp); }
     else if (e.key === 'Tab') { commit(); hide(); }
     else if (e.key === 'Escape' && open) { e.preventDefault(); e.stopPropagation(); dirty = false; inp.value = labelOf(value); hide(); }
   });
   inp.addEventListener('blur', () => { commit(); hide(); });
-  ul.addEventListener('mousedown', e => { e.preventDefault(); const li = e.target.closest('li[data-i]'); if (!li) return; hi = +li.dataset.i; dirty = true; commit(); hide(); focusNext(inp); });
+  ul.addEventListener('mousedown', e => { e.preventDefault(); const li = e.target.closest('li[data-i]'); if (!li) return; hi = +li.dataset.i; commit(); hide(); focusNext(inp); });
   setVal(value, true);
   return {get value() { return value; }, set(v) { setVal(v, true); }, refresh() { inp.value = labelOf(value); }, focus() { inp.focus(); }, input: inp};
 }
