@@ -97,9 +97,9 @@ with sync_playwright() as pw:
               "## Dänen (Danes) – KEINE GEPRÜFTEN DATEN", "## xyzneu – KEINE GEPRÜFTEN DATEN", "- Fehlt (haben die meisten Völker): ",
               "Flanke/Pocket", "## ZEITPLAN", "Keine geprüfte Map-Karte"]:
         check("Prompt enthält: " + s, s in prompt)
-    check("Prompt verlangt Stichpunkte ohne Füllwörter", "7. Stil: " in prompt and "Stichpunkte im Telegrammstil" in prompt and "Keine Quellenverweise" in prompt)
+    check("Prompt verlangt Stichpunkte ohne Füllwörter", "8. Stil: " in prompt and "Stichpunkte im Telegrammstil" in prompt and "Keine Quellenverweise" in prompt)
     check("Prompt fordert selbst keine Quelle und keine Absicherung an", "nenne die Quelle" not in prompt and "wahrscheinlich vorhat" not in prompt and "unsicher bist" not in prompt)
-    check("Prompt: Start nur im SPRECHTEXT, Zeitplan ab 05:00", "ersten fünf Spielminuten" in prompt and "frühestens 05:00" in prompt and "01:00" not in prompt)
+    check("Prompt: Start nur im SPRECHTEXT, Zeitplan ab 05:00", "Mein Start sind alle Schritte der START-VORLAGE" in prompt and "frühestens 05:00" in prompt and "01:00" not in prompt)
     check("Prompt: SPRECHTEXT endet mit Zusammenfassung des Starts", "„Zusammenfassung für die ersten fünf Minuten.“" in prompt and "jeder Schritt nur einmal" not in prompt)
     check("Prompt: SPRECHTEXT bis zwei Minuten", "60 bis 120 Sekunden" in prompt)
     check("Ohne Antwort kein Intro-Hinweis im Zeitplan", not pg.is_visible("#tl-note"))
@@ -109,19 +109,28 @@ with sync_playwright() as pw:
     check("Map-Zeile mit Typ", "- Map: Arabia (Land)" in prompt, prompt[:400])
     check("Land-Map: Seekrieg entfernt", "Seekriegs-Einträge sind entfernt, weil die Map keinen Seekrieg hat." in prompt and "Galeone" not in prompt)
     check("Regel 3: Map-Fakten nur aus der MAP-KARTE", "3. Map-Fakten nur aus der MAP-KARTE." in prompt)
+    pl = pg.input_value("#prompt")
+    check("Land-Map: Start-Vorlage Standard Land samt Regel 4", "\n\n# START-VORLAGE: STANDARD LAND (geprüft)\n1. Das Dorfzentrum bildet ohne Pause Dorfbewohner aus." in pl
+          and "\n9. Webstuhl erforschen" in pl and "\n4. Den Start im SPRECHTEXT baust du aus der START-VORLAGE" in pl and pl.index("# START-VORLAGE") < pl.index("# VÖLKER-FAKTEN"))
     def set_map(m):
         pg.fill("#f-map", m); pg.keyboard.press("Tab"); pg.evaluate("document.activeElement.blur()"); pg.wait_for_timeout(50)
         return pg.input_value("#prompt")
     pc = set_map("Coastal")
-    check("Hybrid-Map: Seekrieg bleibt", "- Map: Coastal (Hybrid)\n" in pc and "Galeone" in pc and "Seekriegs-Einträge" not in pc)
+    check("Hybrid-Map: Seekrieg bleibt, keine Start-Vorlage", "- Map: Coastal (Hybrid)\n" in pc and "Galeone" in pc and "Seekriegs-Einträge" not in pc
+          and "# START-VORLAGE" not in pc and "4. Für diese Map gibt es keine START-VORLAGE" in pc and "ersten fünf Spielminuten" in pc)
     pa = set_map("african clearing")
     check("African Clearing: Typ, Nomad-Start, geprüfte Karte",
           all(s in pa for s in ["- Map: African Clearing (Land, Nomad-Start)", "# MAP-KARTE: African Clearing (geprüft)\nFakten:\n- Nomad-Start:",
-                                "\nBewährt:\n- Dorfzentrum sofort bauen", "Seekriegs-Einträge sind entfernt"]) and "Galeone" not in pa, pa[:1500])
+                                "\nBewährt:\n- Dorfzentrum sofort bauen", "Seekriegs-Einträge sind entfernt",
+                                "# START-VORLAGE: NOMAD (geprüft)\n1. Die Dorfbewohner finden", "Mein Start sind alle Schritte der START-VORLAGE"]) and "Galeone" not in pa, pa[:1500])
     check("Map-Flag: Typ und geprüfte Karte", pg.inner_text("#mapflag") == "Land, Nomad-Start · geprüfte Map-Karte vorhanden", pg.inner_text("#mapflag"))
     pu = set_map("Meine Testmap")
     check("Unbekannte Map: Typ unbekannt, nur Rückfall", "- Map: Meine Testmap (Typ unbekannt)\n" in pu and "# MAP-KARTE\nKeine geprüfte Map-Karte vorhanden.\n" in pu
-          and "Fakten:" not in pu and "Seekriegs-Einträge" not in pu and "Galeone" in pu)
+          and "Fakten:" not in pu and "Seekriegs-Einträge" not in pu and "Galeone" in pu and "# START-VORLAGE" not in pu)
+    pb = set_map("Budapest")
+    check("Budapest: Land ohne Start-Vorlage", "- Map: Budapest (Land)" in pb and "# START-VORLAGE" not in pb and "Seekriegs-Einträge sind entfernt" in pb)
+    pn = set_map("Nomad")
+    check("Nomad: Typ unbekannt, Nomad-Vorlage", "- Map: Nomad (Typ unbekannt, Nomad-Start)" in pn and "# START-VORLAGE: NOMAD (geprüft)" in pn and "Galeone" in pn)
     set_map("Arabia")
 
     # Mausauswahl + Moduswechsel 2v2

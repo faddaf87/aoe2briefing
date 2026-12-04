@@ -96,7 +96,7 @@ with sync_playwright() as pw:
     sea = sorted({n for k in game["own"] + game["enemy"] for f in ("missing", "rare", "buildings") for n in (x["n"] for x in de[k][f] if x.get("sea"))
                   if any(n in l for l in derived) or f"\n• {n}: " in prompt})
     check("Land-Map: keine Seekriegs-Einträge im Prompt", "Seekriegs-Einträge sind entfernt" in prompt and not sea, sea)
-    check("Map-Zeile und geprüfte Karte", "- Map: African Clearing (Land, Nomad-Start)" in prompt and "# MAP-KARTE: African Clearing (geprüft)" in prompt)
+    check("Map-Zeile, geprüfte Karte, Nomad-Vorlage", "- Map: African Clearing (Land, Nomad-Start)" in prompt and "# MAP-KARTE: African Clearing (geprüft)" in prompt and "# START-VORLAGE: NOMAD (geprüft)" in prompt)
     with open(os.path.join(OUT, "prompt_real_4v4.txt"), "w", encoding="utf-8") as f: f.write(prompt)
     b.close()
 srv.shutdown()

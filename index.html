@@ -322,7 +322,37 @@ const MAP_CARDS = {
       'https://sitaux.com/african-clearing/ (Platz am Teich nahe dem Randwald, Haus sofort, Jagd und Fische zuerst, Späher-Rush)',
       'https://ageofempires.fandom.com/wiki/Nomad_(map) (Nomad-Start, +275 Holz, +100 Stein; laut Auftrag, Abruf am 04.12.2026 gesperrt)']}
 };
+// Start-Vorlagen (C1): feste Schritte für den Start, der Chat übernimmt sie in den SPRECHTEXT (Regel 4). Geprüft 04.12.2026, plan.md S1–S3.
+const START_TEMPLATES = {
+  // Allgemein für Nomad-Starts; Ortsangaben (Teich, Tiere) kommen aus der Map-Karte. Grundlage: Auftrag Prompt v2 (C1), note.com und sitaux.com zu African Clearing
+  nomad: {title: 'NOMAD', steps: [
+    'Die Dorfbewohner finden und dabei die Umgebung ansehen.',
+    'Die zwei nächsten Dorfbewohner bauen sofort gemeinsam das Dorfzentrum, nahe an Nahrung und Holz.',
+    'Der dritte baut ein Haus und hilft dann am Dorfzentrum. Ist er weit weg: Holzfällerlager am Wald, dort Holz sammeln.',
+    'Sobald das Dorfzentrum steht: ohne Pause Dorfbewohner ausbilden.',
+    'Erste neue Dorfbewohner an die nächste Nahrung, danach ins Holz.',
+    'Zweites Haus bauen, bevor das Bevölkerungslimit erreicht ist.',
+    'Herdentiere zum Dorfzentrum holen und dabei erkunden. Wehrhafte Tiere nur mit mehreren Dorfbewohnern angreifen.']},
+  // Standard-Start auf Land (Dorfzentrum, Späher, drei Dorfbewohner), vereinfacht nach der 18-Dorfbewohner-Eröffnung in
+  // https://ageofempires.substack.com/p/aoe2-scout-rush-guide (Abruf 04.12.2026)
+  land: {title: 'STANDARD LAND', steps: [
+    'Das Dorfzentrum bildet ohne Pause Dorfbewohner aus. Der Späher sucht die Schafe.',
+    'Die drei Dorfbewohner bauen zwei Häuser und gehen dann an die Schafe beim Dorfzentrum.',
+    'Dorfbewohner 4 bis 6 an die Schafe.',
+    'Dorfbewohner 7 lockt den ersten Eber zum Dorfzentrum.',
+    'Dorfbewohner 8 und 9 bauen ein Holzfällerlager und sammeln Holz.',
+    'Dorfbewohner 10 baut ein Haus und lockt den zweiten Eber. Dorfbewohner 11 und 12 an den Eber.',
+    'Dorfbewohner 13 baut eine Mühle an den Beeren, 14 und 15 sammeln Beeren.',
+    'Dorfbewohner 16 und 17 an Eber oder Schafe, 18 ins Holz.',
+    'Webstuhl erforschen, dann mit 500 Nahrung in die Feudalzeit.']}
+};
 const mapInfo = m => MAP_INFO[m] || (m && MAP_INFO[MAPS.find(x => mapKey(x) === mapKey(m))]) || null;
+// Auswahl (C2): Karte → Map-Eintrag → Nomad/Land; '' = keine Vorlage
+function startTemplate(m) {
+  const c = builtinCard(m), i = mapInfo(m);
+  const k = c && 'start' in c ? c.start : i && 'start' in i ? i.start : i && i.nomad ? 'nomad' : i && i.type === 'Land' ? 'land' : '';
+  return START_TEMPLATES[k] || null;
+}
 const mapTags = m => { const i = mapInfo(m); return i ? [i.type || 'Typ unbekannt', ...(i.nomad ? ['Nomad-Start'] : [])].join(', ') : 'Typ unbekannt'; };
 const builtinCard = m => { const k = m && Object.keys(MAP_CARDS).find(x => mapKey(x) === mapKey(m)); return k ? {name: k, ...MAP_CARDS[k]} : null; };
 const isLand = m => { const i = mapInfo(m); return !!i && i.type === 'Land'; };
@@ -664,6 +694,8 @@ function buildPrompt() {
   if (own) L.push('', `# MAP-KARTE: ${own.name} (eigene Notizen)`, own.text);
   else if (bi) L.push('', `# MAP-KARTE: ${bi.name} (geprüft)`, 'Fakten:', ...bi.facts.map(x => `- ${x}`), 'Bewährt:', ...bi.tips.map(x => `- ${x}`));
   else L.push('', '# MAP-KARTE', 'Keine geprüfte Map-Karte vorhanden.');
+  const st = startTemplate(game.map);
+  if (st) L.push('', `# START-VORLAGE: ${st.title} (geprüft)`, ...st.steps.map((x, i) => `${i + 1}. ${x}`));
   // A4: Auf Land-Maps gibt es keinen Seekrieg – Einträge dazu weglassen
   const land = isLand(game.map), dry = a => land ? (a || []).filter(x => !x.sea) : (a || []);
   L.push('', civData ? `# VÖLKER-FAKTEN (aus den Spieldaten via aoe2techtree, geladen am ${dateDE(civData.fetchedAt)})` : '# VÖLKER-FAKTEN (keine Daten geladen)');
@@ -685,19 +717,25 @@ function buildPrompt() {
       L.push('', `## ${civTitle(v)} – KEINE GEPRÜFTEN DATEN`, 'Dieses Volk fehlt in meiner Datenquelle (vermutlich neu oder ein Tippfehler).');
     }
   }
+  // Regeln werden fortlaufend nummeriert
+  const R = [
+    'Völkerspezifische Fakten (Boni, Spezialeinheiten, Technologien, Gebäude, Teamboni, fehlende Upgrades) nur aus den VÖLKER-FAKTEN übernehmen. Nichts ergänzen, was dort nicht steht – dein Gedächtnis zu einzelnen Völkern kann veraltet sein. „Ersetzt“ ist kein Nachteil.',
+    'Für Völker mit „KEINE GEPRÜFTEN DATEN“: Wenn du eine Websuche hast, schlag die aktuellen Boni nach (z. B. Liquipedia oder das Age-of-Empires-Wiki). Sonst bleib bei diesem Volk allgemein und markiere es einmal mit „(ungeprüft)“, ohne weitere Erklärung.',
+    'Map-Fakten nur aus der MAP-KARTE. Gibt es keine MAP-KARTE, nenne nur den Map-Typ aus SPIEL und sage sonst nichts über die Map. Allgemeines Spielwissen darfst du nutzen: Konter, typische Timings, Build-Order-Typen.',
+    st ? 'Den Start im SPRECHTEXT baust du aus der START-VORLAGE: dieselben Schritte in derselben Reihenfolge. Konkrete Angaben aus der MAP-KARTE (Ort, Tiere) darfst du einsetzen. Ändere einen Schritt nur, wenn ein Bonus aus den VÖLKER-FAKTEN es verlangt. Erfinde keine Schritte.'
+      : 'Für diese Map gibt es keine START-VORLAGE: Beschreibe den Start nur mit wenigen, allgemein gültigen Schritten (ohne Pause Dorfbewohner, Häuser rechtzeitig, Nahrung und Holz) und erfinde keine Map-Details.',
+    team ? 'Berücksichtige ausdrücklich meine Position und die meiner Verbündeten (Flanke/Pocket).' : 'In diesem Modus gibt es keine Flanke und keine Pocket-Position – verwende diese Begriffe nicht.',
+    'Die Pläne müssen für mich machbar sein: wenige, robuste Entscheidungen statt Profi-Micro.',
+    'Antworte auf Deutsch. Einheiten- und Technamen wie in den VÖLKER-FAKTEN. Keine Tabellen, keine Codeblöcke, kein Text vor der ersten Überschrift.',
+    ['Stil: Alle Abschnitte außer SPRECHTEXT, KERN und ZEITPLAN bestehen nur aus Stichpunkten (- …), dazu die unten verlangten Unterüberschriften und Zwischentitel. Stichpunkte im Telegrammstil: ein Gedanke, höchstens etwa 12 Wörter, keine Einleitung, kein Fazit, keine Wiederholungen. Für alle Abschnitte gilt:',
+      '   - Keine Quellenverweise: kein „laut …“, „gemäß den Daten“ oder „in den VÖLKER-FAKTEN steht“, keine Links, keine Fußnoten.',
+      '   - Keine Absicherungen und Füllwörter: kein „wahrscheinlich“, „vermutlich“, „möglicherweise“, „könnte“, „es ist zu erwarten“, „ich empfehle“. Ich weiß, dass das Vorschläge und Einschätzungen einer KI sind. Einzige Ausnahme ist die Markierung „(ungeprüft)“, nicht im SPRECHTEXT.',
+      '   - Direkt formulieren: „Späher ab Minute 9“ statt „Der Gegner wird wahrscheinlich ab etwa Minute 9 mit Spähern angreifen“. Echte Bedingungen („Wenn er mauert: …“) sind erlaubt.']
+  ];
   L.push('', '# REGELN');
-  L.push('1. Völkerspezifische Fakten (Boni, Spezialeinheiten, Technologien, Gebäude, Teamboni, fehlende Upgrades) nur aus den VÖLKER-FAKTEN übernehmen. Nichts ergänzen, was dort nicht steht – dein Gedächtnis zu einzelnen Völkern kann veraltet sein. „Ersetzt“ ist kein Nachteil.');
-  L.push('2. Für Völker mit „KEINE GEPRÜFTEN DATEN“: Wenn du eine Websuche hast, schlag die aktuellen Boni nach (z. B. Liquipedia oder das Age-of-Empires-Wiki). Sonst bleib bei diesem Volk allgemein und markiere es einmal mit „(ungeprüft)“, ohne weitere Erklärung.');
-  L.push('3. Map-Fakten nur aus der MAP-KARTE. Gibt es keine MAP-KARTE, nenne nur den Map-Typ aus SPIEL und sage sonst nichts über die Map. Allgemeines Spielwissen darfst du nutzen: Konter, typische Timings, Build-Order-Typen.');
-  L.push(team ? '4. Berücksichtige ausdrücklich meine Position und die meiner Verbündeten (Flanke/Pocket).' : '4. In diesem Modus gibt es keine Flanke und keine Pocket-Position – verwende diese Begriffe nicht.');
-  L.push('5. Die Pläne müssen für mich machbar sein: wenige, robuste Entscheidungen statt Profi-Micro.');
-  L.push('6. Antworte auf Deutsch. Einheiten- und Technamen wie in den VÖLKER-FAKTEN. Keine Tabellen, keine Codeblöcke, kein Text vor der ersten Überschrift.');
-  L.push('7. Stil: Alle Abschnitte außer SPRECHTEXT, KERN und ZEITPLAN bestehen nur aus Stichpunkten (- …), dazu die unten verlangten Unterüberschriften und Zwischentitel. Stichpunkte im Telegrammstil: ein Gedanke, höchstens etwa 12 Wörter, keine Einleitung, kein Fazit, keine Wiederholungen. Für alle Abschnitte gilt:');
-  L.push('   - Keine Quellenverweise: kein „laut …“, „gemäß den Daten“ oder „in den VÖLKER-FAKTEN steht“, keine Links, keine Fußnoten.');
-  L.push('   - Keine Absicherungen und Füllwörter: kein „wahrscheinlich“, „vermutlich“, „möglicherweise“, „könnte“, „es ist zu erwarten“, „ich empfehle“. Ich weiß, dass das Vorschläge und Einschätzungen einer KI sind. Einzige Ausnahme ist die Markierung „(ungeprüft)“, nicht im SPRECHTEXT.');
-  L.push('   - Direkt formulieren: „Späher ab Minute 9“ statt „Der Gegner wird wahrscheinlich ab etwa Minute 9 mit Spähern angreifen“. Echte Bedingungen („Wenn er mauert: …“) sind erlaubt.');
+  R.forEach((r, i) => { const [first, ...rest] = [].concat(r); L.push(`${i + 1}. ${first}`, ...rest); });
   L.push('', '# AUSGABEFORMAT (genau diese Überschriften in dieser Reihenfolge)');
-  L.push('## SPRECHTEXT', 'Wird mir vorgelesen, 60 bis 120 Sekunden. Kurze, ganze Sätze ohne Listen, Klammern, Symbole und Abkürzungen. Reihenfolge: die Map in einem Satz, mein Start, mein Plan für die Zeit danach, die größte Gefahr, eine Sache für später, zum Schluss die Zusammenfassung meines Starts. Mein Start sind alle konkreten Schritte der ersten fünf Spielminuten, in der Reihenfolge, in der ich sie ausführe, ohne Uhrzeiten. Die Zusammenfassung beginnt in einer neuen Zeile mit genau diesem Satz, nicht als Überschrift: „Zusammenfassung für die ersten fünf Minuten.“ Danach die Schritte meines Starts noch einmal in derselben Reihenfolge, in höchstens fünf sehr kurzen Sätzen, nichts Neues. Damit endet der SPRECHTEXT. Der ZEITPLAN setzt erst nach diesen fünf Minuten ein.');
+  L.push('## SPRECHTEXT', `Wird mir vorgelesen, 60 bis 120 Sekunden. Kurze, ganze Sätze ohne Listen, Klammern, Symbole und Abkürzungen. Reihenfolge: die Map in einem Satz, mein Start, mein Plan für die Zeit danach, die größte Gefahr, eine Sache für später, zum Schluss die Zusammenfassung meines Starts. ${st ? 'Mein Start sind alle Schritte der START-VORLAGE, in derselben Reihenfolge, ohne Uhrzeiten.' : 'Mein Start sind alle konkreten Schritte der ersten fünf Spielminuten, in der Reihenfolge, in der ich sie ausführe, ohne Uhrzeiten.'} Die Zusammenfassung beginnt in einer neuen Zeile mit genau diesem Satz, nicht als Überschrift: „Zusammenfassung für die ersten fünf Minuten.“ Danach die Schritte meines Starts noch einmal in derselben Reihenfolge, in höchstens fünf sehr kurzen Sätzen, nichts Neues. Damit endet der SPRECHTEXT. Der ZEITPLAN setzt erst nach diesen fünf Minuten ein.`);
   L.push('## KERN', 'Genau drei Zeilen:', 'Map: …', 'Plan: …', 'Achtung: …');
   L.push('## MAP', '2 bis 4 Stichpunkte: was die Map für genau dieses Spiel bedeutet.');
   L.push('## GEGNER', `${n === 1 ? 'Für das Gegnervolk' : 'Pro Gegnervolk eine Unterüberschrift (###)'} mit höchstens drei Stichpunkten: Stärken, Schwächen, worauf ich achten muss.`);
