@@ -10,7 +10,7 @@
 <style>
 /* VOICE: knapp und ruhig – ein Werkzeug für den zweiten Monitor, während man spielt.
    IDEA: der Kartentisch eines Feldherrn – eigene Marker blau, feindliche rot, wie die Spielerfarben im Spiel.
-   PICTURE: die Aufstellung selbst, daneben das große Briefing mit Spieluhr und Zeitplan.
+   PICTURE: die Aufstellung selbst, daneben das große Briefing, das Kapitel für Kapitel vorgelesen wird.
    COLOUR and TYPE: Steinschwarz (hell: Papierweiß), Spielerblau für uns, Spielerrot für Gegner; Cinzel für Titel, Inter für alles andere.
    LAYOUT: links schmale Aufstellung, rechts breites Briefing; unter 1100px gestapelt; Fokusmodus blendet die Aufstellung aus. */
 :root{color-scheme:light dark;
@@ -80,29 +80,17 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:600;font-size:14px;mi
 .core .ln{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;align-items:baseline;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 18px;font-size:22px;line-height:1.3;font-weight:600}
 .core .ln b{font:700 14px/1.2 Inter,sans-serif;color:var(--blue)}
 .core .ln.warn{background:var(--red-bg);border-color:var(--red)}.core .ln.warn b{color:var(--red)}
-.coach{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 22px;align-items:center}
-.clock{font:700 clamp(44px,6vw,72px)/1 Inter,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.clockmeta{font-size:13px;color:var(--mute)}
-.cctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.cctl input{width:84px;font:500 16px Inter,sans-serif;min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
-.cctl .set{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mute)}
-.next{grid-column:1/-1;margin:4px 0 0;font-size:20px;font-weight:600}
-.next.flash{animation:flash 1.6s ease-out}
-@keyframes flash{0%{background:var(--blue);color:#fff}100%{background:transparent}}
-@media(prefers-reduced-motion:reduce){.next.flash{animation:none}}
-.intro{grid-column:1/-1;display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:44px;padding:6px 8px;border:0;border-radius:6px;background:transparent;color:var(--ink);font:15px Inter,sans-serif;text-align:left;cursor:pointer}
-.intro[hidden]{display:none}
+.coach{display:grid;gap:8px}
+.coach[hidden]{display:none}
+.intro{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:44px;padding:6px 8px;border:0;border-radius:6px;background:transparent;color:var(--ink);font:15px Inter,sans-serif;text-align:left;cursor:pointer}
 .intro:hover{background:var(--panel2)}.intro.on{background:var(--blue-bg)}
 .intro .txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .intro.done .txt{color:var(--mute);text-decoration:line-through;text-decoration-thickness:1px}
 .intro .act{font-weight:600;color:var(--blue)}
-.tl-note{grid-column:1/-1;margin:0;padding:2px 8px 2px 84px;color:var(--mute);font-size:14px}
-.tl{grid-column:1/-1;margin:0;padding:0;list-style:none;display:grid;gap:2px}
-.tl li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;padding:6px 8px;border-radius:6px;font-size:15px}
-.tl time{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
-.tl li.done{color:var(--mute);text-decoration:line-through;text-decoration-thickness:1px}
-.tl li.next{background:var(--blue-bg)}
-.tl li.none{color:var(--mute);display:block}
+.tl{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:4px}
+.tl button{min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--ink);font:500 14px Inter,sans-serif;cursor:pointer}
+.tl li.done button{color:var(--mute);text-decoration:line-through;text-decoration-thickness:1px}
+.tl li.next button{background:var(--blue-bg);border-color:var(--blue)}
 .secs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:16px}
 .sec{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;font-size:16px}
 .sec h2{margin-bottom:8px;color:var(--mute)}
@@ -180,19 +168,9 @@ label.chk input{width:20px;height:20px}
     <div class="briefhead"><h2 id="h-brief">Briefing</h2>
       <div class="tools"><button id="speak" class="btn" type="button">Vorlesen <kbd>V</kbd></button><button id="focus" class="btn ghost" type="button">Fokus <kbd>F</kbd></button></div></div>
     <div id="core" class="core"></div>
-    <div class="card coach" id="coach">
-      <div><div class="clock" id="clock">00:00</div><div class="clockmeta">Spielzeit · Faktor <span id="speedlbl">1,7</span></div></div>
-      <div class="cctl">
-        <button id="c-start" class="btn primary" type="button">Start <kbd>Leertaste</kbd></button>
-        <button id="c-minus" class="btn" type="button" aria-label="10 Sekunden zurück">−10 s</button>
-        <button id="c-plus" class="btn" type="button" aria-label="10 Sekunden vor">+10 s</button>
-        <button id="c-reset" class="btn ghost" type="button">Zurücksetzen</button>
-        <label class="set" for="c-set">Uhr stellen <input id="c-set" placeholder="MM:SS" inputmode="numeric" autocomplete="off"></label>
-      </div>
-      <p class="next" id="c-next"></p>
-      <button id="intro" class="intro" type="button" hidden><b>Intro</b><span class="txt" id="intro-txt"></span><span class="act" id="intro-act"></span></button>
-      <p class="tl-note" id="tl-note" hidden>Die ersten fünf Minuten deckt das Intro ab.</p>
-      <ol class="tl" id="tl"></ol>
+    <div class="card coach" id="coach" hidden>
+      <button id="intro" class="intro" type="button"><b id="intro-ch"></b><span class="txt" id="intro-txt"></span><span class="act" id="intro-act"></span></button>
+      <ol class="tl" id="tl" aria-label="Kapitel zum Vorlesen"></ol>
     </div>
     <div id="secs" class="secs"></div>
     <div id="empty" class="empty">
@@ -201,7 +179,7 @@ label.chk input{width:20px;height:20px}
         <li>Links die Aufstellung ausfüllen: tippen, <kbd>Tab</kbd> übernimmt den ersten Treffer und springt weiter.</li>
         <li><kbd>Strg</kbd><kbd>Enter</kbd> kopiert den Prompt. Im Chat einfügen und abschicken.</li>
         <li>Die Antwort komplett kopieren und links unten einfügen – sie wird angezeigt und vorgelesen.</li>
-        <li>Wenn die Spieluhr losläuft: <kbd>Leertaste</kbd> (oder „Start“). Die Zeitplan-Hinweise werden zur passenden Spielzeit angesagt.</li>
+        <li>Vorgelesen wird alles außer KERN, Kapitel für Kapitel: <kbd>V</kbd> pausiert und liest weiter, <kbd>←</kbd> <kbd>→</kbd> springen zum vorigen oder nächsten Kapitel.</li>
       </ol>
     </div>
   </section>
@@ -253,10 +231,8 @@ label.chk input{width:20px;height:20px}
     <label>Stimme<select id="s-voice"></select></label>
     <p id="voice-hint" class="hint" hidden></p>
     <label>Sprechtempo: <span id="s-rate-v"></span><input id="s-rate" type="range" min="0.7" max="1.6" step="0.05"></label>
-    <label>Spielgeschwindigkeit (Ranked „Normal“ = 1,7 – die Spieluhr läuft so viel schneller als echte Zeit)<input id="s-speed" type="number" min="0.5" max="3" step="0.1"></label>
   </div>
   <label class="chk"><input id="s-auto" type="checkbox"> Briefing nach dem Einfügen automatisch vorlesen</label>
-  <label class="chk"><input id="s-coach" type="checkbox"> Zeitplan-Hinweise ansagen</label>
   <div class="actions"><button id="s-test" class="btn" type="button">Stimme testen</button></div>
 </div></div>
 
@@ -266,9 +242,8 @@ label.chk input{width:20px;height:20px}
     <dt>Tippen + Tab</dt><dd>übernimmt den markierten Treffer und springt weiter (Enter ebenso, Pfeiltasten wählen)</dd>
     <dt>Strg + Enter</dt><dd>Prompt kopieren</dd>
     <dt>Alt + N</dt><dd>Neues Spiel (Map, Völker und Antwort leeren)</dd>
-    <dt>Leertaste</dt><dd>Spieluhr starten / pausieren</dd>
-    <dt>← / →</dt><dd>Spieluhr 10 s zurück / vor</dd>
-    <dt>V</dt><dd>Intro vorlesen / pausieren / weiterlesen</dd>
+    <dt>V</dt><dd>Briefing vorlesen / pausieren / weiterlesen</dd>
+    <dt>← / →</dt><dd>Vorlesen: voriges / nächstes Kapitel</dd>
     <dt>F</dt><dd>Fokusmodus (nur Briefing)</dd>
     <dt>Esc</dt><dd>Dialog schließen, Vorlesen anhalten (V liest weiter)</dd>
   </dl>
@@ -283,7 +258,7 @@ label.chk input{width:20px;height:20px}
 // ---------- Konstanten ----------
 const SOURCES = ['https://raw.githubusercontent.com/SiegeEngineers/aoe2techtree/master/data/', 'https://aoe2techtree.net/data/'];
 const LS = {data:'aoe2b.data.v1', settings:'aoe2b.settings.v1', cards:'aoe2b.cards.v1', game:'aoe2b.game.v1', answer:'aoe2b.answer.v1'};
-const DEFAULTS = {lang:'de', level:'Gelegenheitsspieler', voice:'', rate:1.05, speed:1.7, autoSpeak:true, coachVoice:true, autoUpdate:false};
+const DEFAULTS = {lang:'de', level:'Gelegenheitsspieler', voice:'', rate:1.05, autoSpeak:true, autoUpdate:false};
 // Map-Typ (Land/Wasser/Hybrid, '' = unbekannt) und Nomad-Start für jede Map der Auswahl (plan.md M10). Quellen: Kurzbeschreibungen in den Spieltexten
 // (key-value-strings, IDs 30110–30369) für den Typ, die Map-Skripte im Spielordner (#define NOMAD_MAP, nomad_resources) für den Nomad-Start; geprüft 04.12.2026.
 // start: Start-Vorlage; ohne Angabe Nomad → 'nomad', Land → 'land'; '' = keine Vorlage (besonderer Start).
@@ -398,7 +373,6 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
 };
-const fmt = s => { s = Math.max(0, Math.floor(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
 const dateDE = iso => { const d = new Date(iso); return isNaN(d) ? '–' : d.toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric'}); };
 let toastTimer;
 function toast(t, ms = 4500) { const el = $('#toast'); el.textContent = t; clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.textContent = ''; }, ms); }
@@ -532,7 +506,8 @@ function detectLang(S, data) {
 }
 
 // ---------- Zustand ----------
-let settings = Object.assign({}, DEFAULTS, store.get(LS.settings, {}));
+// Nur bekannte Schlüssel übernehmen (Spieluhr-Einstellungen speed/coachVoice sind entfallen, plan.md Z1)
+let settings = Object.assign({}, DEFAULTS, Object.fromEntries(Object.entries(store.get(LS.settings, {}) || {}).filter(([k]) => k in DEFAULTS)));
 let civData = store.get(LS.data, null); if (!civData || !civData.civs || civData.v !== 2) civData = null; // altes Format (v1): einmal neu laden
 let cards = store.get(LS.cards, {}); if (!cards || typeof cards !== 'object') cards = {};
 let game = Object.assign({map: '', mode: '1v1', pos: 'flank', own: [''], enemy: ['']}, store.get(LS.game, {}));
@@ -727,23 +702,23 @@ function buildPrompt() {
     team ? 'Berücksichtige ausdrücklich meine Position und die meiner Verbündeten (Flanke/Pocket).' : 'In diesem Modus gibt es keine Flanke und keine Pocket-Position – verwende diese Begriffe nicht.',
     'Die Pläne müssen für mich machbar sein: wenige, robuste Entscheidungen statt Profi-Micro.',
     'Antworte auf Deutsch. Einheiten- und Technamen wie in den VÖLKER-FAKTEN. Keine Tabellen, keine Codeblöcke, kein Text vor der ersten Überschrift.',
-    ['Stil: Alle Abschnitte außer SPRECHTEXT, KERN und ZEITPLAN bestehen nur aus Stichpunkten (- …), dazu die unten verlangten Unterüberschriften und Zwischentitel. Stichpunkte im Telegrammstil: ein Gedanke, höchstens etwa 12 Wörter, keine Einleitung, kein Fazit, keine Wiederholungen. Für alle Abschnitte gilt:',
+    ['Stil: Alle Abschnitte außer SPRECHTEXT und KERN bestehen nur aus Stichpunkten (- …), dazu die unten verlangten Unterüberschriften und Zwischentitel. Stichpunkte im Telegrammstil: ein Gedanke, höchstens etwa 12 Wörter, keine Einleitung, kein Fazit, keine Wiederholungen. Für alle Abschnitte gilt:',
       '   - Keine Quellenverweise: kein „laut …“, „gemäß den Daten“ oder „in den VÖLKER-FAKTEN steht“, keine Links, keine Fußnoten.',
       '   - Keine Absicherungen und Füllwörter: kein „wahrscheinlich“, „vermutlich“, „möglicherweise“, „könnte“, „es ist zu erwarten“, „ich empfehle“. Ich weiß, dass das Vorschläge und Einschätzungen einer KI sind. Einzige Ausnahme ist die Markierung „(ungeprüft)“, nicht im SPRECHTEXT.',
-      '   - Direkt formulieren: „Späher ab Minute 9“ statt „Der Gegner wird wahrscheinlich ab etwa Minute 9 mit Spähern angreifen“. Echte Bedingungen („Wenn er mauert: …“) sind erlaubt.']
+      '   - Direkt formulieren: „Späher ab Minute 9“ statt „Der Gegner wird wahrscheinlich ab etwa Minute 9 mit Spähern angreifen“. Echte Bedingungen („Wenn er mauert: …“) sind erlaubt.'],
+    'Alle Abschnitte außer KERN werden mir vorgelesen: keine Pfeile, keine Schrägstriche, keine Abkürzungen. Schreib aus, was gesprochen werden soll.'
   ];
   L.push('', '# REGELN');
   R.forEach((r, i) => { const [first, ...rest] = [].concat(r); L.push(`${i + 1}. ${first}`, ...rest); });
   L.push('', '# AUSGABEFORMAT (genau diese Überschriften in dieser Reihenfolge)');
-  L.push('## SPRECHTEXT', `Wird mir vorgelesen, 60 bis 120 Sekunden. Kurze, ganze Sätze ohne Listen, Klammern, Symbole und Abkürzungen. Reihenfolge: die Map in einem Satz, mein Start, mein Plan für die Zeit danach, die größte Gefahr, eine Sache für später, zum Schluss die Zusammenfassung meines Starts. ${st ? 'Mein Start sind alle Schritte der START-VORLAGE, in derselben Reihenfolge, ohne Uhrzeiten.' : 'Mein Start sind alle konkreten Schritte der ersten fünf Spielminuten, in der Reihenfolge, in der ich sie ausführe, ohne Uhrzeiten.'} Die Zusammenfassung beginnt in einer neuen Zeile mit genau diesem Satz, nicht als Überschrift: „Zusammenfassung für die ersten fünf Minuten.“ Danach die Schritte meines Starts noch einmal in derselben Reihenfolge, in höchstens fünf sehr kurzen Sätzen, nichts Neues. Damit endet der SPRECHTEXT. Der ZEITPLAN setzt erst nach diesen fünf Minuten ein.`);
+  L.push('## SPRECHTEXT', `Wird mir vorgelesen, 60 bis 120 Sekunden. Kurze, ganze Sätze ohne Listen, Klammern, Symbole und Abkürzungen. Reihenfolge: die Map in einem Satz, mein Start, mein Plan für die Zeit danach, die größte Gefahr, eine Sache für später, zum Schluss die Zusammenfassung meines Starts. ${st ? 'Mein Start sind alle Schritte der START-VORLAGE, in derselben Reihenfolge, ohne Uhrzeiten.' : 'Mein Start sind alle konkreten Schritte der ersten fünf Spielminuten, in der Reihenfolge, in der ich sie ausführe, ohne Uhrzeiten.'} Die Zusammenfassung beginnt in einer neuen Zeile mit genau diesem Satz, nicht als Überschrift: „Zusammenfassung für die ersten fünf Minuten.“ Danach die Schritte meines Starts noch einmal in derselben Reihenfolge, in höchstens fünf sehr kurzen Sätzen, nichts Neues. Damit endet der SPRECHTEXT.`);
   L.push('## KERN', 'Genau drei Zeilen:', 'Map: …', 'Plan: …', 'Achtung: …');
   L.push('## MAP', '2 bis 4 Stichpunkte: was die Map für genau dieses Spiel bedeutet.');
   L.push('## GEGNER', `${n === 1 ? 'Für das Gegnervolk' : 'Pro Gegnervolk eine Unterüberschrift (###)'} mit höchstens drei Stichpunkten: Stärken, Schwächen, worauf ich achten muss.`);
   L.push('## MEIN TEAM', n === 1 ? 'Mein Volk: höchstens drei Stichpunkte zu Stärken, Schwächen und meiner Rolle in diesem Matchup.' : 'Zuerst mein Volk, dann die Verbündeten, je eine Unterüberschrift (###) mit höchstens drei Stichpunkten: Stärken, Schwächen, Rolle in diesem Spiel.');
   L.push('## SYNERGIEN UND SCHWACHSTELLEN', n === 1 ? 'Das Matchup: wo ich im Vorteil bin und wo der Gegner im Vorteil ist, je 2 bis 3 Stichpunkte.' : '**Wir:** Synergien (inklusive Teamboni) und Schwachstellen unserer Kombination.\n**Gegner:** Synergien und Schwachstellen ihrer Kombination.');
-  L.push('## PLAN', `Mein Plan nach Zeitaltern (Dunkle Zeit, Feudalzeit, Ritterzeit, Imperialzeit), je 1 bis 3 Stichpunkte.${n > 1 ? ' Danach ein Stichpunkt zum Teamplan.' : ''}`);
+  L.push('## PLAN', `Mein Plan nach Zeitaltern (Dunkle Zeit, Feudalzeit, Ritterzeit, Imperialzeit), je 1 bis 3 Stichpunkte.${n > 1 ? ' Danach ein Stichpunkt zum Teamplan.' : ''} Mindestens zwei Stichpunkte sind Wirtschafts-Checks (Dorfbewohner, Häuser, Weiterentwicklungen).`);
   L.push('## GEGNER-ERWARTUNG', `Was ${n === 1 ? 'der Gegner' : 'das gegnerische Team'} vorhat und woran ich es früh erkenne, 2 bis 4 Stichpunkte.`);
-  L.push('## ZEITPLAN', '5 bis 8 Zeilen, jede genau im Format MM:SS | Hinweis. Spielzeit wie die Uhr im Spiel, erster Eintrag frühestens 05:00, letzter spätestens 40:00. Die Schritte meines Starts stehen nur im SPRECHTEXT, hier nicht wiederholen. Jeder Hinweis ist ein kurzer, vorlesbarer Satz – er wird mir zu dieser Spielzeit angesagt.');
   return L.join('\n');
 }
 function promptWarnings() {
@@ -762,7 +737,7 @@ async function copyPrompt() {
 function newGame() {
   game.map = ''; game.own = game.own.map(() => ''); game.enemy = game.enemy.map(() => '');
   mapCombo.set(''); $('#answer').value = ''; store.set(LS.answer, '');
-  tts.stop(); coach.reset(); rebuildTeams(); renderBrief(); mapCombo.focus();
+  tts.stop(); rebuildTeams(); renderBrief(); mapCombo.focus();
   toast('Neues Spiel – Modus und Position bleiben.');
 }
 
@@ -791,11 +766,11 @@ function sectionId(t) {
   if (u.startsWith('SPRECH')) return 'speech'; if (u === 'KERN') return 'core';
   if (u.startsWith('GEGNERERWART')) return 'expect'; if (u.startsWith('GEGNER')) return 'enemy';
   if (u.startsWith('MEINTEAM') || u === 'TEAM') return 'team'; if (u.startsWith('SYNERG')) return 'syn';
-  if (u.startsWith('ZEITPLAN')) return 'time'; if (u.startsWith('PLAN')) return 'plan';
+  if (u.startsWith('PLAN')) return 'plan';
   if (u === 'MAP' || u.startsWith('KARTE')) return 'map';
   return null;
 }
-const EXACT = ['SPRECHTEXT', 'KERN', 'MAP', 'GEGNER', 'MEINTEAM', 'SYNERGIENUNDSCHWACHSTELLEN', 'PLAN', 'GEGNERERWARTUNG', 'ZEITPLAN'];
+const EXACT = ['SPRECHTEXT', 'KERN', 'MAP', 'GEGNER', 'MEINTEAM', 'SYNERGIENUNDSCHWACHSTELLEN', 'PLAN', 'GEGNERERWARTUNG'];
 function parseAnswer(txt) {
   const secs = []; let cur = {id: 'pre', title: '', lines: []};
   for (const ln of String(txt).replace(/\r/g, '').split('\n')) {
@@ -810,15 +785,6 @@ function parseAnswer(txt) {
   }
   secs.push(cur);
   return secs.map(s => ({id: s.id, title: s.title, text: s.lines.join('\n').trim()})).filter(s => s.text || s.id !== 'pre');
-}
-function parseTimeline(text) {
-  const out = [];
-  for (let ln of String(text || '').split('\n')) {
-    ln = ln.replace(/`/g, '').replace(/\*\*/g, '').trim();
-    const m = ln.match(/^(?:[-*•]\s*|\d+[.)]\s+)?\[?(\d{1,2}):(\d{2})\]?\s*(?:min\.?)?\s*[|–—:\-]\s*(.+)$/i);
-    if (m) out.push({t: +m[1] * 60 + +m[2], text: m[3].trim(), done: false});
-  }
-  return out.sort((a, b) => a.t - b.t);
 }
 function inline(s) { return esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/`([^`]+)`/g, '<code>$1</code>'); }
 function md(t) {
@@ -836,6 +802,8 @@ function md(t) {
   close(); return html;
 }
 const SEC_TITLES = {map: 'Map', enemy: 'Gegner', team: 'Mein Team', syn: 'Synergien & Schwachstellen', plan: 'Plan', expect: 'Gegner-Erwartung', speech: 'Sprechtext'};
+// Gesprochene Kapitelüberschriften; der SPRECHTEXT beginnt ohne Überschrift
+const SEC_SAY = {speech: '', map: 'Map', enemy: 'Gegner', team: 'Mein Team', syn: 'Synergien und Schwachstellen', plan: 'Plan', expect: 'Gegner-Erwartung', pre: ''};
 let lastSecs = [];
 function renderBrief() {
   const txt = $('#answer').value;
@@ -853,21 +821,17 @@ function renderBrief() {
   shown.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   const sp = by('speech');
   let html = shown.map(s => `<article class="sec s-${s.id}"><h2>${esc(SEC_TITLES[s.id] || s.title || 'Antwort')}</h2>${md(s.text)}</article>`).join('');
-  if (sp) html += `<details class="sec s-speech"><summary>Sprechtext (wird vorgelesen)</summary>${md(sp.text)}</details>`;
+  if (sp) html += `<details class="sec s-speech"><summary>Sprechtext</summary>${md(sp.text)}</details>`;
   $('#secs').innerHTML = html;
-  const tl = by('time');
-  coach.load(parseTimeline(tl ? tl.text : ''));
-  intro.load(txt.trim() ? speechTextOf() : '');
-  $('#tl-note').hidden = !(sp && sp.text) || !coach.events.length;
-}
-function speechTextOf() {
-  const by = id => lastSecs.find(s => s.id === id);
-  const s = by('speech') || by('core'); return s ? s.text : $('#answer').value;
+  // Vorlesen: SPRECHTEXT zuerst, dann die Abschnitte in Anzeigereihenfolge; KERN wird nicht vorgelesen
+  reader.load([...(sp ? [sp] : []), ...shown].filter(s => s.text).map(s => ({title: SEC_TITLES[s.id] || s.title || 'Antwort', say: s.id in SEC_SAY ? SEC_SAY[s.id] : s.title, text: s.text})));
 }
 
 // ---------- Sprachausgabe ----------
 function speakable(t) {
   return String(t).replace(/```[\s\S]*?```/g, ' ').replace(/\s*(?:→|-+>)\s*/g, ', dann ').replace(/[*_`#>|]/g, ' ').replace(/^\s*[-•]\s+/gm, '').trim()
+    // Schrägstriche: Zahlenreihen „10/15/20“ als Aufzählung, sonst „oder“
+    .replace(/(\d)\s*\/\s*(?=\d)/g, '$1, ').replace(/\s*\/\s*/g, ' oder ')
     // Zeilenende = Sprechpause. Nach Ziffern kein Punkt, sonst wird „20.“ als „zwanzigste“ gelesen.
     .replace(/([^\s.!?:;,])[ \t]*\n\s*/g, (m, c) => c + (/\d/.test(c) ? '; ' : '. '))
     .replace(/\bz\.\s?B\./g, 'zum Beispiel').replace(/\bca\./g, 'circa').replace(/\bbzw\./g, 'beziehungsweise')
@@ -889,11 +853,9 @@ const tts = {
     const de = this.german(), usable = de.filter(v => !this.failed.has(v.name) && (v.localService !== false || navigator.onLine)), l = usable.length ? usable : de;
     return l.find(v => v.name === settings.voice) || l.find(v => NATURAL.test(v.name)) || l[0] || null;
   },
-  // prefix: wird nur gesprochen (z. B. „Minute 5“), als eigene Äußerung, damit „5.“ nicht als „fünfte“ gelesen wird
-  speak(text, queue, prefix) {
+  speak(text) {
     if (!this.ok) { toast('Dieser Browser hat keine Sprachausgabe.'); return; }
-    if (!queue) this.stop();
-    this.put((prefix ? [prefix] : []).concat(chunks(speakable(text))).map(t => ({text: t})));
+    this.stop(); this.put(chunks(speakable(text)).map(t => ({text: t})));
   },
   // items: {text, end?} – end() läuft, wenn das Stück zu Ende gesprochen ist (nicht nach stop)
   put(items) {
@@ -901,7 +863,7 @@ const tts = {
     if (this.waiting) this.lineup.push(...items);
     else if (this.busy) this.say(items); // Kopfhörer ist schon wach
     else this.later(items, true);
-    intro.render();
+    reader.render();
   },
   // Kleine Pause vor dem Sprechen: direkt nach cancel() verschlucken manche Browser den Anfang
   later(items, withTone) {
@@ -925,7 +887,7 @@ const tts = {
       const v = this.pick();
       for (const it of items) {
         const u = new SpeechSynthesisUtterance(it.text); u.item = it; u.lang = v ? v.lang : 'de-DE'; if (v) u.voice = v; u.rate = +settings.rate || 1;
-        u.onend = () => { if (!this.live.includes(u)) return; this.live = this.live.filter(x => x !== u); if (it.end) it.end(); intro.render(); };
+        u.onend = () => { if (!this.live.includes(u)) return; this.live = this.live.filter(x => x !== u); if (it.end) it.end(); reader.render(); };
         u.onerror = e => this.fail(u, v, e.error);
         this.live.push(u); speechSynthesis.speak(u);
       }
@@ -933,15 +895,15 @@ const tts = {
   },
   fail(u, v, why) {
     const i = this.live.indexOf(u); if (i < 0) return; // von uns gestoppt
-    if (why === 'canceled' || why === 'interrupted') { this.live.splice(i, 1); if (u.item.end) intro.halt(); intro.render(); return; }
+    if (why === 'canceled' || why === 'interrupted') { this.live.splice(i, 1); if (u.item.end) reader.halt(); reader.render(); return; }
     const rest = this.live.slice(i).map(x => x.item); this.cancel();
-    if (why === 'not-allowed') { intro.halt(); toast('Der Browser blockiert das Vorlesen. Einmal auf die Seite klicken, dann V drücken.'); return; }
+    if (why === 'not-allowed') { reader.halt(); toast('Der Browser blockiert das Vorlesen. Einmal auf die Seite klicken, dann V drücken.'); return; }
     if (v) this.failed.add(v.name);
     const n = this.pick();
     if (v && n && !this.failed.has(n.name)) { toast(`Stimme „${v.name}“ funktioniert gerade nicht, weiter mit „${n.name}“.`); this.later(rest, false); }
-    else { intro.halt(); toast(`Sprachausgabe fehlgeschlagen (${why || 'unbekannter Fehler'}).`); }
+    else { reader.halt(); toast(`Sprachausgabe fehlgeschlagen (${why || 'unbekannter Fehler'}).`); }
   },
-  stop() { this.cancel(); intro.halt(); },
+  stop() { this.cancel(); reader.halt(); },
   cancel() {
     this.waiting = 0; this.lineup = []; this.live = [];
     try { if (this.osc) this.osc.stop(); } catch (e) {}
@@ -952,35 +914,49 @@ const tts = {
   get active() { return !!this.waiting || this.live.length > 0; } // nur eigene Ansagen, auch innerhalb von onend verlässlich
 };
 
-// ---------- Intro (SPRECHTEXT) ----------
-// Immer nur ein kurzes Stück in der Warteschlange: Zeitplan-Hinweise reihen sich dahinter ein, danach geht das Intro weiter.
-// Pause = abbrechen und Stelle merken; speechSynthesis.pause() ist bei manchen Stimmen unzuverlässig.
-const intro = {
-  parts: [], pos: 0, playing: false, done: false, sig: '',
-  load(text) {
-    if (text === this.sig) return;
+// ---------- Vorlesen: alle Abschnitte außer KERN als Kapitel ----------
+// Immer nur ein kurzes Stück in der Warteschlange. Pause = abbrechen und Stelle merken; speechSynthesis.pause() ist bei manchen Stimmen unzuverlässig.
+const reader = {
+  chaps: [], parts: [], pos: 0, playing: false, done: false, sig: '', shown: '',
+  load(chaps) {
+    const sig = JSON.stringify(chaps);
+    if (sig === this.sig) return;
     if (this.playing) tts.stop();
-    this.sig = text; this.parts = chunks(speakable(text), 120); this.pos = 0; this.done = false; this.render();
+    this.sig = sig; this.chaps = chaps;
+    // Jedes Stück kennt sein Kapitel (ci); die Überschrift wird als eigener Satz gesprochen
+    this.parts = chaps.flatMap((c, ci) => chunks(speakable((c.say ? c.say + '\n' : '') + c.text), 120).map(text => ({text, ci})));
+    this.pos = 0; this.done = false; this.render();
   },
-  item() { return {text: this.parts[this.pos], end: () => this.next()}; },
+  item() { return {text: this.parts[this.pos].text, end: () => this.next()}; },
   play() {
     if (!this.parts.length) { toast('Noch keine Antwort zum Vorlesen.'); return; }
     if (!tts.ok) { toast('Dieser Browser hat keine Sprachausgabe.'); return; }
     this.playing = true; this.done = false; tts.put([this.item()]);
   },
   next() {
-    if (++this.pos < this.parts.length) { tts.say([this.item()]); return; }
+    if (++this.pos < this.parts.length) { tts.say([this.item()]); this.render(); return; }
     this.pos = 0; this.playing = false; this.done = true;
   },
+  // Kapitel anspringen und dort vorlesen
+  go(ci) {
+    if (!this.parts.length) return;
+    ci = Math.max(0, Math.min(this.chaps.length - 1, ci));
+    tts.stop(); this.pos = Math.max(0, this.parts.findIndex(p => p.ci === ci)); this.play();
+  },
+  jump(d) { if (this.parts.length) this.go((this.done ? (d > 0 ? -1 : this.chaps.length) : this.parts[this.pos].ci) + d); },
   halt() { this.playing = false; this.render(); },
   restart() { tts.stop(); this.pos = 0; this.play(); },
   toggle() { if (tts.active) tts.stop(); else this.play(); },
   render() {
     const l = this.playing ? 'Pause' : tts.active ? 'Stopp' : this.pos ? 'Weiter' : 'Vorlesen';
     $('#speak').firstChild.textContent = l + ' ';
-    const b = $('#intro'); b.hidden = !this.parts.length;
+    const b = $('#intro'), p = this.parts[this.pos], ci = p ? p.ci : -1;
+    $('#coach').hidden = !this.parts.length;
     b.classList.toggle('on', this.playing); b.classList.toggle('done', this.done);
-    $('#intro-txt').textContent = this.parts[this.pos] || ''; $('#intro-act').textContent = l;
+    $('#intro-ch').textContent = ci >= 0 ? this.chaps[ci].title : ''; $('#intro-txt').textContent = p ? p.text : ''; $('#intro-act').textContent = l;
+    const cls = this.chaps.map((c, i) => this.done || i < ci ? 'done' : i === ci && (this.pos || this.playing) ? 'next' : '');
+    const st = this.sig + '|' + cls.join(',');
+    if (st !== this.shown) { this.shown = st; $('#tl').innerHTML = this.chaps.map((c, i) => `<li class="${cls[i]}"><button type="button" data-ch="${i}">${esc(c.title)}</button></li>`).join(''); }
   }
 };
 function fillVoices() {
@@ -990,38 +966,6 @@ function fillVoices() {
   const h = $('#voice-hint'); h.hidden = de.some(v => NATURAL.test(v.name));
   h.textContent = de.length ? 'Dieser Browser bietet nur einfache deutsche Stimmen. Natürlicher klingt es am PC in Microsoft Edge: App dort öffnen und eine Stimme mit „Natural“ wählen.' : 'Dieser Browser bietet keine deutsche Stimme. Am PC hat Microsoft Edge natürliche deutsche Stimmen.';
 }
-
-// ---------- Zeitplan-Coach ----------
-const coach = {
-  events: [], running: false, base: 0, startedAt: 0, timer: null, sig: '', shown: '',
-  now() { return this.running ? this.base + (performance.now() - this.startedAt) / 1000 * (+settings.speed || 1.7) : this.base; },
-  load(list) {
-    const sig = JSON.stringify(list.map(e => [e.t, e.text]));
-    if (sig === this.sig) return;
-    this.sig = sig; const t = this.now(); this.events = list.map(e => ({...e, done: e.t < t})); this.shown = ''; this.tick();
-  },
-  start() { if (this.running) return; this.startedAt = performance.now(); this.running = true; this.timer = setInterval(() => this.tick(), 250); this.tick(); },
-  pause() { if (!this.running) return; this.base = this.now(); this.running = false; clearInterval(this.timer); this.tick(); },
-  toggle() { if (this.running) this.pause(); else this.start(); },
-  set(sec) { const r = this.running; if (r) this.pause(); this.base = Math.max(0, sec); this.flashUntil = 0; this.events.forEach(e => { e.done = e.t < this.base; }); this.shown = ''; if (r) this.start(); else this.tick(); },
-  reset() { this.pause(); this.base = 0; this.flashUntil = 0; this.events.forEach(e => { e.done = false; }); this.shown = ''; this.tick(); },
-  tick() {
-    const t = this.now();
-    $('#clock').textContent = fmt(t);
-    $('#c-start').firstChild.textContent = this.running ? 'Pause ' : 'Start ';
-    for (const e of this.events) if (!e.done && t >= e.t) {
-      e.done = true;
-      if (this.running) { const nx = $('#c-next'); nx.textContent = 'Jetzt: ' + e.text; nx.classList.remove('flash'); void nx.offsetWidth; nx.classList.add('flash'); if (settings.coachVoice) tts.speak(e.text, true, 'Minute ' + Math.floor(e.t / 60)); this.flashUntil = t + 25; }
-    }
-    const ni = this.events.findIndex(e => !e.done);
-    const state = this.events.map(e => e.done ? 1 : 0).join('') + '|' + ni;
-    if (!(this.flashUntil > t)) $('#c-next').textContent = !this.events.length ? 'Kein Zeitplan – er kommt mit der Antwort aus dem Chat.' : ni >= 0 ? `Nächster Hinweis bei ${fmt(this.events[ni].t)}: ${this.events[ni].text}` : 'Alle Hinweise durch.';
-    if (state !== this.shown) {
-      this.shown = state;
-      $('#tl').innerHTML = this.events.length ? this.events.map((e, i) => `<li class="${e.done ? 'done' : ''}${i === ni ? ' next' : ''}"><time>${fmt(e.t)}</time><span>${esc(e.text)}</span></li>`).join('') : '';
-    }
-  }
-};
 
 // ---------- Datenstand und Aktualisierung ----------
 function dataAgeDays() { if (!civData || !civData.fetchedAt) return Infinity; return Math.max(0, Math.floor((Date.now() - Date.parse(civData.fetchedAt)) / 86400000)); }
@@ -1116,7 +1060,7 @@ function openOv(id) {
 function closeOv(o) { o.hidden = true; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
 function syncSettingsForm() {
   $('#s-lang').value = settings.lang; $('#s-level').value = settings.level; $('#s-rate').value = settings.rate; $('#s-rate-v').textContent = String(settings.rate).replace('.', ',');
-  $('#s-speed').value = settings.speed; $('#s-auto').checked = !!settings.autoSpeak; $('#s-coach').checked = !!settings.coachVoice; fillVoices();
+  $('#s-auto').checked = !!settings.autoSpeak; fillVoices();
 }
 
 // ---------- Beispiel ----------
@@ -1126,34 +1070,23 @@ const SAMPLE = ['## SPRECHTEXT', 'Beispiel, nicht geprüft. Arabia ist offen, al
   '## GEGNER', '### Mongolen', '- Stärken: sehr mobile Kavallerie und berittene Bogenschützen.', '- Schwächen: im Nahkampf gegen schwere Kavallerie im Nachteil.', '- Achten: Holzfäller und Goldminen schützen.',
   '## MEIN TEAM', '### Franken', '- Stärken: zähe Ritter, schnelle Beerensammler.', '- Schwächen: gegen Massen von Fernkämpfern auf Plänkler angewiesen.', '- Rolle: Druck mit Kavallerie.',
   '## SYNERGIEN UND SCHWACHSTELLEN', '- Du bist im Vorteil, wenn es zum direkten Nahkampf kommt.', '- Der Gegner ist im Vorteil, wenn er dich auf Abstand hält.',
-  '## PLAN', '- Dunkle Zeit: normaler Start, zwei Speerkämpfer bereithalten.', '- Feudalzeit: Späher, zweiten Holzfällerplatz sichern.', '- Ritterzeit: Ritter und zweites Dorfzentrum.', '- Imperialzeit: Paladine plus Belagerung.',
-  '## GEGNER-ERWARTUNG', '- Späher ab etwa Minute neun.', '- Danach berittene Bogenschützen.',
-  '## ZEITPLAN', '00:05 | Test: der Zeitplan läuft.', '06:30 | Zwei Speerkämpfer bereithalten.', '09:00 | Achtung, mongolische Späher möglich.', '13:00 | Plänkler mitbauen.', '17:00 | Ritterzeit klicken, wenn das Gold reicht.', '22:00 | Zweites Dorfzentrum.'].join('\n');
+  '## PLAN', '- Dunkle Zeit: normaler Start, zwei Speerkämpfer bereithalten.', '- Feudalzeit: Späher, zweiten Holzfällerplatz sichern.', '- Ritterzeit: Ritter und zweites Dorfzentrum.', '- Imperialzeit: Paladine plus Belagerung.', '- Wirtschaft: Dorfzentrum bildet immer aus, Häuser vor dem Limit.', '- Wirtschaft: Webstuhl, Doppelaxt und Pferdekummet nicht vergessen.',
+  '## GEGNER-ERWARTUNG', '- Späher ab etwa Minute neun.', '- Danach berittene Bogenschützen.'].join('\n');
 
 // ---------- Ereignisse ----------
 $('#copy').addEventListener('click', copyPrompt);
 $('#newgame').addEventListener('click', newGame);
-// Nach einem Mausklick den Fokus abgeben, sonst löst die Leertaste den Knopf aus statt die Spieluhr
-for (const id of ['#speak', '#intro']) $(id).addEventListener('click', e => { if (e.detail) e.currentTarget.blur(); intro.toggle(); });
+// Nach einem Mausklick den Fokus abgeben, damit V und die Pfeiltasten gleich wieder wirken
+for (const id of ['#speak', '#intro']) $(id).addEventListener('click', e => { if (e.detail) e.currentTarget.blur(); reader.toggle(); });
+$('#tl').addEventListener('click', e => { const b = e.target.closest('button[data-ch]'); if (!b) return; if (e.detail) b.blur(); reader.go(+b.dataset.ch); });
 $('#focus').addEventListener('click', () => document.body.classList.toggle('focus'));
 $('#sample').addEventListener('click', () => { $('#answer').value = SAMPLE; store.set(LS.answer, SAMPLE); renderBrief(); });
 $('#clear').addEventListener('click', () => { $('#answer').value = ''; store.set(LS.answer, ''); renderBrief(); tts.stop(); });
 const ans = $('#answer');
 ans.addEventListener('input', () => { store.set(LS.answer, ans.value); renderBrief(); });
 ans.addEventListener('paste', () => setTimeout(() => { store.set(LS.answer, ans.value); renderBrief();
-  if (lastSecs.some(s => s.id !== 'pre')) ans.blur(); // Antwort erkannt: V und Leertaste wirken sofort
-  if (settings.autoSpeak && ans.value.trim()) intro.restart(); }, 0));
-$('#c-start').addEventListener('click', () => coach.toggle());
-$('#c-minus').addEventListener('click', () => coach.set(coach.now() - 10));
-$('#c-plus').addEventListener('click', () => coach.set(coach.now() + 10));
-$('#c-reset').addEventListener('click', () => coach.reset());
-$('#c-set').addEventListener('keydown', e => {
-  if (e.key !== 'Enter') return; e.preventDefault();
-  const v = e.target.value.trim(); let m = v.match(/^(\d{1,3})[:.,](\d{1,2})$/) || v.match(/^(\d{1,3})(\d{2})$/); let s = null;
-  if (m) s = +m[1] * 60 + +m[2]; else if (/^\d{1,3}$/.test(v)) s = +v * 60;
-  if (s == null) { toast('Format: MM:SS, z. B. 03:20'); return; }
-  coach.set(s); e.target.value = ''; e.target.blur(); toast('Spieluhr auf ' + fmt(s) + ' gestellt.');
-});
+  if (lastSecs.some(s => s.id !== 'pre')) ans.blur(); // Antwort erkannt: V und die Pfeiltasten wirken sofort
+  if (settings.autoSpeak && ans.value.trim()) reader.restart(); }, 0));
 $('#d-update').addEventListener('click', () => updateOnline(false));
 $('#d-auto').addEventListener('change', e => { settings.autoUpdate = e.target.checked; saveSettings(); });
 $('#d-files').addEventListener('change', e => { if (e.target.files.length) loadFiles([...e.target.files]); e.target.value = ''; });
@@ -1192,10 +1125,8 @@ $('#s-lang').addEventListener('change', e => { settings.lang = e.target.value; s
 $('#s-level').addEventListener('input', e => { settings.level = e.target.value.trim() || DEFAULTS.level; saveSettings(); saveGame(); });
 $('#s-voice').addEventListener('change', e => { settings.voice = e.target.value; tts.failed.clear(); saveSettings(); });
 $('#s-rate').addEventListener('input', e => { settings.rate = +e.target.value; $('#s-rate-v').textContent = String(settings.rate).replace('.', ','); saveSettings(); });
-$('#s-speed').addEventListener('change', e => { const v = parseFloat(String(e.target.value).replace(',', '.')); if (v > 0) { const t = coach.now(); settings.speed = v; saveSettings(); coach.set(t); $('#speedlbl').textContent = String(v).replace('.', ','); } });
 $('#s-auto').addEventListener('change', e => { settings.autoSpeak = e.target.checked; saveSettings(); });
-$('#s-coach').addEventListener('change', e => { settings.coachVoice = e.target.checked; saveSettings(); });
-$('#s-test').addEventListener('click', () => { tts.failed.clear(); tts.speak('Feudalzeit in zwei Minuten. Speerkämpfer bereithalten.', false, 'Minute 8'); });
+$('#s-test').addEventListener('click', () => { tts.failed.clear(); tts.speak('Feudalzeit in zwei Minuten. Speerkämpfer bereithalten.'); });
 window.addEventListener('online', () => tts.failed.clear());
 document.addEventListener('click', e => {
   const op = e.target.closest('[data-open]'); if (op) { openOv(op.dataset.open); return; }
@@ -1209,16 +1140,14 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (ov) closeOv(ov); else tts.stop(); return; }
   if (ov || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.target.closest && e.target.closest('input, textarea, select, button, a, summary')) return;
-  if (e.key === ' ') { e.preventDefault(); coach.toggle(); }
-  else if (e.key === 'v' || e.key === 'V') intro.toggle();
+  if (e.key === 'v' || e.key === 'V') reader.toggle();
   else if (e.key === 'f' || e.key === 'F') document.body.classList.toggle('focus');
-  else if (e.key === 'ArrowRight') coach.set(coach.now() + 10);
-  else if (e.key === 'ArrowLeft') coach.set(coach.now() - 10);
+  else if (e.key === 'ArrowRight') { e.preventDefault(); reader.jump(1); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); reader.jump(-1); }
 });
 
 // ---------- Start ----------
 if (tts.ok) { tts.load(); try { speechSynthesis.addEventListener('voiceschanged', () => tts.load()); } catch (e) {} }
-$('#speedlbl').textContent = String(settings.speed).replace('.', ',');
 ans.value = store.get(LS.answer, '') || '';
 rebuildTeams();
 renderStatus();

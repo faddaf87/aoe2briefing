@@ -9,7 +9,7 @@ Dieses Dokument ist die Grundlage für die Weiterarbeit (z. B. mit Claude Code).
 ## 1. Kurzfassung
 
 - **Was:** Eine Web-App (eine HTML-Datei, kein Build), die vor bzw. in den ersten Minuten eines Spiels von *Age of Empires II: Definitive Edition* ein Briefing liefert: Map, Stärken und Schwächen der Gegner, des eigenen Volks und der Verbündeten, Synergien und Schwachstellen beider Teams, Plan und „Worauf einstellen“.
-- **Wie:** Aufstellung per Tastatur eingeben → App baut einen Prompt mit **geprüften Fakten aus den Spieldaten** → Prompt in einen LLM-Chat kopieren → Antwort zurück in die App → Anzeige (2. Monitor), **Vorlesen** und **Zeitplan-Ansagen nach Spielzeit**.
+- **Wie:** Aufstellung per Tastatur eingeben → App baut einen Prompt mit **geprüften Fakten aus den Spieldaten** → Prompt in einen LLM-Chat kopieren → Antwort zurück in die App → Anzeige (2. Monitor) und **Vorlesen** aller Abschnitte außer KERN, Kapitel für Kapitel (Z1).
 - **Prinzip:** Das LLM schreibt den Text zusammen und leitet daraus den Plan ab. Die Fakten zu den Völkern liefert die App aus den Spieldaten und nicht das Gedächtnis des Modells.
 - **Status:** Prototyp läuft, 100 automatische Browser-Tests grün. Daten-Abruf am 03.12.2026 erstmals mit **echten Daten** geprüft (56 Völker, siehe §4.3 und D10). Offen: ein echtes Spiel mit echter Chat-Antwort.
 
@@ -55,8 +55,8 @@ Legende: **übernommen** · **angepasst** · **zurückgestellt** · **verworfen*
 | G6 | Statistik/Winrates (z. B. `aoe2-guide.vercel.app/data/ranked_data.json` mit Civ-pro-Map-Werten und 1v1-Matrix) | Claude | zurückgestellt | Beim Prüfen am 03.12. war die Datei zuletzt am 03.10.2026 erzeugt (Patch-Stand Juni), das Schema ist nicht dokumentiert, für Team-Kombinationen gibt es kaum Daten. Passt nicht zu „statisch & einfach“. |
 | G7 | Abgestufte Ausgabe: zuerst 3 Kernzeilen, Details auf Abruf | Claude | übernommen | In der Dunklen Zeit ist die Aufmerksamkeit knapp. |
 | G8 | Audio als Hauptkanal („wie ein Beifahrer bei der Rallye“) | Claude, bestätigt von Inhaber | übernommen | Zuhören geht beim Bauen, Lesen kaum. Umsetzung mit der Web Speech API des Browsers. |
-| G9 | Zeitbasierte Hinweise („Quasi-Coaching“) | Inhaber (Wunsch), Claude (Umsetzung) | übernommen | Der Prompt verlangt einen ZEITPLAN mit `MM:SS | Hinweis` (Spielzeit). Die App lässt eine Spieluhr laufen und sagt die Hinweise an. Rein statisch, kein Spielzustand. |
-| G10 | Spieluhr läuft mit Faktor 1,7 gegenüber Echtzeit | Claude | übernommen (Annahme) | **Annahme:** Ranked-Standard „Normal“ = 1,7. Die Uhr im Spiel zeigt Spielzeit. In den Einstellungen änderbar, ±10 s und „Uhr stellen“ zum Korrigieren. |
+| G9 | Zeitbasierte Hinweise („Quasi-Coaching“) | Inhaber (Wunsch), Claude (Umsetzung) | **entfallen** (Inhaber, 04.12.2026, Z1) | Der Prompt verlangt einen ZEITPLAN mit `MM:SS | Hinweis` (Spielzeit). Die App lässt eine Spieluhr laufen und sagt die Hinweise an. Rein statisch, kein Spielzustand. |
+| G10 | Spieluhr läuft mit Faktor 1,7 gegenüber Echtzeit | Claude | **entfallen** mit der Spieluhr (Z1) | **Annahme:** Ranked-Standard „Normal“ = 1,7. Die Uhr im Spiel zeigt Spielzeit. In den Einstellungen änderbar, ±10 s und „Uhr stellen“ zum Korrigieren. |
 | G11 | Niveau-/„Über mich“-Feld im Prompt | Claude | übernommen | Pläne sollen für einen Gelegenheitsspieler machbar sein. Standardwert: „Gelegenheitsspieler“. |
 | G12 | Name **AIofEmpires** statt „AoE2 Briefing“ | Inhaber (Idee), Claude (Empfehlung) | übernommen | „Briefing“ beschreibt nur die ersten Minuten, geplant sind auch Coaching, Konter und Trainer. Die localStorage-Schlüssel `aoe2b.*` bleiben, damit gespeicherte Daten und Tests weiter funktionieren. |
 | G13 | Nach bestandenem Samstag-Test zügig veröffentlichen, danach Features nach Rückmeldungen aus der Öffentlichkeit | Inhaber | übernommen | Voraussetzungen siehe T8. |
@@ -112,12 +112,13 @@ Legende: **übernommen** · **angepasst** · **zurückgestellt** · **verworfen*
 | U4 | Gegnerpositionen nicht abfragen | Claude | übernommen | Beim Spielstart unbekannt. |
 | U5 | Dunkles Design als Standard, Teamfarben blau (wir) und rot (Gegner) wie die Spielerfarben | Claude | übernommen | Zweiter Monitor beim Spielen. Folgt dem System-Theme, hell ist auch möglich. |
 | U6 | Fokusmodus (nur Briefing), Tastenkürzel | Claude | übernommen | Siehe §5.6. |
-| U7 | Nach dem Einfügen automatisch vorlesen | Claude | übernommen (abschaltbar) | Einfügen zählt als Nutzeraktion, deshalb erlaubt der Browser die Sprachausgabe. Wird die Antwort erkannt, gibt das Antwortfeld den Fokus ab, damit V und Leertaste sofort wirken. |
+| U7 | Nach dem Einfügen automatisch vorlesen | Claude | übernommen (abschaltbar) | Einfügen zählt als Nutzeraktion, deshalb erlaubt der Browser die Sprachausgabe. Wird die Antwort erkannt, gibt das Antwortfeld den Fokus ab, damit V und die Pfeiltasten sofort wirken. |
 | U8 | „Neues Spiel“ leert Map, Völker und Antwort, behält Modus und Position | Claude | übernommen | Im Ranked ändert sich meist die Map, der Modus nicht. |
 | U9 | Hinweis: Spiel im randlosen Fenster laufen lassen | Claude | übernommen (Hilfe-Dialog) | Damit ein Klick auf den 2. Monitor das Spiel nicht minimiert. |
 | U10 | App auf Deutsch **und** Englisch; die Auswahllisten finden unabhängig von der gewählten Sprache beide Namen („C“ wie „K“ für Cumans/Kumanen) | Inhaber | übernommen; Oberfläche, Prompt und Parser auf Englisch noch offen | **Völker:** funktioniert bereits (geprüft 03.12.2026 mit echten Daten, in den Tests abgesichert). **Maps:** Die Liste kennt nur englische Namen, „Schwarzwald“ findet Black Forest nicht; die Datenquelle enthält keine Map-Namen. Deutsche Namen stehen in den Spieldateien → M8. Oberfläche, Prompt und Parser auf Englisch zusammen mit der Migration (T8), wenn sie kommt. |
 | U11 | Antworten knapp: Stichpunkte, kein „laut <Quelle>“, keine Absicherungen wie „wahrscheinlich“ (auch nicht in GEGNER-ERWARTUNG) | Inhaber | übernommen (Regel 7 im Prompt) | Dass es KI-Vorschläge sind, ist bekannt und lenkt nur ab. Claude: SPRECHTEXT bleibt in kurzen Sätzen, weil er vorgelesen wird; KERN und ZEITPLAN behalten ihr Format für den Parser. Einzige erlaubte Markierung ist „(ungeprüft)“ bei Völkern oder Maps ohne geprüfte Daten. Wirkung mit echten Chat-Antworten noch prüfen. |
-| U12 | Keine Dopplung zwischen SPRECHTEXT und frühen Zeitplan-Hinweisen: Die Schritte bis etwa Minute 5 stehen nur im SPRECHTEXT, der ZEITPLAN beginnt frühestens bei 05:00 | Inhaber | übernommen (Prompt) | Anlass: African Clearing, der Hinweis bei 01:00 wiederholte den SPRECHTEXT. Claude: Start-Schritte in Reihenfolge und ohne Uhrzeiten, weil das Intro nicht auf der Spieluhr läuft (T13); Zeitplan dafür 5 bis 8 statt 6 bis 10 Zeilen; Inhaber: SPRECHTEXT darf bis zu zwei Minuten dauern (Prompt: 60 bis 120 Sekunden, vorher 90). Zwei Minuten sind bei Faktor 1,7 rund 3:24 Spielzeit, also vor dem ersten Hinweis fertig, wenn das Intro spätestens mit dem Spiel startet. Inhaber: Zwischen Intro und erstem Hinweis steht „Die ersten fünf Minuten deckt das Intro ab.“ (nur Anzeige, sichtbar, sobald SPRECHTEXT und Zeitplan da sind). Inhaber: Der SPRECHTEXT endet mit einer Zusammenfassung der Start-Schritte nach einem klar hörbaren Trennsatz. Claude: fester Satz „Zusammenfassung für die ersten fünf Minuten.“ in eigener Zeile (keine Überschrift, sonst trennt der Parser dort ab), danach höchstens fünf sehr kurze Sätze; die 120 Sekunden gelten einschließlich Zusammenfassung. Der Parser nimmt weiterhin jede Zeit an, frühere Hinweise werden also nicht gefiltert. Wirkung mit echter Chat-Antwort noch prüfen. |
+| U12 | Keine Dopplung zwischen SPRECHTEXT und frühen Zeitplan-Hinweisen: Die Schritte bis etwa Minute 5 stehen nur im SPRECHTEXT, der ZEITPLAN beginnt frühestens bei 05:00 | Inhaber | übernommen (Prompt); ZEITPLAN-Teil **entfallen** (Z1), Zusammenfassung am Ende des SPRECHTEXTs bleibt | Anlass: African Clearing, der Hinweis bei 01:00 wiederholte den SPRECHTEXT. Claude: Start-Schritte in Reihenfolge und ohne Uhrzeiten, weil das Intro nicht auf der Spieluhr läuft (T13); Zeitplan dafür 5 bis 8 statt 6 bis 10 Zeilen; Inhaber: SPRECHTEXT darf bis zu zwei Minuten dauern (Prompt: 60 bis 120 Sekunden, vorher 90). Zwei Minuten sind bei Faktor 1,7 rund 3:24 Spielzeit, also vor dem ersten Hinweis fertig, wenn das Intro spätestens mit dem Spiel startet. Inhaber: Zwischen Intro und erstem Hinweis steht „Die ersten fünf Minuten deckt das Intro ab.“ (nur Anzeige, sichtbar, sobald SPRECHTEXT und Zeitplan da sind). Inhaber: Der SPRECHTEXT endet mit einer Zusammenfassung der Start-Schritte nach einem klar hörbaren Trennsatz. Claude: fester Satz „Zusammenfassung für die ersten fünf Minuten.“ in eigener Zeile (keine Überschrift, sonst trennt der Parser dort ab), danach höchstens fünf sehr kurze Sätze; die 120 Sekunden gelten einschließlich Zusammenfassung. Der Parser nimmt weiterhin jede Zeit an, frühere Hinweise werden also nicht gefiltert. Wirkung mit echter Chat-Antwort noch prüfen. |
+| Z1 | Zeitplan und Spieluhr entfallen. Vorgelesen werden alle Abschnitte außer KERN als Kapitel (SPRECHTEXT zuerst, dann wie angezeigt), jedes mit gesprochener Überschrift; Kapitel laufen nach dem Einfügen automatisch durch. V = Pause/Weiter, ←/→ = voriges/nächstes Kapitel, Klick auf ein Kapitel springt dorthin | Inhaber (04.12.2026: Minuten-Hinweise sind nach ein paar Minuten meist überholt; Audio für alle Abschnitte), Claude (Umsetzung) | umgesetzt 04.12.2026 | Claude: KERN wird nicht vorgelesen (steht groß auf dem Schirm und fasst nur zusammen). Die Wirtschafts-Checks aus dem ZEITPLAN stehen jetzt im PLAN (mindestens zwei Stichpunkte). Neue Prompt-Regel: alles außer KERN wird vorgelesen, also keine Pfeile, Schrägstriche oder Abkürzungen; die Aufbereitung liest trotzdem „10/15/20“ als „10, 15, 20“ und andere Schrägstriche als „oder“. Entfallen: Spieluhr, Faktor-Einstellung, „Uhr stellen“, ±10 s, „Minute X“, Schalter „Zeitplan-Hinweise ansagen“, Hinweis „Die ersten fünf Minuten deckt das Intro ab“, Leertaste. Gespeicherte Einstellungen `speed` und `coachVoice` werden beim Laden verworfen. Ein ZEITPLAN in alten Antworten erscheint als normaler Abschnitt. Weckton und Ausweichstimme bleiben (T9). ← am Anfang eines Kapitels springt zum vorigen, nicht an den Kapitelanfang; jeder Sprung liest sofort weiter. |
 
 ### 3.5 Technik
 
@@ -127,15 +128,15 @@ Legende: **übernommen** · **angepasst** · **zurückgestellt** · **verworfen*
 | T2 | Single File, keine Abhängigkeiten außer Google Fonts | Claude | übernommen | Läuft per Doppelklick (file://), über `python3 -m http.server`, über nginx und als Claude-Artifact. |
 | T3 | Speicherung in localStorage | Claude | übernommen | Pro Browser. Größe ca. 100–200 KB für die verarbeiteten Daten. Alles in try/catch. |
 | T4 | Sprachausgabe: Text in Stücke ≤ 220 Zeichen teilen, längere Sätze möglichst am Komma | Claude | übernommen | Chrome bricht lange Äußerungen teils ab. Bevorzugt werden deutsche Stimmen mit „Natural/Online/Neural“ im Namen (in Edge meist besser als in Chrome). |
-| T5 | Robuster Antwort-Parser | Claude | übernommen | Erkennt `##`, `###` mit exaktem Abschnittsnamen und **fette** Überschriften; Zeitplan in vielen Varianten (`- \`05:00 | x\``, `10:30 – x`, `1. 12:00: x`). Unterüberschriften wie „### Gegner 1: Mongolen“ bleiben im Abschnitt. |
+| T5 | Robuster Antwort-Parser | Claude | übernommen | Erkennt `##`, `###` mit exaktem Abschnittsnamen und **fette** Überschriften; Unbekannte Abschnitte (z. B. ein alter ZEITPLAN) werden angezeigt und vorgelesen. Unterüberschriften wie „### Gegner 1: Mongolen“ bleiben im Abschnitt. |
 | T6 | Gehostetes Claude-Artifact zusätzlich zur Datei | Claude | übernommen | Remote-Zugriff. **Einschränkung:** dort sind Abrufe zu anderen Hosts blockiert → Daten nur manuell ladbar, Speicher pro Browser. |
 | T7 | App liegt direkt im Projektordner, Unterordner `aoe2-briefing/` aufgelöst, Git-Repository angelegt | Claude, bestätigt von Inhaber | übernommen | `CLAUDE.md` liegt damit im Wurzelverzeichnis. |
 | T8 | Stack für die Veröffentlichung: Vue 3 + TypeScript + Vite als statische App, Daten per nächtlichem Job vorverarbeitet, zunächst ohne Backend | Claude | vorgeschlagen (Inhaber: klingt gut, bleibt vorerst Vorschlag) | Umstieg erst nach dem Samstag-Test. Bei Zustimmung ersetzt das die Empfehlung „ohne Build-Schritt“ aus T1 – die galt für rein private Nutzung. Vor der Veröffentlichung: Schriften selbst hosten, Hinweis nach Microsofts Game Content Usage Rules, MIT-Hinweis für aoe2techtree, Impressum/Datenschutz klären. |
 | T9 | Weckton (0,7 s) vor jeder Ansage, wenn gerade nichts gesprochen wird; die Sprache beginnt erst danach | Claude (Vorschlag), Inhaber (bestätigt) | übernommen | Das erste Wort wurde verschluckt („Bewohner“ statt „Dorfbewohner“). Die Stimme selbst liefert den Anfang vollständig (geprüft mit Hedda als Datei). **Annahme:** Der Funk-Kopfhörer schläft bei Stille ein. Mit echtem Kopfhörer noch zu bestätigen. |
-| T10 | Zeitplan-Hinweise beginnen mit „Minute X“, nur im Ton, nicht in der Anzeige | Inhaber | übernommen | Claude: X ist die volle Spielminute des Hinweises (10:30 → „Minute 10“), eigene Äußerung, damit „5.“ nicht als „fünfte“ gelesen wird. Das Briefing (SPRECHTEXT) bekommt keine Minute, „Stimme testen“ sagt zur Probe „Minute 8“. |
+| T10 | Zeitplan-Hinweise beginnen mit „Minute X“, nur im Ton, nicht in der Anzeige | Inhaber | **entfallen** (Z1) | Claude: X ist die volle Spielminute des Hinweises (10:30 → „Minute 10“), eigene Äußerung, damit „5.“ nicht als „fünfte“ gelesen wird. Das Briefing (SPRECHTEXT) bekommt keine Minute, „Stimme testen“ sagt zur Probe „Minute 8“. |
 | T11 | Fällt eine Stimme aus, liest die nächste verfügbare weiter (mit Meldung); Hinweis in den Einstellungen, wenn es keine „Natural“-Stimme gibt | Claude (Vorschlag), Inhaber (bestätigt) | übernommen | Vorher blieb es ohne Meldung still. Greift nur, wenn der Browser den Fehler meldet oder offline ist. |
 | T12 | Piper (neuronale Stimme im Browser, offline) als Alternative zur Web Speech API | Claude | zurückgestellt | Ca. 92 MB einmaliger Download und neue Abhängigkeit (gegen T2). Erst, wenn Edge-Stimmen nicht reichen. Vor einer Veröffentlichung Lizenz von espeak-ng (GPL) prüfen. |
-| T13 | SPRECHTEXT als Zeile „Intro“ über dem Zeitplan, mit Vorlesen/Pause/Weiter (Zeile, Knopf oben und V). Wird ein Zeitplan-Hinweis fällig, pausiert das Intro, der Hinweis kommt, danach geht es weiter | Inhaber (Idee: Intro-Kapitel, Pause bei Hinweisen), Claude (Umsetzung) | übernommen | Claude: Das Intro läuft **nicht** auf der Spieluhr. So ist es schon im Ladebildschirm hörbar, und eine Sprechpause verstellt die Uhr nicht. Der laufende Satz wird noch beendet (Stücke ≤ 120 Zeichen, einzelne lange Sätze bis 220), dadurch wird kein Wort abgeschnitten. Pause = abbrechen und Stelle merken, weil `speechSynthesis.pause()` bei manchen Stimmen unzuverlässig ist; „Weiter“ wiederholt das angefangene Stück. Prompt und Parser unverändert. |
+| T13 | SPRECHTEXT als Zeile „Intro“ über dem Zeitplan, mit Vorlesen/Pause/Weiter (Zeile, Knopf oben und V). Wird ein Zeitplan-Hinweis fällig, pausiert das Intro, der Hinweis kommt, danach geht es weiter | Inhaber (Idee: Intro-Kapitel, Pause bei Hinweisen), Claude (Umsetzung) | übernommen, **auf alle Abschnitte erweitert** (Z1); Zeitplan-Teil entfallen | Claude: Das Intro läuft **nicht** auf der Spieluhr. So ist es schon im Ladebildschirm hörbar, und eine Sprechpause verstellt die Uhr nicht. Der laufende Satz wird noch beendet (Stücke ≤ 120 Zeichen, einzelne lange Sätze bis 220), dadurch wird kein Wort abgeschnitten. Pause = abbrechen und Stelle merken, weil `speechSynthesis.pause()` bei manchen Stimmen unzuverlässig ist; „Weiter“ wiederholt das angefangene Stück. Prompt und Parser unverändert. |
 | T14 | Testumgebung in `.venv` (nicht im Git), Playwright fest auf 1.61.0 in `tests/requirements.txt` | Inhaber (Idee), Claude (Umsetzung) | übernommen | Die App selbst braucht weiter nichts davon (T2). Feste Version, weil jede Playwright-Version genau eine Chromium-Version verlangt; 1.61.0 passt zur installierten (1228). Auf Inhaber’ PC ist `python3` nur der Store-Platzhalter, deshalb der Aufruf über `.venv`. |
 
 ---
@@ -202,13 +203,13 @@ Legende: **übernommen** · **angepasst** · **zurückgestellt** · **verworfen*
 | RMS | **`rmsPrompt(name, txt)`**, `guessMapName` | ja |
 | Antwort | **`parseAnswer`**, **`parseTimeline`**, `md` (Mini-Markdown), `renderBrief` | Parser: ja |
 | Sprache | `speakable`, `chunks`, `tts`, `intro` (SPRECHTEXT abspielen, pausieren, fortsetzen) | teils |
-| Coach | `coach` (Spieluhr, Ansagen) | DOM |
+| Vorlesen | `reader` (Kapitel, Pause/Weiter, Sprünge) | DOM |
 | Datenstand | `dataAgeDays`, `renderStatus`, `updateOnline`, `loadFiles`, `applyData` | – |
 | Dialoge | Map-Karten, Einstellungen, Hilfe, Daten | DOM |
 
 ### 5.3 Gespeicherte Daten (localStorage)
 - `aoe2b.data.v1` (Schlüssel bleibt, Inhalt Format 2): `{v:2, source, fetchedAt (ISO), langs:['de','en'], civs:{<Key>:{key, de:{name, help, replaced:[{from[], to}], missing:[{n, sea?, grp?}], rare:[{n, sea?}], buildings:[{n, text, sea?}]}, en:{…}}}}` – `sea` = Seekrieg, `grp` = Bündel (D13, D14)
-- `aoe2b.settings.v1`: `{lang, level, voice, rate, speed, autoSpeak, coachVoice, autoUpdate}`
+- `aoe2b.settings.v1`: `{lang, level, voice, rate, autoSpeak, autoUpdate}`
 - `aoe2b.cards.v1`: `{<mapKey>: {name, text, updatedAt}}` (`mapKey` = Name klein, nur a–z0–9)
 - `aoe2b.game.v1`: `{map, mode, pos:'flank'|'pocket', own:[civKey|Freitext], enemy:[…]}` – `own[0]` ist immer „Ich“
 - `aoe2b.answer.v1`: letzte eingefügte Antwort
@@ -216,16 +217,17 @@ Legende: **übernommen** · **angepasst** · **zurückgestellt** · **verworfen*
 ### 5.4 Prompt ↔ Parser – der „Vertrag“
 **Beides immer gemeinsam ändern.** Der Prompt verlangt genau diese Überschriften in dieser Reihenfolge:
 
-`## SPRECHTEXT` (enthält die Schritte der ersten fünf Spielminuten und endet mit „Zusammenfassung für die ersten fünf Minuten.“ samt Kurzfassung, U12) · `## KERN` (3 Zeilen `Map:`, `Plan:`, `Achtung:`) · `## MAP` · `## GEGNER` (### pro Volk) · `## MEIN TEAM` · `## SYNERGIEN UND SCHWACHSTELLEN` · `## PLAN` · `## GEGNER-ERWARTUNG` · `## ZEITPLAN` (Zeilen `MM:SS | Hinweis`, Spielzeit, 05:00 bis 40:00)
+`## SPRECHTEXT` (enthält die Schritte der ersten fünf Spielminuten und endet mit „Zusammenfassung für die ersten fünf Minuten.“ samt Kurzfassung, U12) · `## KERN` (3 Zeilen `Map:`, `Plan:`, `Achtung:`) · `## MAP` · `## GEGNER` (### pro Volk) · `## MEIN TEAM` · `## SYNERGIEN UND SCHWACHSTELLEN` · `## PLAN` · `## GEGNER-ERWARTUNG`. Kein ZEITPLAN mehr (Z1).
 
 Weitere Teile des Prompts: Rolle und Niveau → SPIEL (Modus, Map, Position, Teams) → MAP-KARTE → VÖLKER-FAKTEN (Hilfetext + „Aus dem Tech Tree abgeleitet“) → REGELN (1. Fakten nur aus den Daten; 2. ohne Daten nachschlagen oder mit „(ungeprüft)“ markieren; 3. allgemeines Wissen erlaubt; 4. Flanke/Pocket nur im Teamspiel; 5. machbar für das Niveau; 6. Deutsch, keine Tabellen/Codeblöcke; 7. Stil: Stichpunkte, keine Quellenverweise, keine Absicherungen – siehe U11) → AUSGABEFORMAT. Bei 1v1 sind einzelne Abschnitte anders formuliert („Das Matchup …“).
 
-### 5.5 Spieluhr (Coach)
-- Spielzeit = Startwert + Echtzeit × Faktor (Standard 1,7). Abgelaufene Hinweise werden markiert und, wenn die Uhr läuft, angesagt (Weckton, „Minute X“, Hinweis; eingereiht; ein laufendes Intro macht dafür nach dem aktuellen Stück Pause – siehe T9, T10, T13). Beim Stellen der Uhr werden frühere Hinweise still als erledigt markiert.
-- Pausieren mit der Leertaste (wenn das Spiel pausiert).
+### 5.5 Vorlesen (Kapitel)
+- Kapitel = SPRECHTEXT, dann die angezeigten Abschnitte in Anzeigereihenfolge; KERN wird nicht vorgelesen. Jedes Kapitel beginnt mit seiner Überschrift als eigenem Satz („Map.“, „Gegner.“ …), der SPRECHTEXT ohne Überschrift.
+- Die Texte werden in Stücke ≤ 120 Zeichen geteilt (einzelne lange Sätze bis 220), immer nur ein Stück steht in der Warteschlange. Pause = abbrechen und Stelle merken (T13), Weckton vor dem ersten Stück (T9).
+- Anzeige: Zeile mit Kapitel, aktuellem Stück und Aktion, darunter die Kapitel als Knöpfe (erledigt durchgestrichen, aktuelles hervorgehoben).
 
 ### 5.6 Tastenkürzel
-Tippen + Tab/Enter (übernehmen und weiter) · Pfeiltasten (in der Liste wählen) · Esc (Liste schließen/zurücksetzen, Dialog schließen, Vorlesen anhalten) · **Strg+Enter** Prompt kopieren · **Alt+N** Neues Spiel · **Leertaste** Uhr Start/Pause · **←/→** ±10 s · **V** Intro vorlesen/pausieren/weiterlesen · **F** Fokusmodus. Einzeltasten wirken nicht in Eingabefeldern und nicht, wenn ein Knopf fokussiert ist.
+Tippen + Tab/Enter (übernehmen und weiter) · Pfeiltasten (in der Liste wählen) · Esc (Liste schließen/zurücksetzen, Dialog schließen, Vorlesen anhalten) · **Strg+Enter** Prompt kopieren · **Alt+N** Neues Spiel · **V** Briefing vorlesen/pausieren/weiterlesen · **←/→** voriges/nächstes Kapitel · **F** Fokusmodus. Einzeltasten wirken nicht in Eingabefeldern und nicht, wenn ein Knopf fokussiert ist.
 
 ### 5.7 Bekannte Grenzen des Prototyps
 - Die automatischen Tests nutzen nachgebaute Daten. Mit echten Daten wurde bisher nur der Abruf samt Listen einmalig geprüft (03.12.2026).
@@ -234,7 +236,6 @@ Tippen + Tab/Enter (übernehmen und weiter) · Pfeiltasten (in der Liste wählen
 - Map-Liste ist eine Momentaufnahme und kennt nur englische Namen (M8).
 - Nur eine eingebaute Map-Karte (African Clearing, M11). Ohne Karte enthält der Prompt nur den Hinweis „Keine geprüfte Map-Karte vorhanden.“ (M12). Map-Typen sind eine Momentaufnahme (M10).
 - In Chrome unter Linux gibt es teils keine deutschen Stimmen. Unter Windows sind sie vorhanden (Edge: „Natural“-Stimmen).
-- Die Spieluhr muss von Hand gestartet werden (bewusst, G3/G4).
 
 ---
 
@@ -255,17 +256,17 @@ Tippen + Tab/Enter (übernehmen und weiter) · Pfeiltasten (in der Liste wählen
 
 ## 8. Tests
 - `tests/make_fixture.py <ordner>` erzeugt nachgebaute Daten im geprüften Schema: 12 Völker plus 1 Antike-Volk zum Herausfiltern, Einheiten/Gebäude/Techs mit `LanguageNameId`, Hilfetexte DE/EN mit `<br>\n`, `<b>`, `•`, Namen mit Umbruch („Elite-<br>\nSteppenreiter“).
-- `tests/run_test.py <app-ordner> <fixture-ordner> <screenshot-ordner>`: Playwright (Python, Chromium). Leitet die GitHub-URLs auf die Testdaten um und blockiert Fonts. **115 Prüfungen**, u. a.:
+- `tests/run_test.py <app-ordner> <fixture-ordner> <screenshot-ordner>`: Playwright (Python, Chromium). Leitet die GitHub-URLs auf die Testdaten um und blockiert Fonts. **107 Prüfungen**, u. a.:
   - Datenverarbeitung: fehlende/seltene Einträge, Bereinigung, Antike-Filter
   - Tastaturfluss 3v3, Positionslabels, Prompt-Inhalt, Moduswechsel auf 2v2 (keine Position, Regel 4)
   - Map-Typ in der Map-Zeile, eingebaute Karte (African Clearing), Rückfall ohne Karte, Seekriegs-Filter nur auf Land-Maps, Start-Vorlagen je Map-Typ
   - Mausauswahl, Esc, Map-Karte samt RMS-Prompt
-  - Beispielantwort: KERN, Abschnitte, Zeitplan, Uhr mit Faktor 1,7, Pause, Uhr stellen, ±10 s
+  - Beispielantwort: KERN, Abschnitte, Kapitel (ohne KERN), keine Spieluhr mehr
   - Robustheit des Parsers, Neues Spiel, Reload/Persistenz, englische Namen
   - Fallback bei blockiertem Abruf mit manuellem Laden und Spracherkennung
   - Altersfarben (10 und 30 Tage)
   - Mobil 390 px ohne horizontales Scrollen
-  - Sprachausgabe mit nachgebauter Speech-API: Weckton, „Minute X“, Ausweichstimme, Textaufbereitung, Stopp, Intro (Einfügen, Pause/Weiter, Hinweis dazwischen) (nicht geprüft: echter Klang und echter Kopfhörer)
+  - Sprachausgabe mit nachgebauter Speech-API: Weckton, Ausweichstimme, Textaufbereitung (Pfeile, Schrägstriche, Pausen), Stopp, Kapitel (Einfügen, Pause/Weiter, ←/→, Klick, KERN still, ganzes Beispiel) (nicht geprüft: echter Klang und echter Kopfhörer)
 - Ausführen:
   ```powershell
   # einmalig
@@ -285,9 +286,9 @@ Tippen + Tab/Enter (übernehmen und weiter) · Pfeiltasten (in der Liste wählen
 
 ### P0 – bis Samstag
 1. ✓ **Echte Daten geladen** (03.12.2026): 56 Völker, Völkertexte vorhanden, Listen nach dem Fix D10 gefüllt (5 bis 33 fehlende Einträge je Volk). Noch offen: Inhaber prüft die Listen für 3–4 bekannte Völker auf Plausibilität.
-2. **Restliche Annahmen aus §4.3 bestätigen:** Faktor 1,7 an der Ingame-Uhr (era, CORS und RMS-Pfad sind geprüft).
+2. ~~Faktor 1,7 an der Ingame-Uhr bestätigen~~ – entfällt mit der Spieluhr (Z1). era, CORS und RMS-Pfad sind geprüft.
 3. **Map-Karten:** African Clearing eingebaut (M11), Map-Typen für alle Maps (M10), beides prüft Inhaber. Weitere Karten nach Samstag (B3). Bei Bedarf eigenen Text unter „Map-Karten“ → „2. Karte“ speichern.
-4. **1–2 echte Spiele** spielen, die Antwort des Chats einsammeln, Prompt und Parser nachschärfen (z. B. Länge des SPRECHTEXTs, Anzahl Zeitplan-Einträge).
+4. **1–2 echte Spiele** spielen, die Antwort des Chats einsammeln, Prompt und Parser nachschärfen (z. B. Länge des SPRECHTEXTs, Länge der vorgelesenen Kapitel).
 
 ### P1
 - **Eingebaute Map-Karten und deutsche Map-Namen** (M7, M8; zurückgestellt, bis Inhaber sie braucht): Skript für den Spielordner, Namen in die Auswahlliste, erste Karten für die 3–5 meistgespielten Maps (Vorschlag: Arena, Arabia, Black Forest, Gold Rush, Nomad), die übrigen später.
