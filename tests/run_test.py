@@ -97,13 +97,18 @@ with sync_playwright() as pw:
               "## Dänen (Danes) – KEINE GEPRÜFTEN DATEN", "## xyzneu – KEINE GEPRÜFTEN DATEN", "- Fehlt (haben die meisten Völker): ",
               "Flanke/Pocket", "Keine geprüfte Map-Karte", "Mein Tempo (Spieluhr): Feudalzeit meist bei etwa 12 Minuten, Ritterzeit bei etwa 22 Minuten."]:
         check("Prompt enthält: " + s, s in prompt)
-    check("Prompt verlangt Stichpunkte ohne Füllwörter", "8. Stil: Alle Abschnitte außer SPRECHTEXT und KERN" in prompt and "Stichpunkte im Telegrammstil" in prompt and "Keine Quellenverweise" in prompt)
+    check("Prompt verlangt Stichpunkte ohne Füllwörter", "10. Stil: Alle Abschnitte außer SPRECHTEXT und KERN" in prompt and "Stichpunkte im Telegrammstil" in prompt and "Keine Quellenverweise" in prompt)
     check("Prompt fordert selbst keine Quelle und keine Absicherung an", "nenne die Quelle" not in prompt and "wahrscheinlich vorhat" not in prompt and "unsicher bist" not in prompt)
     check("Prompt: kein ZEITPLAN, Start aus der Vorlage", "ZEITPLAN" not in prompt and "MM:SS" not in prompt and "Mein Start sind alle Schritte der START-VORLAGE" in prompt)
-    check("Prompt: alles außer KERN wird vorgelesen", "9. Alle Abschnitte außer KERN werden mir vorgelesen: keine Pfeile, keine Schrägstriche, keine Abkürzungen." in prompt)
+    check("Prompt: alles außer KERN wird vorgelesen", "12. Alle Abschnitte außer KERN werden mir vorgelesen: keine Pfeile, keine Schrägstriche, keine Abkürzungen." in prompt)
+    check("Prompt v2: Kopf ohne Sortierung, Regeln 5 bis 9 und 11", "also knapp und konkret.\n" in pg.input_value("#prompt") and "nach Wichtigkeit" not in prompt
+          and all(x in prompt for x in ["5. Allgemeines Spielwissen darfst du nutzen: Konter, typische Timings, Build-Order-Typen.",
+                                        "Teamboni wirken für alle Spieler des jeweiligen Teams.", "7. Die Pläne müssen für mich machbar sein: genau ein Hauptplan",
+                                        "8. Alle Zeitangaben passen zu meinem Tempo", "9. Antworte auf Deutsch. Einheiten-, Gebäude- und Technamen", "11. Wenn ich später „Update: …“ schreibe"]))
+    check("Prompt v2: PLAN mit Zwischentiteln, Wechsel und Team", "(**Dunkle Zeit:**, **Feudalzeit:**, **Ritterzeit:**, **Imperialzeit:**)" in prompt and "**Wechsel und Team:** mit einem Stichpunkt „Wechsel: Wenn …, dann …“" in prompt)
     check("Prompt: Wirtschafts-Checks im PLAN", "Mindestens zwei Stichpunkte sind Wirtschafts-Checks" in prompt)
     check("Prompt: SPRECHTEXT endet mit Zusammenfassung des Starts", "„Zusammenfassung für die ersten fünf Minuten.“" in prompt and "Damit endet der SPRECHTEXT." in prompt and "jeder Schritt nur einmal" not in prompt)
-    check("Prompt: SPRECHTEXT bis zwei Minuten", "60 bis 120 Sekunden" in prompt)
+    check("Prompt: SPRECHTEXT 150 bis 250 Wörter", "Wird mir vorgelesen, 150 bis 250 Wörter." in prompt and "Sekunden" not in prompt)
     check("Ohne Antwort keine Vorlese-Karte", not pg.is_visible("#coach"))
     check("Azteken-Fakten im Prompt", "## Azteken (Aztecs)" in prompt and "Stall" in prompt)
     with open(f"{SHOTS}/prompt_3v3.txt", "w") as f: f.write(prompt)
@@ -141,7 +146,8 @@ with sync_playwright() as pw:
     labels = pg.eval_on_selector_all("#own label", "els => els.map(e => e.textContent)")
     check("Labels 2v2", labels == ["Ich", "Partner"], labels)
     p2 = pg.input_value("#prompt")
-    check("2v2: keine Positionsangabe, Regel ohne Flanke", "Meine Position" not in p2 and "keine Flanke und keine Pocket" in p2)
+    check("2v2: keine Positionsangabe, Regel ohne Flanke, mit Teamboni und Wechsel und Team", "Meine Position" not in p2 and "keine Flanke und keine Pocket" in p2
+          and "Teamboni wirken für alle Spieler des jeweiligen Teams." in p2 and "**Wechsel und Team:**" in p2)
     # Klickauswahl in Liste
     pg.click("#f-e1"); pg.keyboard.type("sar")
     pg.click("#c-e1 li[data-i='0']")
@@ -201,6 +207,13 @@ with sync_playwright() as pw:
 
     pg.fill("#answer", weird[weird.index("### KERN"):])
     check("Ohne SPRECHTEXT: Vorlesen beginnt mit dem ersten Abschnitt", pg.is_visible("#coach") and chaps()[0] == "Gegner", chaps())
+
+    # 1v1: ohne Teamboni-Satz, Wechsel ohne Team
+    pg.click("#f-mode"); pg.keyboard.type("1"); pg.keyboard.press("Enter")
+    p1 = pg.input_value("#prompt")
+    check("1v1: Gegnervolk, kein Teamboni-Satz, Zwischentitel Wechsel", "Für das Gegnervolk" in p1 and "Teamboni wirken" not in p1 and "**Wechsel und Team:**" not in p1
+          and "Danach der Zwischentitel **Wechsel:** mit einem Stichpunkt „Wenn …, dann …“." in p1 and "keine Flanke und keine Pocket" in p1)
+    pg.click("#f-mode"); pg.keyboard.type("2"); pg.keyboard.press("Enter")
 
     # Neues Spiel
     pg.click("#sample")

@@ -347,6 +347,8 @@ const NAME_FIX = {
     U1707: 'Geflügelter Husar', U1370: 'Steppenlanzenreiter', U1372: 'Elite-Steppenlanzenreiter', U283: 'Kavalier', U1228: 'Keshik', U1230: 'Elite-Keshik'},
   en: {U1753: 'Elite Shrivamsha Rider', U1802: 'Elite Composite Bowman', U2701: 'Heavy Mounted Crossbowman', U2704: 'Elite Varangian Guard'}
 };
+// Bonustexte, die dasselbe anders nennen als die Namensliste (A2): dort durch den einen Namen ersetzen. „Wehrkirche“ steht nur bei den Armeniern.
+const HELP_ALIAS = {de: {'Wehrkirche': 'Befestigte Kirche'}};
 // Gebäude, die ein Volk durch ein eigenes ersetzt – kein Nachteil
 const REPLACED = [
   {by: 'B1734', of: ['B68']},                  // Gutshof → Mühle (Polen)
@@ -476,6 +478,8 @@ function processTechtree(data, strs, source) {
       const ages = [2, 3].map(i => cleanName(S[String(((data.age_names || {}).base || [])[i])] || '') || (l === 'de' ? ['Ritterzeit', 'Imperialzeit'] : ['Castle Age', 'Imperial Age'])[i - 2]);
       let help = techAges(cleanText(S[String(c.help_string_id)] || ''), ages);
       for (const f of fixNames) help = help.replace(new RegExp(`(?<![\\p{L}-])${reEsc(f)}(?![\\p{L}])`, 'giu'), f); // nur Groß-/Kleinschreibung angleichen
+      for (const [a, b] of Object.entries(HELP_ALIAS[l] || {})) help = help.replace(new RegExp(`(?<![\\p{L}-])${reEsc(a)}(?![\\p{L}])`, 'gu'), b);
+      help = help.replace(/,(?=\p{L})/gu, ', '); // fehlendes Leerzeichen nach Komma (Tataren: „Linie,Steppenlanzenreiter“)
       const missing = groups.map(g => g.b
         ? {n: `${g.b.label[l] || g.b.label.en}${g.items.length ? ` (${list(g.items).join(', ')})` : ''}`, grp: 1}
         : {n: l === 'de' ? `${nm(g.line[0])}-Linie (${nm(g.line[0])} bis ${nm(g.line.at(-1))})` : `${nm(g.line[0])} line (${nm(g.line[0])} to ${nm(g.line.at(-1))})`, grp: 1});
@@ -657,7 +661,7 @@ function buildPrompt() {
   const labs = ownLabels(n, game.pos);
   const L = [];
   L.push('Du bist mein Coach für Age of Empires II: Definitive Edition.');
-  L.push(`Über mich: ${settings.level}. Das Spiel beginnt gerade. Ich höre und lese deine Antwort, während ich die ersten Minuten spiele – also knapp, konkret und nach Wichtigkeit sortiert.`);
+  L.push(`Über mich: ${settings.level}. Das Spiel beginnt gerade. Ich höre und lese deine Antwort, während ich die ersten Minuten spiele – also knapp und konkret.`);
   L.push(`Mein Tempo (Spieluhr): Feudalzeit meist bei etwa ${settings.feudal} Minuten, Ritterzeit bei etwa ${settings.castle} Minuten.`);
   L.push('', '# SPIEL');
   L.push(`- Modus: ${game.mode}`);
@@ -699,28 +703,33 @@ function buildPrompt() {
   const R = [
     'Völkerspezifische Fakten (Boni, Spezialeinheiten, Technologien, Gebäude, Teamboni, fehlende Upgrades) nur aus den VÖLKER-FAKTEN übernehmen. Nichts ergänzen, was dort nicht steht – dein Gedächtnis zu einzelnen Völkern kann veraltet sein. „Ersetzt“ ist kein Nachteil.',
     'Für Völker mit „KEINE GEPRÜFTEN DATEN“: Wenn du eine Websuche hast, schlag die aktuellen Boni nach (z. B. Liquipedia oder das Age-of-Empires-Wiki). Sonst bleib bei diesem Volk allgemein und markiere es einmal mit „(ungeprüft)“, ohne weitere Erklärung.',
-    'Map-Fakten nur aus der MAP-KARTE. Gibt es keine MAP-KARTE, nenne nur den Map-Typ aus SPIEL und sage sonst nichts über die Map. Allgemeines Spielwissen darfst du nutzen: Konter, typische Timings, Build-Order-Typen.',
+    'Map-Fakten nur aus der MAP-KARTE. Gibt es keine MAP-KARTE, nenne nur den Map-Typ aus SPIEL und sage sonst nichts über die Map.',
     st ? 'Den Start im SPRECHTEXT baust du aus der START-VORLAGE: dieselben Schritte in derselben Reihenfolge. Konkrete Angaben aus der MAP-KARTE (Ort, Tiere) darfst du einsetzen. Ändere einen Schritt nur, wenn ein Bonus aus den VÖLKER-FAKTEN es verlangt. Erfinde keine Schritte.'
       : 'Für diese Map gibt es keine START-VORLAGE: Beschreibe den Start nur mit wenigen, allgemein gültigen Schritten (ohne Pause Dorfbewohner, Häuser rechtzeitig, Nahrung und Holz) und erfinde keine Map-Details.',
-    team ? 'Berücksichtige ausdrücklich meine Position und die meiner Verbündeten (Flanke/Pocket).' : 'In diesem Modus gibt es keine Flanke und keine Pocket-Position – verwende diese Begriffe nicht.',
-    'Die Pläne müssen für mich machbar sein: wenige, robuste Entscheidungen statt Profi-Micro.',
-    'Antworte auf Deutsch. Einheiten- und Technamen wie in den VÖLKER-FAKTEN. Keine Tabellen, keine Codeblöcke, kein Text vor der ersten Überschrift.',
+    'Allgemeines Spielwissen darfst du nutzen: Konter, typische Timings, Build-Order-Typen.',
+    (team ? 'Berücksichtige ausdrücklich meine Position und die meiner Verbündeten (Flanke/Pocket).' : 'In diesem Modus gibt es keine Flanke und keine Pocket-Position – verwende diese Begriffe nicht.')
+      + (n > 1 ? ' Teamboni wirken für alle Spieler des jeweiligen Teams.' : ''),
+    'Die Pläne müssen für mich machbar sein: genau ein Hauptplan, dazu ein klarer Auslöser für einen Wechsel. Kein Profi-Micro.',
+    'Alle Zeitangaben passen zu meinem Tempo, nicht zu Profi-Timings.',
+    'Antworte auf Deutsch. Einheiten-, Gebäude- und Technamen wie in den VÖLKER-FAKTEN. Keine Tabellen, keine Codeblöcke, kein Text vor der ersten Überschrift.',
     ['Stil: Alle Abschnitte außer SPRECHTEXT und KERN bestehen nur aus Stichpunkten (- …), dazu die unten verlangten Unterüberschriften und Zwischentitel. Stichpunkte im Telegrammstil: ein Gedanke, höchstens etwa 12 Wörter, keine Einleitung, kein Fazit, keine Wiederholungen. Für alle Abschnitte gilt:',
       '   - Keine Quellenverweise: kein „laut …“, „gemäß den Daten“ oder „in den VÖLKER-FAKTEN steht“, keine Links, keine Fußnoten.',
       '   - Keine Absicherungen und Füllwörter: kein „wahrscheinlich“, „vermutlich“, „möglicherweise“, „könnte“, „es ist zu erwarten“, „ich empfehle“. Ich weiß, dass das Vorschläge und Einschätzungen einer KI sind. Einzige Ausnahme ist die Markierung „(ungeprüft)“, nicht im SPRECHTEXT.',
       '   - Direkt formulieren: „Späher ab Minute 9“ statt „Der Gegner wird wahrscheinlich ab etwa Minute 9 mit Spähern angreifen“. Echte Bedingungen („Wenn er mauert: …“) sind erlaubt.'],
+    'Wenn ich später „Update: …“ schreibe (zum Beispiel, welche Gegner ich gesichtet habe), antworte nur mit drei kurzen, vorlesbaren Sätzen: was sich ändert, was ich jetzt tue, worauf ich achte.',
     'Alle Abschnitte außer KERN werden mir vorgelesen: keine Pfeile, keine Schrägstriche, keine Abkürzungen. Schreib aus, was gesprochen werden soll.'
   ];
   L.push('', '# REGELN');
   R.forEach((r, i) => { const [first, ...rest] = [].concat(r); L.push(`${i + 1}. ${first}`, ...rest); });
   L.push('', '# AUSGABEFORMAT (genau diese Überschriften in dieser Reihenfolge)');
-  L.push('## SPRECHTEXT', `Wird mir vorgelesen, 60 bis 120 Sekunden. Kurze, ganze Sätze ohne Listen, Klammern, Symbole und Abkürzungen. Reihenfolge: die Map in einem Satz, mein Start, mein Plan für die Zeit danach, die größte Gefahr, eine Sache für später, zum Schluss die Zusammenfassung meines Starts. ${st ? 'Mein Start sind alle Schritte der START-VORLAGE, in derselben Reihenfolge, ohne Uhrzeiten.' : 'Mein Start sind alle konkreten Schritte der ersten fünf Spielminuten, in der Reihenfolge, in der ich sie ausführe, ohne Uhrzeiten.'} Die Zusammenfassung beginnt in einer neuen Zeile mit genau diesem Satz, nicht als Überschrift: „Zusammenfassung für die ersten fünf Minuten.“ Danach die Schritte meines Starts noch einmal in derselben Reihenfolge, in höchstens fünf sehr kurzen Sätzen, nichts Neues. Damit endet der SPRECHTEXT.`);
+  L.push('## SPRECHTEXT', `Wird mir vorgelesen, 150 bis 250 Wörter. Kurze, ganze Sätze ohne Listen, Klammern, Symbole und Abkürzungen. Reihenfolge: die Map in einem Satz, mein Start, mein Plan für die Zeit danach, die größte Gefahr, eine Sache für später, zum Schluss die Zusammenfassung meines Starts. ${st ? 'Mein Start sind alle Schritte der START-VORLAGE, in derselben Reihenfolge, ohne Uhrzeiten.' : 'Mein Start sind alle konkreten Schritte der ersten fünf Spielminuten, in der Reihenfolge, in der ich sie ausführe, ohne Uhrzeiten.'} Die Zusammenfassung beginnt in einer neuen Zeile mit genau diesem Satz, nicht als Überschrift: „Zusammenfassung für die ersten fünf Minuten.“ Danach die Schritte meines Starts noch einmal in derselben Reihenfolge, in höchstens fünf sehr kurzen Sätzen, nichts Neues. Damit endet der SPRECHTEXT.`);
   L.push('## KERN', 'Genau drei Zeilen:', 'Map: …', 'Plan: …', 'Achtung: …');
   L.push('## MAP', '2 bis 4 Stichpunkte: was die Map für genau dieses Spiel bedeutet.');
   L.push('## GEGNER', `${n === 1 ? 'Für das Gegnervolk' : 'Pro Gegnervolk eine Unterüberschrift (###)'} mit höchstens drei Stichpunkten: Stärken, Schwächen, worauf ich achten muss.`);
   L.push('## MEIN TEAM', n === 1 ? 'Mein Volk: höchstens drei Stichpunkte zu Stärken, Schwächen und meiner Rolle in diesem Matchup.' : 'Zuerst mein Volk, dann die Verbündeten, je eine Unterüberschrift (###) mit höchstens drei Stichpunkten: Stärken, Schwächen, Rolle in diesem Spiel.');
   L.push('## SYNERGIEN UND SCHWACHSTELLEN', n === 1 ? 'Das Matchup: wo ich im Vorteil bin und wo der Gegner im Vorteil ist, je 2 bis 3 Stichpunkte.' : '**Wir:** Synergien (inklusive Teamboni) und Schwachstellen unserer Kombination.\n**Gegner:** Synergien und Schwachstellen ihrer Kombination.');
-  L.push('## PLAN', `Mein Plan nach Zeitaltern (Dunkle Zeit, Feudalzeit, Ritterzeit, Imperialzeit), je 1 bis 3 Stichpunkte.${n > 1 ? ' Danach ein Stichpunkt zum Teamplan.' : ''} Mindestens zwei Stichpunkte sind Wirtschafts-Checks (Dorfbewohner, Häuser, Weiterentwicklungen).`);
+  L.push('## PLAN', 'Mein Plan nach Zeitaltern, je ein Zwischentitel (**Dunkle Zeit:**, **Feudalzeit:**, **Ritterzeit:**, **Imperialzeit:**) mit 1 bis 3 Stichpunkten. Mindestens zwei Stichpunkte sind Wirtschafts-Checks (Dorfbewohner, Häuser, Weiterentwicklungen). '
+    + (n > 1 ? 'Danach der Zwischentitel **Wechsel und Team:** mit einem Stichpunkt „Wechsel: Wenn …, dann …“ und einem Stichpunkt zum Teamplan.' : 'Danach der Zwischentitel **Wechsel:** mit einem Stichpunkt „Wenn …, dann …“.'));
   L.push('## GEGNER-ERWARTUNG', `Was ${n === 1 ? 'der Gegner' : 'das gegnerische Team'} vorhat und woran ich es früh erkenne, 2 bis 4 Stichpunkte.`);
   return L.join('\n');
 }
@@ -1073,7 +1082,8 @@ const SAMPLE = ['## SPRECHTEXT', 'Beispiel, nicht geprüft. Arabia ist offen, al
   '## GEGNER', '### Mongolen', '- Stärken: sehr mobile Kavallerie und berittene Bogenschützen.', '- Schwächen: im Nahkampf gegen schwere Kavallerie im Nachteil.', '- Achten: Holzfäller und Goldminen schützen.',
   '## MEIN TEAM', '### Franken', '- Stärken: zähe Ritter, schnelle Beerensammler.', '- Schwächen: gegen Massen von Fernkämpfern auf Plänkler angewiesen.', '- Rolle: Druck mit Kavallerie.',
   '## SYNERGIEN UND SCHWACHSTELLEN', '- Du bist im Vorteil, wenn es zum direkten Nahkampf kommt.', '- Der Gegner ist im Vorteil, wenn er dich auf Abstand hält.',
-  '## PLAN', '- Dunkle Zeit: normaler Start, zwei Speerkämpfer bereithalten.', '- Feudalzeit: Späher, zweiten Holzfällerplatz sichern.', '- Ritterzeit: Ritter und zweites Dorfzentrum.', '- Imperialzeit: Paladine plus Belagerung.', '- Wirtschaft: Dorfzentrum bildet immer aus, Häuser vor dem Limit.', '- Wirtschaft: Webstuhl, Doppelaxt und Pferdekummet nicht vergessen.',
+  '## PLAN', '**Dunkle Zeit:**', '- Normaler Start, zwei Speerkämpfer bereithalten.', '- Dorfzentrum bildet immer aus, Häuser vor dem Limit.', '**Feudalzeit:**', '- Späher, zweiten Holzfällerplatz sichern.', '- Doppelaxt und Pferdekummet nicht vergessen.',
+  '**Ritterzeit:**', '- Ritter und zweites Dorfzentrum.', '**Imperialzeit:**', '- Paladine plus Belagerung.', '**Wechsel und Team:**', '- Wechsel: Wenn er Kamele baut, dann Plänkler und Speerkämpfer.', '- Team: Ich bringe Ritter, der Partner Bogenschützen.',
   '## GEGNER-ERWARTUNG', '- Späher ab etwa Minute neun.', '- Danach berittene Bogenschützen.'].join('\n');
 
 // ---------- Ereignisse ----------

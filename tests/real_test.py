@@ -82,6 +82,9 @@ with sync_playwright() as pw:
     check("Polen: Geflügelter Husar groß im Bonustext", "Geflügelter Husar" in de["Poles"]["help"])
     check("Inka: 15/20/25/30 % (Update 177723)", "15/20/25/30" in de["Incas"]["help"])
     check("Seekrieg markiert", any(x.get("sea") for k in de for x in de[k]["missing"]))
+    check("Armenier: Befestigte Kirche statt Wehrkirche im Bonustext", "Die erste Befestigte Kirche" in de["Armenians"]["help"] and not any("Wehrkirche" in c["help"] for c in de.values()))
+    check("Kein fehlendes Leerzeichen nach Komma in Bonustexten", not any(re.search(r",[^\W\d_]", c["help"]) for c in de.values()),
+          [k for k, c in de.items() if re.search(r",[^\W\d_]", c["help"])])
 
     with open(os.path.join(OUT, "real_civs.json"), "w", encoding="utf-8") as f:
         json.dump({k: de[k] for k in ("Poles", "Mongols", "Portuguese", "Tatars", "Khitans", "Incas", "Armenians", "Burgundians", "Huns", "Sicilians")}, f, ensure_ascii=False, indent=1)
@@ -98,6 +101,17 @@ with sync_playwright() as pw:
     check("Land-Map: keine Seekriegs-Einträge im Prompt", "Seekriegs-Einträge sind entfernt" in prompt and not sea, sea)
     check("Map-Zeile, geprüfte Karte, Nomad-Vorlage", "- Map: African Clearing (Land, Nomad-Start)" in prompt and "# MAP-KARTE: African Clearing (geprüft)" in prompt and "# START-VORLAGE: NOMAD (geprüft)" in prompt)
     with open(os.path.join(OUT, "prompt_real_4v4.txt"), "w", encoding="utf-8") as f: f.write(prompt)
+    # Golden-File (Paket D): eingefrorener Prompt fürs Beispielspiel, Ladedatum neutralisiert. Neu schreiben mit --update-golden (nach Durchsicht).
+    golden = os.path.join(os.path.dirname(os.path.abspath(__file__)), "golden", "prompt_v2_4v4.txt")
+    got = re.sub(r"geladen am \d\d\.\d\d\.\d{4}", "geladen am <DATUM>", prompt)
+    if "--update-golden" in sys.argv or not os.path.exists(golden):
+        os.makedirs(os.path.dirname(golden), exist_ok=True)
+        with open(golden, "w", encoding="utf-8", newline="\n") as f: f.write(got)
+        print("Golden-File geschrieben:", golden)
+    want = open(golden, encoding="utf-8").read().replace("\r\n", "\n")
+    first = next((i for i, (a, z) in enumerate(zip(want.splitlines(), got.splitlines())) if a != z), None)
+    check("Golden-File: Prompt fürs Beispielspiel unverändert", want == got,
+          f"erste Abweichung in Zeile {first + 1}: {want.splitlines()[first]!r} → {got.splitlines()[first]!r}" if first is not None else "Länge weicht ab")
     b.close()
 srv.shutdown()
 print("\nErrors:", errors or "keine")
