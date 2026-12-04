@@ -89,11 +89,15 @@ Legende: **übernommen** · **angepasst** · **zurückgestellt** · **verworfen*
 | M2 | Map-Karten aus den Map-Skripten (.rms) per LLM erzeugen | Claude | übernommen (halbautomatisch), **für große Skripte untauglich** → M7 | RMS-Datei wählen → App baut einen Prompt → Antwort aus dem Chat einfügen → speichern. Das LLM fasst hier nur zusammen, was im Skript steht. |
 | M3 | Speicherort der Skripte: `resources/_common/drs/gamedata_x2/` | Claude | bestätigt 03.12.2026 | Aus der RMS-Doku („GeneratingObjects.inc liegt in gamedata_x2“). Mods/eigene Maps liegen unter `…/random-map-scripts`. Details in §4.4. |
 | M4 | Map-Liste fest eingebaut, Freitext erlaubt | Claude | übernommen | Grundlage: Ranked-Pools (1v1 und Team) laut aoe2-guide, Stand Okt. 2026, plus Klassiker. Der Pool rotiert, daher ist Freitext erlaubt. |
-| M5 | Ohne Karte: LLM soll die Map nur beschreiben, wenn es sie sicher kennt, und Unsicherheit kennzeichnen | Claude | übernommen | |
+| M5 | Ohne Karte: LLM soll die Map nur beschreiben, wenn es sie sicher kennt, und Unsicherheit kennzeichnen | Claude | ersetzt durch M12 (04.12.2026) | |
 | M6 | Export/Import der Karten und Einstellungen als Text | Claude | übernommen | Für ein anderes Gerät (Handy) und als Sicherung. |
-| M7 | Fertige Map-Karten in die App einbauen. Ein kleines lokales Python-Skript liest den Spielordner, entfernt wiederholte Zeilen und ergänzt die nötigen Include-Dateien; daraus schreibt Claude die Karten, Inhaber prüft sie | Claude | zurückgestellt (Inhaber, 03.12.2026: gerade nicht nötig) | Anlass: Für Arena stand im Prompt „Keine geprüfte Map-Karte vorhanden“. Das ist das vorgesehene Verhalten, denn die App liefert keine Karten mit, es gibt nur selbst gespeicherte im Browser. Der Weg über den Dialog (M2) scheitert bei Arena an Größe und fehlenden Includes (§4.4). Nur statische Spieldateien, also vereinbar mit G3. Selbst gespeicherte Karten sollen Vorrang vor eingebauten haben. |
+| M7 | Fertige Map-Karten in die App einbauen. Ein kleines lokales Python-Skript liest den Spielordner, entfernt wiederholte Zeilen und ergänzt die nötigen Include-Dateien; daraus schreibt Claude die Karten, Inhaber prüft sie | Claude | zurückgestellt (Inhaber, 03.12.2026: gerade nicht nötig); **erste Karte von Hand eingebaut** (Prompt v2, 04.12.2026, M11) | Anlass: Für Arena stand im Prompt „Keine geprüfte Map-Karte vorhanden“. Das ist das vorgesehene Verhalten, denn die App liefert keine Karten mit, es gibt nur selbst gespeicherte im Browser. Der Weg über den Dialog (M2) scheitert bei Arena an Größe und fehlenden Includes (§4.4). Nur statische Spieldateien, also vereinbar mit G3. Selbst gespeicherte Karten sollen Vorrang vor eingebauten haben. |
 | M8 | Deutsche Map-Namen aus den Spieldateien in die Auswahlliste (Suche in beiden Sprachen, U10) | Claude | zurückgestellt (Inhaber, 03.12.2026: gerade nicht nötig) | Für alle 51 Maps der App vorhanden (§4.4). |
 | M9 | Offizielle Kurzbeschreibungen der Maps nicht in die veröffentlichte App übernehmen, sondern eigene Texte schreiben | Claude | vorgeschlagen | Die Texte gehören Microsoft, und ein Satz pro Map reicht für einen Plan ohnehin nicht. |
+| M10 | Map-Typ (Land, Wasser, Hybrid, unbekannt) und Nomad-Start für alle 51 Maps der Auswahl fest eingebaut (`MAP_INFO`), Map-Zeile im Prompt z. B. „African Clearing (Land, Nomad-Start)“ | Auftrag Prompt v2 (B4/B5), Claude | umgesetzt 04.12.2026, **Inhaber prüft die Typen** | Typ aus den offiziellen Kurzbeschreibungen (nur gelesen, nicht übernommen, M9), Nomad-Start aus den Skripten (`#define NOMAD_MAP`, `nomad_resources`). Land: 27 Maps, davon Budapest, Fortress, Lombardia, Marketplace mit besonderem Start (keine Start-Vorlage) und African Clearing, Land Nomad, Steppe mit Nomad-Start. Wasser: Baltic, Islands, Migration, Northern Isles, Team Islands. Hybrid: Coastal, Coastal Forest, Continental, Four Lakes, Loch Ness, Mediterranean, dazu Graupel und Pilgrims (Nomad-Start per Transportschiff, keine Vorlage). Typ unbekannt: Nomad (Nomad-Start), Alpine Lakes, Hill Fort, Kilimanjaro, Rivers, Scandinavia, Seasons, Socotra, Team Moats, Yucatan; MegaRandom ganz zufällig. `if NOMAD_START` (Haboob, Enclosed, Marketplace, Northern Isles) ist nur eine Lobby-Option und zählt nicht. Freitext-Maps: „Typ unbekannt“. |
+| M11 | Eingebaute Map-Karten (`MAP_CARDS`): Abschnitte „Fakten“ und „Bewährt“, Kopf „# MAP-KARTE: Name (geprüft)“, Quellen und Prüfdatum nur im Code, nicht im Prompt. Erste Karte: African Clearing | Auftrag Prompt v2 (B1/B2) | umgesetzt 04.12.2026, **Inhaber prüft die Karte** | Gegenüber dem Entwurf in Prompt v2 korrigiert nach Skript und Quellen: „offene Fläche“ statt „Savanne“; Jagd: Zebras, zum Locken je nach Spiel Elefanten, Nashörner, Warzen- oder Buschschweine (keine Strauße im Skript); Herdentiere Schafe oder Ziegen; keine Raubtiere; Teichgröße „4 × 4“ weggelassen (nicht belegt); „Guter Platz“ statt „Bester Platz“ (Quellen uneins). Die Zahlen +275 Holz/+100 Stein stammen aus dem Auftrag (Fandom, Abruf gesperrt); das Skript setzt `nomad_resources`. Eigene Karten aus dem Dialog haben Vorrang (Kopf „(eigene Notizen)“). |
+| M12 | Ohne Karte steht im Prompt nur „Keine geprüfte Map-Karte vorhanden.“, Regel 3: Map-Fakten nur aus der MAP-KARTE, sonst nur den Map-Typ nennen | Prompt v2 | umgesetzt 04.12.2026 | Ersetzt M5: Das Modell soll keine Map-Details raten. |
+| M13 | Auf Land-Maps Seekriegs-Einträge (`sea`) aus „Fehlt“, „Seltener“ und „Gebäude“ weglassen, mit Hinweissatz unter VÖLKER-FAKTEN (A4) | Auftrag Prompt v2 | umgesetzt 04.12.2026 | Nur bei Typ Land; bei Hybrid, Wasser und unbekanntem Typ bleibt alles drin. Die offiziellen Bonustexte bleiben unverändert, auch wenn sie Schiffe nennen (z. B. Armenier: Dromone). |
 
 ### 3.4 Bedienung und Darstellung
 
@@ -225,7 +229,7 @@ Tippen + Tab/Enter (übernehmen und weiter) · Pfeiltasten (in der Liste wählen
 - Die Heuristik für fehlende Upgrades kann bei echten Daten Rauschen liefern (z. B. versteckte Techs, die die meisten Völker „haben“).
 - Völkerboni (z. B. „+20 % TP“) stehen nur als Text im Prompt, sie werden nicht verrechnet.
 - Map-Liste ist eine Momentaufnahme und kennt nur englische Namen (M8).
-- Keine Map-Karten eingebaut. Ohne selbst gespeicherte Karte enthält der Prompt nur den Hinweis „Keine geprüfte Map-Karte vorhanden“ (M7).
+- Nur eine eingebaute Map-Karte (African Clearing, M11). Ohne Karte enthält der Prompt nur den Hinweis „Keine geprüfte Map-Karte vorhanden.“ (M12). Map-Typen sind eine Momentaufnahme (M10).
 - In Chrome unter Linux gibt es teils keine deutschen Stimmen. Unter Windows sind sie vorhanden (Edge: „Natural“-Stimmen).
 - Die Spieluhr muss von Hand gestartet werden (bewusst, G3/G4).
 
@@ -247,10 +251,11 @@ Tippen + Tab/Enter (übernehmen und weiter) · Pfeiltasten (in der Liste wählen
 ---
 
 ## 8. Tests
-- `tests/make_fixture.py <ordner>` erzeugt nachgebaute Daten im geprüften Schema: 11 Völker plus 1 Antike-Volk zum Herausfiltern, Einheiten/Gebäude/Techs mit `LanguageNameId`, Hilfetexte DE/EN mit `<br>\n`, `<b>`, `•`, Namen mit Umbruch („Elite-<br>\nSteppenreiter“).
-- `tests/run_test.py <app-ordner> <fixture-ordner> <screenshot-ordner>`: Playwright (Python, Chromium). Leitet die GitHub-URLs auf die Testdaten um und blockiert Fonts. **100 Prüfungen**, u. a.:
+- `tests/make_fixture.py <ordner>` erzeugt nachgebaute Daten im geprüften Schema: 12 Völker plus 1 Antike-Volk zum Herausfiltern, Einheiten/Gebäude/Techs mit `LanguageNameId`, Hilfetexte DE/EN mit `<br>\n`, `<b>`, `•`, Namen mit Umbruch („Elite-<br>\nSteppenreiter“).
+- `tests/run_test.py <app-ordner> <fixture-ordner> <screenshot-ordner>`: Playwright (Python, Chromium). Leitet die GitHub-URLs auf die Testdaten um und blockiert Fonts. **112 Prüfungen**, u. a.:
   - Datenverarbeitung: fehlende/seltene Einträge, Bereinigung, Antike-Filter
   - Tastaturfluss 3v3, Positionslabels, Prompt-Inhalt, Moduswechsel auf 2v2 (keine Position, Regel 4)
+  - Map-Typ in der Map-Zeile, eingebaute Karte (African Clearing), Rückfall ohne Karte, Seekriegs-Filter nur auf Land-Maps
   - Mausauswahl, Esc, Map-Karte samt RMS-Prompt
   - Beispielantwort: KERN, Abschnitte, Zeitplan, Uhr mit Faktor 1,7, Pause, Uhr stellen, ±10 s
   - Robustheit des Parsers, Neues Spiel, Reload/Persistenz, englische Namen
@@ -269,7 +274,7 @@ Tippen + Tab/Enter (übernehmen und weiter) · Pfeiltasten (in der Liste wählen
   .venv/Scripts/python tests/run_test.py . tests/fix tests/shots
   ```
   Unter Linux/macOS: `python3 -m venv .venv` und `.venv/bin/python` statt `.venv/Scripts/python`.
-- **Echte Daten:** `tests/get_real.py tests/real` lädt einen festen Stand von aoe2techtree (Commit im Skript, Update 188329), `tests/real_test.py . tests/real tests/shots` prüft damit Namen (kein Bindestrich vor Kleinbuchstaben, keine Wortteile, keine Kürzel), Ersetzt, Gebäude, Zeitalter, Bündel und Seekriegs-Markierung und schreibt `real_civs.json` zur Sichtprüfung. Braucht einmal Netz; `tests/real/` ist nicht im Git.
+- **Echte Daten:** `tests/get_real.py tests/real` lädt einen festen Stand von aoe2techtree (Commit im Skript, Update 188329), `tests/real_test.py . tests/real tests/shots` prüft damit Namen (kein Bindestrich vor Kleinbuchstaben, keine Wortteile, keine Kürzel), Ersetzt, Gebäude, Zeitalter, Bündel und Seekriegs-Markierung, baut den Prompt für das Beispielspiel aus Prompt v2 (4v4, African Clearing, ohne Seekriegs-Einträge) und schreibt `real_civs.json` und `prompt_real_4v4.txt` zur Sichtprüfung. Braucht einmal Netz; `tests/real/` ist nicht im Git.
 
 ---
 
@@ -278,7 +283,7 @@ Tippen + Tab/Enter (übernehmen und weiter) · Pfeiltasten (in der Liste wählen
 ### P0 – bis Samstag
 1. ✓ **Echte Daten geladen** (03.12.2026): 56 Völker, Völkertexte vorhanden, Listen nach dem Fix D10 gefüllt (5 bis 33 fehlende Einträge je Volk). Noch offen: Inhaber prüft die Listen für 3–4 bekannte Völker auf Plausibilität.
 2. **Restliche Annahmen aus §4.3 bestätigen:** Faktor 1,7 an der Ingame-Uhr (era, CORS und RMS-Pfad sind geprüft).
-3. **Map-Karten:** eingebaute Karten sind zurückgestellt (M7, siehe P1). Bei Bedarf eigenen Text unter „Map-Karten“ → „2. Karte“ speichern.
+3. **Map-Karten:** African Clearing eingebaut (M11), Map-Typen für alle Maps (M10), beides prüft Inhaber. Weitere Karten nach Samstag (B3). Bei Bedarf eigenen Text unter „Map-Karten“ → „2. Karte“ speichern.
 4. **1–2 echte Spiele** spielen, die Antwort des Chats einsammeln, Prompt und Parser nachschärfen (z. B. Länge des SPRECHTEXTs, Anzahl Zeitplan-Einträge).
 
 ### P1

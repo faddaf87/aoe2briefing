@@ -284,7 +284,48 @@ label.chk input{width:20px;height:20px}
 const SOURCES = ['https://raw.githubusercontent.com/SiegeEngineers/aoe2techtree/master/data/', 'https://aoe2techtree.net/data/'];
 const LS = {data:'aoe2b.data.v1', settings:'aoe2b.settings.v1', cards:'aoe2b.cards.v1', game:'aoe2b.game.v1', answer:'aoe2b.answer.v1'};
 const DEFAULTS = {lang:'de', level:'Gelegenheitsspieler', voice:'', rate:1.05, speed:1.7, autoSpeak:true, coachVoice:true, autoUpdate:false};
-const MAPS = ['Acropolis','African Clearing','Alpine Lakes','Arabia','Arena','Atacama','Baltic','Black Forest','Border Dispute','Budapest','Coastal','Coastal Forest','Continental','Crownwood','Enclosed','Fortified Clearing','Fortress','Four Lakes','Ghost Lake','Glade','Gold Rush','Golden Pit','Graupel','Graveyards','Haboob','Hideout','Highland','Hill Fort','Islands','Kilimanjaro','Land Nomad','Loch Ness','Lombardia','Marketplace','Mediterranean','MegaRandom','Migration','Nomad','Northern Isles','Oasis','Pilgrims','Rivers','Runestones','Scandinavia','Seasons','Socotra','Steppe','Team Islands','Team Moats','Valley','Yucatan'];
+// Map-Typ (Land/Wasser/Hybrid, '' = unbekannt) und Nomad-Start für jede Map der Auswahl (plan.md M10). Quellen: Kurzbeschreibungen in den Spieltexten
+// (key-value-strings, IDs 30110–30369) für den Typ, die Map-Skripte im Spielordner (#define NOMAD_MAP, nomad_resources) für den Nomad-Start; geprüft 04.12.2026.
+// start: Start-Vorlage; ohne Angabe Nomad → 'nomad', Land → 'land'; '' = keine Vorlage (besonderer Start).
+const MAP_INFO = Object.fromEntries([
+  ...['Acropolis', 'Arabia', 'Arena', 'Atacama', 'Black Forest', 'Border Dispute', 'Crownwood', 'Enclosed', 'Fortified Clearing', 'Ghost Lake', 'Glade', 'Gold Rush', 'Golden Pit',
+    'Graveyards', 'Haboob', 'Hideout', 'Highland', 'Oasis', 'Runestones', 'Valley'].map(m => [m, {type: 'Land', nomad: false}]),
+  ...['Budapest', 'Fortress', 'Lombardia', 'Marketplace'].map(m => [m, {type: 'Land', nomad: false, start: ''}]), // Städte, Mauern, Markt beim Start
+  ...['African Clearing', 'Land Nomad', 'Steppe'].map(m => [m, {type: 'Land', nomad: true}]),
+  ['Nomad', {type: '', nomad: true}],
+  ...['Baltic', 'Islands', 'Migration', 'Northern Isles', 'Team Islands'].map(m => [m, {type: 'Wasser', nomad: false}]),
+  ...['Coastal', 'Coastal Forest', 'Continental', 'Four Lakes', 'Loch Ness', 'Mediterranean'].map(m => [m, {type: 'Hybrid', nomad: false}]),
+  ...['Graupel', 'Pilgrims'].map(m => [m, {type: 'Hybrid', nomad: true, start: ''}]), // Start mit Transportschiff
+  ...['Alpine Lakes', 'Hill Fort', 'Kilimanjaro', 'Rivers', 'Scandinavia', 'Seasons', 'Socotra', 'Team Moats', 'Yucatan'].map(m => [m, {type: '', nomad: false}]),
+  ['MegaRandom', {type: '', nomad: null}]
+].sort((a, b) => a[0].localeCompare(b[0])));
+const MAPS = Object.keys(MAP_INFO);
+// Eingebaute Map-Karten (B1): nur belegte Angaben, Quellen je Karte. Eigene Karten aus dem Dialog haben Vorrang.
+const MAP_CARDS = {
+  'African Clearing': {checked: '2026-12-04', start: 'nomad',
+    facts: ['Nomad-Start: kein Dorfzentrum, kein Späher, drei verstreute Dorfbewohner.',
+      'Dafür zusätzlich 275 Holz und 100 Stein für das erste Dorfzentrum.',
+      'An allen vier Kartenrändern rund 10 Felder dicker Wald.',
+      'Innen offene Fläche, nur kleine Baumgruppen mit 5 bis 10 Bäumen.',
+      'Viele kleine Teiche mit je rund 4 Uferfischen à 200 Nahrung. Kein Seekrieg.',
+      'Keine Beerenbüsche, keine Raubtiere.',
+      'Jagd: Zebras. Zum Locken (wehren sich wie Eber), je nach Spiel: Elefanten, Nashörner, Warzenschweine oder Buschschweine. Herdentiere: Schafe oder Ziegen.',
+      'Gold und Stein reichlich über die Map verteilt.'],
+    tips: ['Dorfzentrum sofort bauen, sobald ein brauchbarer Platz gefunden ist. Nicht herumirren.',
+      'Guter Platz: ein Teich nahe am Wald des Kartenrands.',
+      'Ein weit entfernter Dorfbewohner baut am Wald ein Holzfällerlager und arbeitet dort.',
+      'Direkt nach dem Dorfzentrum ein Haus.',
+      'Jagdtiere und Uferfische zuerst nutzen, Herdentiere zum Erkunden einsetzen.',
+      'Späher-Rush funktioniert auf allen Spielstärken.'],
+    sources: ['Map-Skript AfricanClearing.rms und F_seasons.inc (Spielordner, Dateistand 03.10.2026): nomad_resources, Randwald, Teiche, Uferfische, keine Beeren, keine Raubtiere, Tiere',
+      'https://note.com/orehaoreha1/n/n76e1ae51fc83 (Randwald, Baumgruppen, Teiche, Uferfische, Gold und Stein, Platz, Holzfällerlager)',
+      'https://sitaux.com/african-clearing/ (Platz am Teich nahe dem Randwald, Haus sofort, Jagd und Fische zuerst, Späher-Rush)',
+      'https://ageofempires.fandom.com/wiki/Nomad_(map) (Nomad-Start, +275 Holz, +100 Stein; laut Auftrag, Abruf am 04.12.2026 gesperrt)']}
+};
+const mapInfo = m => MAP_INFO[m] || (m && MAP_INFO[MAPS.find(x => mapKey(x) === mapKey(m))]) || null;
+const mapTags = m => { const i = mapInfo(m); return i ? [i.type || 'Typ unbekannt', ...(i.nomad ? ['Nomad-Start'] : [])].join(', ') : 'Typ unbekannt'; };
+const builtinCard = m => { const k = m && Object.keys(MAP_CARDS).find(x => mapKey(x) === mapKey(m)); return k ? {name: k, ...MAP_CARDS[k]} : null; };
+const isLand = m => { const i = mapInfo(m); return !!i && i.type === 'Land'; };
 // Nur genutzt, solange keine Daten geladen sind (deutsche Namen aus dem Kopf, werden durch die Daten ersetzt)
 const FALLBACK = 'Armenians:Armenier,Aztecs:Azteken,Bengalis:Bengalen,Berbers:Berber,Bohemians:Böhmen,Britons:Briten,Bulgarians:Bulgaren,Burgundians:Burgunder,Burmese:Birmanen,Byzantines:Byzantiner,Celts:Kelten,Chinese:Chinesen,Cumans:Kumanen,Dravidians:Draviden,Ethiopians:Äthiopier,Franks:Franken,Georgians:Georgier,Goths:Goten,Gurjaras:Gurjaras,Hindustanis:Hindustaner,Huns:Hunnen,Incas:Inka,Italians:Italiener,Japanese:Japaner,Jurchens:Jurchens,Khitans:Khitans,Khmer:Khmer,Koreans:Koreaner,Lithuanians:Litauer,Magyars:Magyaren,Malay:Malaien,Malians:Malier,Mapuche:Mapuche,Mayans:Maya,Mongols:Mongolen,Muisca:Muisca,Persians:Perser,Poles:Polen,Portuguese:Portugiesen,Romans:Römer,Saracens:Sarazenen,Shu:Shu,Sicilians:Sizilianer,Slavs:Slawen,Spanish:Spanier,Tatars:Tataren,Teutons:Teutonen,Tupi:Tupi,Turks:Türken,Vietnamese:Vietnamesen,Vikings:Wikinger,Wei:Wei,Wu:Wu'.split(',').map(p => p.split(':'));
 // Völker, die im Spiel existieren, in der Datenquelle aber (noch) fehlen können
@@ -500,7 +541,7 @@ function civOptions() {
 function mapOptions() {
   const names = new Map(); MAPS.forEach(m => names.set(mapKey(m), m));
   Object.values(cards).forEach(c => { if (c && c.name) names.set(mapKey(c.name), c.name); });
-  return [...names.values()].sort((a, b) => a.localeCompare(b, 'de')).map(m => ({value: m, label: m, search: norm(m), tag: cards[mapKey(m)] ? 'Karte' : '', has: true}));
+  return [...names.values()].sort((a, b) => a.localeCompare(b, 'de')).map(m => ({value: m, label: m, search: norm(m), tag: cards[mapKey(m)] || builtinCard(m) ? 'Karte' : '', has: true}));
 }
 const modeOptions = () => MODES.map(m => ({value: m, label: m, search: m + ' ' + m[0]}));
 const posOptions = () => [{value: 'flank', label: 'Flanke', search: 'flanke flank aussen'}, {value: 'pocket', label: 'Pocket', search: 'pocket mitte'}];
@@ -598,7 +639,7 @@ function updateFlags() {
   const f = (v, el) => { if (el) el.textContent = v && !civRec(v) ? 'ohne geprüfte Daten – der Chat soll nachschlagen' : ''; };
   game.own.forEach((v, i) => f(v, $(`#fl-o${i}`)));
   game.enemy.forEach((v, i) => f(v, $(`#fl-e${i}`)));
-  $('#mapflag').textContent = game.map ? (cards[mapKey(game.map)] ? 'Map-Karte vorhanden' : 'keine Map-Karte (unter „Map-Karten“ anlegen)') : '';
+  $('#mapflag').textContent = game.map ? `${mapTags(game.map)} · ` + (cards[mapKey(game.map)] ? 'eigene Map-Karte vorhanden' : builtinCard(game.map) ? 'geprüfte Map-Karte vorhanden' : 'keine Map-Karte (unter „Map-Karten“ anlegen)') : '';
 }
 function refreshCombos() { [mapCombo, modeCombo, posCombo, ...ownCombos, ...enemyCombos].forEach(c => c.refresh()); updateFlags(); }
 
@@ -612,16 +653,21 @@ function buildPrompt() {
   L.push(`Über mich: ${settings.level}. Das Spiel beginnt gerade. Ich höre und lese deine Antwort, während ich die ersten Minuten spiele – also knapp, konkret und nach Wichtigkeit sortiert.`);
   L.push('', '# SPIEL');
   L.push(`- Modus: ${game.mode}`);
-  L.push(`- Map: ${game.map || 'unbekannt'}`);
+  L.push(`- Map: ${game.map ? `${game.map} (${mapTags(game.map)})` : 'unbekannt'}`);
   if (team) L.push(`- Meine Position: ${game.pos === 'pocket' ? 'Pocket' : 'Flanke'}`);
   L.push('- Mein Team:');
   game.own.forEach((v, i) => L.push(`  - ${labs[i]}: ${v ? civTitle(v) : 'unbekannt'}`));
   L.push(team ? '- Gegner (Positionen unbekannt):' : '- Gegner:');
   game.enemy.forEach(v => L.push(`  - ${v ? civTitle(v) : 'unbekannt'}`));
-  L.push('', '# MAP-KARTE');
-  const card = game.map ? cards[mapKey(game.map)] : null;
-  L.push(card ? card.text : 'Keine geprüfte Map-Karte vorhanden. Beschreibe die Map nur, soweit du sie sicher kennst. Unsicheres weglassen oder nur mit „(ungeprüft)“ markieren.');
+  // Eigene Karte vor eingebauter; ohne Karte nur der Hinweis (Regel 3)
+  const own = game.map ? cards[mapKey(game.map)] : null, bi = own ? null : builtinCard(game.map);
+  if (own) L.push('', `# MAP-KARTE: ${own.name} (eigene Notizen)`, own.text);
+  else if (bi) L.push('', `# MAP-KARTE: ${bi.name} (geprüft)`, 'Fakten:', ...bi.facts.map(x => `- ${x}`), 'Bewährt:', ...bi.tips.map(x => `- ${x}`));
+  else L.push('', '# MAP-KARTE', 'Keine geprüfte Map-Karte vorhanden.');
+  // A4: Auf Land-Maps gibt es keinen Seekrieg – Einträge dazu weglassen
+  const land = isLand(game.map), dry = a => land ? (a || []).filter(x => !x.sea) : (a || []);
   L.push('', civData ? `# VÖLKER-FAKTEN (aus den Spieldaten via aoe2techtree, geladen am ${dateDE(civData.fetchedAt)})` : '# VÖLKER-FAKTEN (keine Daten geladen)');
+  if (civData && land) L.push('Seekriegs-Einträge sind entfernt, weil die Map keinen Seekrieg hat.');
   const seen = new Set();
   for (const v of [...game.own, ...game.enemy]) {
     if (!v || seen.has(v)) continue; seen.add(v);
@@ -629,7 +675,7 @@ function buildPrompt() {
     if (r) {
       const D = r[lang] || r.de || r.en;
       L.push('', `## ${civTitle(v)}`, D.help || '(keine Beschreibung in den Daten)');
-      const bld = D.buildings || [], repl = D.replaced || [], miss = D.missing, rare = D.rare;
+      const bld = dry(D.buildings), repl = D.replaced || [], miss = dry(D.missing), rare = dry(D.rare);
       if (bld.length) L.push('', 'Gebäude:', ...bld.map(b => `• ${b.n}: ${b.text}`));
       if (repl.length || miss.length || rare.length) L.push('', 'Aus dem Tech Tree abgeleitet:');
       if (repl.length) L.push(`- Ersetzt (kein Nachteil): ${repl.map(r => `${r.from.join(', ')} → ${r.to}`).join('; ')}`);
@@ -642,7 +688,7 @@ function buildPrompt() {
   L.push('', '# REGELN');
   L.push('1. Völkerspezifische Fakten (Boni, Spezialeinheiten, Technologien, Gebäude, Teamboni, fehlende Upgrades) nur aus den VÖLKER-FAKTEN übernehmen. Nichts ergänzen, was dort nicht steht – dein Gedächtnis zu einzelnen Völkern kann veraltet sein. „Ersetzt“ ist kein Nachteil.');
   L.push('2. Für Völker mit „KEINE GEPRÜFTEN DATEN“: Wenn du eine Websuche hast, schlag die aktuellen Boni nach (z. B. Liquipedia oder das Age-of-Empires-Wiki). Sonst bleib bei diesem Volk allgemein und markiere es einmal mit „(ungeprüft)“, ohne weitere Erklärung.');
-  L.push('3. Allgemeines Spielwissen darfst du nutzen: Konter, typische Timings, Build-Order-Typen, Map-Typen.');
+  L.push('3. Map-Fakten nur aus der MAP-KARTE. Gibt es keine MAP-KARTE, nenne nur den Map-Typ aus SPIEL und sage sonst nichts über die Map. Allgemeines Spielwissen darfst du nutzen: Konter, typische Timings, Build-Order-Typen.');
   L.push(team ? '4. Berücksichtige ausdrücklich meine Position und die meiner Verbündeten (Flanke/Pocket).' : '4. In diesem Modus gibt es keine Flanke und keine Pocket-Position – verwende diese Begriffe nicht.');
   L.push('5. Die Pläne müssen für mich machbar sein: wenige, robuste Entscheidungen statt Profi-Micro.');
   L.push('6. Antworte auf Deutsch. Einheiten- und Technamen wie in den VÖLKER-FAKTEN. Keine Tabellen, keine Codeblöcke, kein Text vor der ersten Überschrift.');

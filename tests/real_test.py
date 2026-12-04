@@ -85,6 +85,19 @@ with sync_playwright() as pw:
 
     with open(os.path.join(OUT, "real_civs.json"), "w", encoding="utf-8") as f:
         json.dump({k: de[k] for k in ("Poles", "Mongols", "Portuguese", "Tatars", "Khitans", "Incas", "Armenians", "Burgundians", "Huns", "Sicilians")}, f, ensure_ascii=False, indent=1)
+
+    # Beispielspiel aus Prompt v2 (4v4, African Clearing, Polen auf der Flanke)
+    game = {"map": "African Clearing", "mode": "4v4", "pos": "flank", "own": ["Poles", "Mongols", "Portuguese", "Tatars"], "enemy": ["Khitans", "Incas", "Armenians", "Burgundians"]}
+    pg.evaluate("g => localStorage.setItem('aoe2b.game.v1', JSON.stringify(g))", game)
+    pg.reload(); pg.wait_for_timeout(300)
+    prompt = pg.input_value("#prompt")
+    # Nur die abgeleiteten Listen und Gebäude; die offiziellen Bonustexte bleiben unverändert (z. B. Armenier: Dromone)
+    derived = [l for l in prompt.splitlines() if l.startswith(("- Fehlt", "- Seltenere"))]
+    sea = sorted({n for k in game["own"] + game["enemy"] for f in ("missing", "rare", "buildings") for n in (x["n"] for x in de[k][f] if x.get("sea"))
+                  if any(n in l for l in derived) or f"\n• {n}: " in prompt})
+    check("Land-Map: keine Seekriegs-Einträge im Prompt", "Seekriegs-Einträge sind entfernt" in prompt and not sea, sea)
+    check("Map-Zeile und geprüfte Karte", "- Map: African Clearing (Land, Nomad-Start)" in prompt and "# MAP-KARTE: African Clearing (geprüft)" in prompt)
+    with open(os.path.join(OUT, "prompt_real_4v4.txt"), "w", encoding="utf-8") as f: f.write(prompt)
     b.close()
 srv.shutdown()
 print("\nErrors:", errors or "keine")

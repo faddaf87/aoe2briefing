@@ -105,6 +105,24 @@ with sync_playwright() as pw:
     check("Ohne Antwort kein Intro-Hinweis im Zeitplan", not pg.is_visible("#tl-note"))
     check("Azteken-Fakten im Prompt", "## Azteken (Aztecs)" in prompt and "Stall" in prompt)
     with open(f"{SHOTS}/prompt_3v3.txt", "w") as f: f.write(prompt)
+    # Paket B: Map-Typ, Map-Karte, Seekriegs-Filter (A4)
+    check("Map-Zeile mit Typ", "- Map: Arabia (Land)" in prompt, prompt[:400])
+    check("Land-Map: Seekrieg entfernt", "Seekriegs-Einträge sind entfernt, weil die Map keinen Seekrieg hat." in prompt and "Galeone" not in prompt)
+    check("Regel 3: Map-Fakten nur aus der MAP-KARTE", "3. Map-Fakten nur aus der MAP-KARTE." in prompt)
+    def set_map(m):
+        pg.fill("#f-map", m); pg.keyboard.press("Tab"); pg.evaluate("document.activeElement.blur()"); pg.wait_for_timeout(50)
+        return pg.input_value("#prompt")
+    pc = set_map("Coastal")
+    check("Hybrid-Map: Seekrieg bleibt", "- Map: Coastal (Hybrid)\n" in pc and "Galeone" in pc and "Seekriegs-Einträge" not in pc)
+    pa = set_map("african clearing")
+    check("African Clearing: Typ, Nomad-Start, geprüfte Karte",
+          all(s in pa for s in ["- Map: African Clearing (Land, Nomad-Start)", "# MAP-KARTE: African Clearing (geprüft)\nFakten:\n- Nomad-Start:",
+                                "\nBewährt:\n- Dorfzentrum sofort bauen", "Seekriegs-Einträge sind entfernt"]) and "Galeone" not in pa, pa[:1500])
+    check("Map-Flag: Typ und geprüfte Karte", pg.inner_text("#mapflag") == "Land, Nomad-Start · geprüfte Map-Karte vorhanden", pg.inner_text("#mapflag"))
+    pu = set_map("Meine Testmap")
+    check("Unbekannte Map: Typ unbekannt, nur Rückfall", "- Map: Meine Testmap (Typ unbekannt)\n" in pu and "# MAP-KARTE\nKeine geprüfte Map-Karte vorhanden.\n" in pu
+          and "Fakten:" not in pu and "Seekriegs-Einträge" not in pu and "Galeone" in pu)
+    set_map("Arabia")
 
     # Mausauswahl + Moduswechsel 2v2
     pg.click("#f-mode"); pg.keyboard.type("2"); pg.keyboard.press("Enter")
