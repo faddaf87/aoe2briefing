@@ -196,12 +196,14 @@ with sync_playwright() as pw:
 
     # Echte Antwort mit Abweichungen im Format
     weird = ("Klar, hier ist dein Briefing:\n\n**SPRECHTEXT**\nKurz und gut.\n\n### KERN\n- **Map:** offen\n- **Plan:** Bogen\n- **Achtung:** Rammen\n\n"
-             "## GEGNER\n### Gegner 1: Mongolen\n- schnell\n\n## ZEITPLAN\n- 05:00 | eins\n")
+             "## GEGNER\n### Gegner 1: Mongolen\n- schnell\n\n## ZEITPLAN\n- 05:00 | eins\n\n## NOTIZEN\n- zwei\n")
     pg.fill("#answer", weird)
     pg.wait_for_timeout(150)
     core = pg.eval_on_selector_all("#core .ln b", "els => els.map(e => e.textContent)")
     check("Robust: fett/### Überschriften", core == ["Map", "Plan", "Achtung"], core)
-    check("Robust: unbekannter Abschnitt (alter ZEITPLAN) wird gezeigt und vorgelesen", chaps() == ["Sprechtext", "Gegner", "ZEITPLAN"], chaps())
+    check("Robust: unbekannter Abschnitt wird gezeigt und vorgelesen, alter ZEITPLAN nicht (Z2)", chaps() == ["Sprechtext", "Gegner", "Plan", "NOTIZEN"], chaps())
+    plan = pg.eval_on_selector_all(".sec.s-plan strong, .sec.s-plan li", "els => els.map(e => e.textContent)")
+    check("Alter ZEITPLAN ohne PLAN: wird PLAN mit Zeitalter-Block", plan == ["Dunkle Zeit:", "Minute 5: eins"], plan)
     enemy_h4 = pg.eval_on_selector_all(".sec.s-enemy h4", "els => els.map(e => e.textContent)")
     check("Unterüberschrift 'Gegner 1: Mongolen' bleibt im Abschnitt", enemy_h4 == ["Gegner 1: Mongolen"], enemy_h4)
 
@@ -222,6 +224,19 @@ with sync_playwright() as pw:
     strong = pg.eval_on_selector_all(".sec.s-plan strong", "els => els.map(e => e.textContent)")
     check("Testlauf: PLAN-Zwischentitel bleiben im Abschnitt", strong == ["Dunkle Zeit:", "Feudalzeit:", "Ritterzeit:", "Imperialzeit:", "Wechsel und Team:"], strong)
     check("Testlauf: Briefing ohne Rest vor der ersten Überschrift", pg.locator(".sec.s-pre, .sec.s-other").count() == 0)
+
+    # Z2: Originaler Testlauf v2 mit ZEITPLAN – kein eigenes Kapitel; nur was der PLAN nicht sagt, kommt mit Minute in den Zeitalter-Block (Tempo 12/22)
+    old = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "prompt-v2", "AoE2 Testlauf v2.md"), encoding="utf-8").read()
+    check("Alter Testlauf enthält einen ZEITPLAN", "## ZEITPLAN" in old)
+    pg.fill("#answer", old); pg.wait_for_timeout(150)
+    check("Alter ZEITPLAN: kein eigenes Kapitel", chaps() == ["Sprechtext", "Map", "Gegner", "Mein Team", "Synergien & Schwachstellen", "Plan", "Gegner-Erwartung"]
+          and pg.locator(".sec.s-other").count() == 0 and "ZEITPLAN" not in pg.text_content("#secs"), chaps())
+    strong = pg.eval_on_selector_all(".sec.s-plan strong", "els => els.map(e => e.textContent)")
+    check("Alter ZEITPLAN: PLAN-Zwischentitel unverändert", strong == ["Dunkle Zeit:", "Feudalzeit:", "Ritterzeit:", "Imperialzeit:", "Wechsel und Team:"], strong)
+    li = pg.eval_on_selector_all(".sec.s-plan li", "els => els.map(e => e.textContent)")
+    check("Alter ZEITPLAN: nur neue Einträge, im passenden Zeitalter", len(li) == 13 and [x for x in li if x.startswith("Minute")] == [
+          "Minute 6: Prüf, ob das Dorfzentrum durchgehend ausbildet und ein Haus im Bau ist.", "Minute 19: Bau eine Schmiede und erforsche dann die Ritterzeit."]
+          and li[2].startswith("Minute 6") and li[6].startswith("Minute 19"), li)
 
     # 1v1: ohne Teamboni-Satz, Wechsel ohne Team
     pg.click("#f-mode"); pg.keyboard.type("1"); pg.keyboard.press("Enter")

@@ -780,9 +780,10 @@ function sectionId(t) {
   if (u.startsWith('MEINTEAM') || u === 'TEAM') return 'team'; if (u.startsWith('SYNERG')) return 'syn';
   if (u.startsWith('PLAN')) return 'plan';
   if (u === 'MAP' || u.startsWith('KARTE')) return 'map';
+  if (u.startsWith('ZEITPLAN')) return 'timeline';
   return null;
 }
-const EXACT = ['SPRECHTEXT', 'KERN', 'MAP', 'GEGNER', 'MEINTEAM', 'SYNERGIENUNDSCHWACHSTELLEN', 'PLAN', 'GEGNERERWARTUNG'];
+const EXACT = ['SPRECHTEXT', 'KERN', 'MAP', 'GEGNER', 'MEINTEAM', 'SYNERGIENUNDSCHWACHSTELLEN', 'PLAN', 'GEGNERERWARTUNG', 'ZEITPLAN'];
 function parseAnswer(txt) {
   const secs = []; let cur = {id: 'pre', title: '', lines: []};
   for (const ln of String(txt).replace(/\r/g, '').split('\n')) {
@@ -797,6 +798,53 @@ function parseAnswer(txt) {
   }
   secs.push(cur);
   return secs.map(s => ({id: s.id, title: s.title, text: s.lines.join('\n').trim()})).filter(s => s.text || s.id !== 'pre');
+}
+// Alter ZEITPLAN (Antworten vor Z1): kein eigenes Kapitel, sondern in den PLAN einsortieren (plan.md Z2).
+// Einträge, die ein PLAN-Block schon sagt, entfallen; die übrigen kommen als „Minute X: …“ in den Block
+// des Zeitalters, in dem ich laut Tempo gerade bin (ab Ritterzeit-Minute: Ritterzeit).
+const AGES = ['Dunkle Zeit', 'Feudalzeit', 'Ritterzeit', 'Imperialzeit'];
+const STOP = new Set('aber alle auch dann danach dass dein deine deinem deinen deiner dich eine einem einen einer eines jetzt mehr nicht noch oder schon sich sobald sofort wenn werden wird'.split(' '));
+function stems(t) { return new Set((String(t).toLowerCase().match(/[a-zäöüß]+/g) || []).filter(w => w.length >= 4 && !STOP.has(w)).map(w => w.slice(0, 5))); }
+function foldTimeline(secs, tempo) {
+  const tl = secs.find(s => s.id === 'timeline');
+  if (!tl) return secs;
+  const out = secs.filter(s => s.id !== 'timeline');
+  const plan = out.find(s => s.id === 'plan') || {id: 'plan', title: 'PLAN', text: ''};
+  // PLAN in Blöcke teilen: Vorspann (-1), Zeitalter (0–3), sonstige Zwischentitel wie „Wechsel und Team“ (4)
+  const blocks = [{rank: -1, lines: []}];
+  for (const ln of plan.text.split('\n')) {
+    const m = ln.match(/^\s*(?:#{1,4}\s*([^#]+?)\s*#*\s*$|\*\*\s*([^*]+?)\s*\*\*)/);
+    if (!m) { blocks[blocks.length - 1].lines.push(ln); continue; }
+    const t = norm(m[1] || m[2]), a = [/^dunkle/, /^feudal/, /^ritter/, /^imperial/].findIndex(r => r.test(t));
+    blocks.push({rank: a >= 0 ? a : 4, lines: [ln]});
+  }
+  const known = blocks.map(b => ({rank: b.rank, st: stems(b.lines.join(' '))}));
+  const add = [[], [], [], []]; let age = 0;
+  for (const raw of tl.text.split('\n')) {
+    const t = raw.replace(/^\s*[-*•]\s*/, '').replace(/\*\*/g, '').trim(); if (!t) continue;
+    const m = t.match(/^(\d{1,2}):(\d{2})\s*(?:[|–—:-]\s*)?(.*)$/);
+    if (m) { const min = +m[1] + m[2] / 60; age = min >= tempo.castle ? 2 : min >= tempo.feudal ? 1 : 0; }
+    const text = m ? m[3].trim() : t, st = stems(text);
+    // Schon gesagt = mindestens 60 % der Wortstämme stehen in einem Block desselben oder eines Nachbar-Zeitalters
+    // (Tempo kann um ein Zeitalter danebenliegen) oder in einem Block ohne Zeitalter
+    const said = k => (k.rank < 0 || k.rank > 3 || Math.abs(k.rank - age) <= 1) && [...st].filter(w => k.st.has(w)).length / st.size >= .6;
+    if (!text || (st.size && known.some(said))) continue;
+    add[age].push(`- ${m ? `Minute ${+m[1]}: ` : ''}${text}`);
+  }
+  add.forEach((items, a) => {
+    if (!items.length) return;
+    const b = blocks.find(x => x.rank === a);
+    if (b) { const i = b.lines.map(l => !!l.trim()).lastIndexOf(true) + 1; b.lines.splice(i, 0, ...items); return; }
+    // Block fehlt: nach dem letzten früheren Zeitalter, sonst vor dem ersten späteren, sonst vor „Wechsel …“
+    const ages = blocks.map((x, i) => x.rank >= 0 && x.rank < 4 ? i : -1).filter(i => i >= 0);
+    const before = ages.filter(i => blocks[i].rank < a), after = ages.filter(i => blocks[i].rank > a);
+    const other = blocks.findIndex(x => x.rank === 4);
+    const at = before.length ? before[before.length - 1] + 1 : after.length ? after[0] : other >= 0 ? other : blocks.length;
+    blocks.splice(at, 0, {rank: a, lines: [`**${AGES[a]}:**`, ...items]});
+  });
+  plan.text = blocks.map(b => b.lines.join('\n').trim()).filter(Boolean).join('\n\n');
+  if (plan.text && !out.includes(plan)) out.push(plan);
+  return out;
 }
 function inline(s) { return esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/`([^`]+)`/g, '<code>$1</code>'); }
 function md(t) {
@@ -819,7 +867,7 @@ const SEC_SAY = {speech: '', map: 'Map', enemy: 'Gegner', team: 'Mein Team', syn
 let lastSecs = [];
 function renderBrief() {
   const txt = $('#answer').value;
-  const secs = txt.trim() ? parseAnswer(txt) : [];
+  const secs = txt.trim() ? foldTimeline(parseAnswer(txt), settings) : [];
   lastSecs = secs;
   $('#empty').hidden = !!txt.trim();
   const by = id => secs.find(s => s.id === id);
