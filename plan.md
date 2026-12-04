@@ -119,6 +119,7 @@ Legende: **übernommen** · **angepasst** · **zurückgestellt** · **verworfen*
 | U11 | Antworten knapp: Stichpunkte, kein „laut <Quelle>“, keine Absicherungen wie „wahrscheinlich“ (auch nicht in GEGNER-ERWARTUNG) | Inhaber | übernommen (Regel 7 im Prompt) | Dass es KI-Vorschläge sind, ist bekannt und lenkt nur ab. Claude: SPRECHTEXT bleibt in kurzen Sätzen, weil er vorgelesen wird; KERN und ZEITPLAN behalten ihr Format für den Parser. Einzige erlaubte Markierung ist „(ungeprüft)“ bei Völkern oder Maps ohne geprüfte Daten. Wirkung mit echten Chat-Antworten noch prüfen. |
 | U12 | Keine Dopplung zwischen SPRECHTEXT und frühen Zeitplan-Hinweisen: Die Schritte bis etwa Minute 5 stehen nur im SPRECHTEXT, der ZEITPLAN beginnt frühestens bei 05:00 | Inhaber | übernommen (Prompt); ZEITPLAN-Teil **entfallen** (Z1), Zusammenfassung am Ende des SPRECHTEXTs bleibt | Anlass: African Clearing, der Hinweis bei 01:00 wiederholte den SPRECHTEXT. Claude: Start-Schritte in Reihenfolge und ohne Uhrzeiten, weil das Intro nicht auf der Spieluhr läuft (T13); Zeitplan dafür 5 bis 8 statt 6 bis 10 Zeilen; Inhaber: SPRECHTEXT darf bis zu zwei Minuten dauern (Prompt: 60 bis 120 Sekunden, vorher 90). Zwei Minuten sind bei Faktor 1,7 rund 3:24 Spielzeit, also vor dem ersten Hinweis fertig, wenn das Intro spätestens mit dem Spiel startet. Inhaber: Zwischen Intro und erstem Hinweis steht „Die ersten fünf Minuten deckt das Intro ab.“ (nur Anzeige, sichtbar, sobald SPRECHTEXT und Zeitplan da sind). Inhaber: Der SPRECHTEXT endet mit einer Zusammenfassung der Start-Schritte nach einem klar hörbaren Trennsatz. Claude: fester Satz „Zusammenfassung für die ersten fünf Minuten.“ in eigener Zeile (keine Überschrift, sonst trennt der Parser dort ab), danach höchstens fünf sehr kurze Sätze; die 120 Sekunden gelten einschließlich Zusammenfassung. Der Parser nimmt weiterhin jede Zeit an, frühere Hinweise werden also nicht gefiltert. Wirkung mit echter Chat-Antwort noch prüfen. |
 | Z1 | Zeitplan und Spieluhr entfallen. Vorgelesen werden alle Abschnitte außer KERN als Kapitel (SPRECHTEXT zuerst, dann wie angezeigt), jedes mit gesprochener Überschrift; Kapitel laufen nach dem Einfügen automatisch durch. V = Pause/Weiter, ←/→ = voriges/nächstes Kapitel, Klick auf ein Kapitel springt dorthin | Inhaber (04.12.2026: Minuten-Hinweise sind nach ein paar Minuten meist überholt; Audio für alle Abschnitte), Claude (Umsetzung) | umgesetzt 04.12.2026 | Claude: KERN wird nicht vorgelesen (steht groß auf dem Schirm und fasst nur zusammen). Die Wirtschafts-Checks aus dem ZEITPLAN stehen jetzt im PLAN (mindestens zwei Stichpunkte). Neue Prompt-Regel: alles außer KERN wird vorgelesen, also keine Pfeile, Schrägstriche oder Abkürzungen; die Aufbereitung liest trotzdem „10/15/20“ als „10, 15, 20“ und andere Schrägstriche als „oder“. Entfallen: Spieluhr, Faktor-Einstellung, „Uhr stellen“, ±10 s, „Minute X“, Schalter „Zeitplan-Hinweise ansagen“, Hinweis „Die ersten fünf Minuten deckt das Intro ab“, Leertaste. Gespeicherte Einstellungen `speed` und `coachVoice` werden beim Laden verworfen. Ein ZEITPLAN in alten Antworten erscheint als normaler Abschnitt. Weckton und Ausweichstimme bleiben (T9). ← am Anfang eines Kapitels springt zum vorigen, nicht an den Kapitelanfang; jeder Sprung liest sofort weiter. |
+| U13 | Mein Tempo: zwei Felder in den Einstellungen (Feudalzeit, Ritterzeit in Spielminuten, Vorgabe 12 und 22), dauerhaft gespeichert, im Prompt als Zeile „Mein Tempo (Spieluhr): Feudalzeit meist bei etwa 12 Minuten, Ritterzeit bei etwa 22 Minuten.“ | Auftrag Prompt v2 (E) | umgesetzt 04.12.2026 | Damit passen die Zeitangaben zu einem Gelegenheitsspieler statt zu Profi-Timings (Regel dazu kommt mit Paket D). Ganze Minuten von 5 bis 90; ungültige Eingaben werden verworfen. „Spieluhr“ meint die Uhr im Spiel. |
 
 ### 3.5 Technik
 
@@ -209,7 +210,7 @@ Legende: **übernommen** · **angepasst** · **zurückgestellt** · **verworfen*
 
 ### 5.3 Gespeicherte Daten (localStorage)
 - `aoe2b.data.v1` (Schlüssel bleibt, Inhalt Format 2): `{v:2, source, fetchedAt (ISO), langs:['de','en'], civs:{<Key>:{key, de:{name, help, replaced:[{from[], to}], missing:[{n, sea?, grp?}], rare:[{n, sea?}], buildings:[{n, text, sea?}]}, en:{…}}}}` – `sea` = Seekrieg, `grp` = Bündel (D13, D14)
-- `aoe2b.settings.v1`: `{lang, level, voice, rate, autoSpeak, autoUpdate}`
+- `aoe2b.settings.v1`: `{lang, level, voice, rate, autoSpeak, autoUpdate, feudal, castle}`
 - `aoe2b.cards.v1`: `{<mapKey>: {name, text, updatedAt}}` (`mapKey` = Name klein, nur a–z0–9)
 - `aoe2b.game.v1`: `{map, mode, pos:'flank'|'pocket', own:[civKey|Freitext], enemy:[…]}` – `own[0]` ist immer „Ich“
 - `aoe2b.answer.v1`: letzte eingefügte Antwort
@@ -256,12 +257,13 @@ Tippen + Tab/Enter (übernehmen und weiter) · Pfeiltasten (in der Liste wählen
 
 ## 8. Tests
 - `tests/make_fixture.py <ordner>` erzeugt nachgebaute Daten im geprüften Schema: 12 Völker plus 1 Antike-Volk zum Herausfiltern, Einheiten/Gebäude/Techs mit `LanguageNameId`, Hilfetexte DE/EN mit `<br>\n`, `<b>`, `•`, Namen mit Umbruch („Elite-<br>\nSteppenreiter“).
-- `tests/run_test.py <app-ordner> <fixture-ordner> <screenshot-ordner>`: Playwright (Python, Chromium). Leitet die GitHub-URLs auf die Testdaten um und blockiert Fonts. **107 Prüfungen**, u. a.:
+- `tests/run_test.py <app-ordner> <fixture-ordner> <screenshot-ordner>`: Playwright (Python, Chromium). Leitet die GitHub-URLs auf die Testdaten um und blockiert Fonts. **112 Prüfungen**, u. a.:
   - Datenverarbeitung: fehlende/seltene Einträge, Bereinigung, Antike-Filter
   - Tastaturfluss 3v3, Positionslabels, Prompt-Inhalt, Moduswechsel auf 2v2 (keine Position, Regel 4)
   - Map-Typ in der Map-Zeile, eingebaute Karte (African Clearing), Rückfall ohne Karte, Seekriegs-Filter nur auf Land-Maps, Start-Vorlagen je Map-Typ
   - Mausauswahl, Esc, Map-Karte samt RMS-Prompt
   - Beispielantwort: KERN, Abschnitte, Kapitel (ohne KERN), keine Spieluhr mehr
+  - Tempo-Felder: Vorgabe, ungültige Eingabe, Prompt-Zeile, Reload
   - Robustheit des Parsers, Neues Spiel, Reload/Persistenz, englische Namen
   - Fallback bei blockiertem Abruf mit manuellem Laden und Spracherkennung
   - Altersfarben (10 und 30 Tage)

@@ -122,6 +122,7 @@ label.chk input{width:20px;height:20px}
 .chips button{font:500 13px Inter,sans-serif;min-height:32px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:80;max-width:min(560px,92vw);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:10px;font-size:15px;box-shadow:0 8px 24px rgb(0 0 0/.3)}
 #toast:empty{display:none}
+.tempo{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .help dl{display:grid;grid-template-columns:150px minmax(0,1fr);gap:6px 12px}.help dt{font-weight:600}.help dd{margin:0}
 @media(max-width:600px){.row,.slot{grid-template-columns:minmax(0,1fr);gap:4px}.row .flag,.slot .flag{grid-column:1}.core .ln{grid-template-columns:minmax(0,1fr);gap:2px;font-size:19px}.coach{grid-template-columns:minmax(0,1fr)}.kv,.help dl{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -228,6 +229,7 @@ label.chk input{width:20px;height:20px}
   <div class="form">
     <label>Sprache der Völker- und Einheitennamen<select id="s-lang"><option value="de">Deutsch</option><option value="en">English</option></select></label>
     <label>Über mich (steht im Prompt)<input id="s-level" type="text"></label>
+    <div class="tempo"><label>Mein Tempo: Feudalzeit bei Minute<input id="s-feudal" type="number" min="5" max="90" step="1" inputmode="numeric"></label><label>Ritterzeit bei Minute<input id="s-castle" type="number" min="5" max="90" step="1" inputmode="numeric"></label></div>
     <label>Stimme<select id="s-voice"></select></label>
     <p id="voice-hint" class="hint" hidden></p>
     <label>Sprechtempo: <span id="s-rate-v"></span><input id="s-rate" type="range" min="0.7" max="1.6" step="0.05"></label>
@@ -258,7 +260,7 @@ label.chk input{width:20px;height:20px}
 // ---------- Konstanten ----------
 const SOURCES = ['https://raw.githubusercontent.com/SiegeEngineers/aoe2techtree/master/data/', 'https://aoe2techtree.net/data/'];
 const LS = {data:'aoe2b.data.v1', settings:'aoe2b.settings.v1', cards:'aoe2b.cards.v1', game:'aoe2b.game.v1', answer:'aoe2b.answer.v1'};
-const DEFAULTS = {lang:'de', level:'Gelegenheitsspieler', voice:'', rate:1.05, autoSpeak:true, autoUpdate:false};
+const DEFAULTS = {lang:'de', level:'Gelegenheitsspieler', voice:'', rate:1.05, autoSpeak:true, autoUpdate:false, feudal:12, castle:22}; // feudal/castle: mein Tempo in Spielminuten (E)
 // Map-Typ (Land/Wasser/Hybrid, '' = unbekannt) und Nomad-Start für jede Map der Auswahl (plan.md M10). Quellen: Kurzbeschreibungen in den Spieltexten
 // (key-value-strings, IDs 30110–30369) für den Typ, die Map-Skripte im Spielordner (#define NOMAD_MAP, nomad_resources) für den Nomad-Start; geprüft 04.12.2026.
 // start: Start-Vorlage; ohne Angabe Nomad → 'nomad', Land → 'land'; '' = keine Vorlage (besonderer Start).
@@ -656,6 +658,7 @@ function buildPrompt() {
   const L = [];
   L.push('Du bist mein Coach für Age of Empires II: Definitive Edition.');
   L.push(`Über mich: ${settings.level}. Das Spiel beginnt gerade. Ich höre und lese deine Antwort, während ich die ersten Minuten spiele – also knapp, konkret und nach Wichtigkeit sortiert.`);
+  L.push(`Mein Tempo (Spieluhr): Feudalzeit meist bei etwa ${settings.feudal} Minuten, Ritterzeit bei etwa ${settings.castle} Minuten.`);
   L.push('', '# SPIEL');
   L.push(`- Modus: ${game.mode}`);
   L.push(`- Map: ${game.map ? `${game.map} (${mapTags(game.map)})` : 'unbekannt'}`);
@@ -1059,7 +1062,7 @@ function openOv(id) {
 }
 function closeOv(o) { o.hidden = true; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
 function syncSettingsForm() {
-  $('#s-lang').value = settings.lang; $('#s-level').value = settings.level; $('#s-rate').value = settings.rate; $('#s-rate-v').textContent = String(settings.rate).replace('.', ',');
+  $('#s-lang').value = settings.lang; $('#s-level').value = settings.level; $('#s-feudal').value = settings.feudal; $('#s-castle').value = settings.castle; $('#s-rate').value = settings.rate; $('#s-rate-v').textContent = String(settings.rate).replace('.', ',');
   $('#s-auto').checked = !!settings.autoSpeak; fillVoices();
 }
 
@@ -1123,6 +1126,8 @@ $('#k-import').addEventListener('click', () => {
 });
 $('#s-lang').addEventListener('change', e => { settings.lang = e.target.value; saveSettings(); refreshCombos(); saveGame(); });
 $('#s-level').addEventListener('input', e => { settings.level = e.target.value.trim() || DEFAULTS.level; saveSettings(); saveGame(); });
+// Tempo: ganze Minuten; ungültige Eingaben werden verworfen, das Feld zeigt wieder den gespeicherten Wert
+for (const k of ['feudal', 'castle']) $('#s-' + k).addEventListener('change', e => { const v = Math.round(+e.target.value); if (v >= 5 && v <= 90) { settings[k] = v; saveSettings(); saveGame(); } e.target.value = settings[k]; });
 $('#s-voice').addEventListener('change', e => { settings.voice = e.target.value; tts.failed.clear(); saveSettings(); });
 $('#s-rate').addEventListener('input', e => { settings.rate = +e.target.value; $('#s-rate-v').textContent = String(settings.rate).replace('.', ','); saveSettings(); });
 $('#s-auto').addEventListener('change', e => { settings.autoSpeak = e.target.checked; saveSettings(); });

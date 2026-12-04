@@ -95,7 +95,7 @@ with sync_playwright() as pw:
     prompt = pg.evaluate("navigator.clipboard.readText()")
     for s in ["Modus: 3v3", "Map: Arabia", "Meine Position: Pocket", "Ich – Pocket (Mitte): Franken (Franks)",
               "## Dänen (Danes) – KEINE GEPRÜFTEN DATEN", "## xyzneu – KEINE GEPRÜFTEN DATEN", "- Fehlt (haben die meisten Völker): ",
-              "Flanke/Pocket", "Keine geprüfte Map-Karte"]:
+              "Flanke/Pocket", "Keine geprüfte Map-Karte", "Mein Tempo (Spieluhr): Feudalzeit meist bei etwa 12 Minuten, Ritterzeit bei etwa 22 Minuten."]:
         check("Prompt enthält: " + s, s in prompt)
     check("Prompt verlangt Stichpunkte ohne Füllwörter", "8. Stil: Alle Abschnitte außer SPRECHTEXT und KERN" in prompt and "Stichpunkte im Telegrammstil" in prompt and "Keine Quellenverweise" in prompt)
     check("Prompt fordert selbst keine Quelle und keine Absicherung an", "nenne die Quelle" not in prompt and "wahrscheinlich vorhat" not in prompt and "unsicher bist" not in prompt)
@@ -212,6 +212,17 @@ with sync_playwright() as pw:
     # Persistenz nach Reload
     pg.reload(); pg.wait_for_timeout(300)
     check("Nach Reload: Daten + Karten da", "heute" in pg.inner_text("#dstat") and pg.evaluate("Object.keys(JSON.parse(localStorage.getItem('aoe2b.cards.v1'))).length") == 1)
+
+    # Paket E: Tempo-Felder, dauerhaft gespeichert
+    pg.click("button[data-open='ov-set']")
+    check("Tempo: Vorgabe 12 und 22", (pg.input_value("#s-feudal"), pg.input_value("#s-castle")) == ("12", "22"))
+    pg.fill("#s-feudal", "14"); pg.keyboard.press("Tab"); pg.fill("#s-castle", "3"); pg.keyboard.press("Tab")
+    check("Tempo: ungültiger Wert wird verworfen", pg.input_value("#s-castle") == "22", pg.input_value("#s-castle"))
+    pg.keyboard.press("Escape")
+    check("Tempo im Prompt", "Mein Tempo (Spieluhr): Feudalzeit meist bei etwa 14 Minuten, Ritterzeit bei etwa 22 Minuten." in pg.input_value("#prompt"))
+    pg.reload(); pg.wait_for_timeout(300)
+    check("Tempo bleibt nach Reload", "Feudalzeit meist bei etwa 14 Minuten" in pg.input_value("#prompt"))
+    pg.click("button[data-open='ov-set']"); pg.fill("#s-feudal", "12"); pg.keyboard.press("Tab"); pg.keyboard.press("Escape")
 
     # Englisch
     pg.click("button[data-open='ov-set']"); pg.select_option("#s-lang", "en"); pg.keyboard.press("Escape")
