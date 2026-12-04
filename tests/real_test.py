@@ -41,7 +41,7 @@ with sync_playwright() as pw:
     data = pg.evaluate("JSON.parse(localStorage.getItem('aoe2b.data.v1'))")
     civs = data["civs"]
     check("Echte Daten: mindestens 50 Völker", len(civs) >= 50, len(civs))
-    check("Datenformat v2", data.get("v") == 2)
+    check("Datenformat v3 (D17)", data.get("v") == 3)
 
     # A1/A2: keine kaputten Namen (alle Völker, beide Sprachen)
     bad = set()
@@ -80,7 +80,17 @@ with sync_playwright() as pw:
     inca = names("Incas", "missing")
     check("Inka: Stall gebündelt, Milizsoldat-Linie", inca[0].startswith("Stall und damit alle Kavallerie (") and any(x.startswith("Milizsoldat-Linie (Milizsoldat bis") for x in inca), inca)
     check("Polen: Geflügelter Husar groß im Bonustext", "Geflügelter Husar" in de["Poles"]["help"])
-    check("Inka: 15/20/25/30 % (Update 177723)", "15/20/25/30" in de["Incas"]["help"])
+    check("Inka: 15, 20, 25 und 30 % (Update 177723, vorlesbar R3)", "in der Dunklen, Feudal-, Ritter- und Imperialzeit 15, 20, 25 und 30 % weniger Nahrung" in de["Incas"]["help"], de["Incas"]["help"])
+    # R3: deutsche Völker- und Gebäudetexte ohne Schrägstriche und Abkürzungen; R6: Gebäudetexte mit Schlusspunkt
+    texts = [(k, c["help"]) for k, c in de.items()] + [(k, b["text"]) for k, c in de.items() for b in c["buildings"]]
+    unspeak = [(k, m) for k, t in texts for m in re.findall(r".{0,25}(?:/|→|\bLP\b|\bgg\.).{0,25}", t)]
+    check("Alle deutschen Völker- und Gebäudetexte ohne „/“, Pfeile, „LP“, „gg.“", not unspeak, unspeak[:8])
+    check("Reihen mit „und“: Zeitalter, Zahlen, „+1 X und +1 Y“", "10, 15 und 20 Lebenspunkte in der Feudal-, Ritter- und Imperialzeit" in de["Poles"]["help"]
+          and "+1 Nahkampf und +1 Durchschlagspanzerung" in de["Tatars"]["help"] and "in der Dunklen, Feudal-, Ritter- und Imperialzeit" in de["Byzantines"]["help"]
+          and "Kavallerie +4 Angriffsstärke gegen Fernkampfsoldat" in de["Burmese"]["help"], (de["Poles"]["help"], de["Byzantines"]["help"]))
+    check("Gebäudetexte enden mit Satzzeichen (R6)", all(re.search(r"[.!?]$", b["text"]) for c in de.values() for b in c["buildings"]),
+          [(k, b["n"]) for k, c in de.items() for b in c["buildings"] if not re.search(r"[.!?]$", b["text"])])
+    check("Hunnen: Haus nicht nötig, als „none“ markiert", {"from": ["Haus"], "to": "nicht nötig", "none": 1} in de["Huns"]["replaced"], de["Huns"]["replaced"])
     check("Seekrieg markiert", any(x.get("sea") for k in de for x in de[k]["missing"]))
     check("Armenier: Befestigte Kirche statt Wehrkirche im Bonustext", "Die erste Befestigte Kirche" in de["Armenians"]["help"] and not any("Wehrkirche" in c["help"] for c in de.values()))
     check("Kein fehlendes Leerzeichen nach Komma in Bonustexten", not any(re.search(r",[^\W\d_]", c["help"]) for c in de.values()),
@@ -100,6 +110,14 @@ with sync_playwright() as pw:
                   if any(n in l for l in derived) or f"\n• {n}: " in prompt})
     check("Land-Map: keine Seekriegs-Einträge im Prompt", "Seekriegs-Einträge sind entfernt" in prompt and not sea, sea)
     check("Map-Zeile, geprüfte Karte, Nomad-Vorlage", "- Map: African Clearing (Land, Nomad-Start)" in prompt and "# MAP-KARTE: African Clearing (geprüft)" in prompt and "# START-VORLAGE: NOMAD (geprüft)" in prompt)
+    facts = prompt[prompt.index("# VÖLKER-FAKTEN"):prompt.index("# REGELN")]
+    check("VÖLKER-FAKTEN vorlesbar: ohne „/“, Pfeile, „LP“ (R3)", not re.findall(r"/|→|->|\bLP\b", facts), re.findall(r".{0,25}(?:/|→|->|\bLP\b).{0,25}", facts)[:8])
+    check("Ersetzt ohne Pfeil: „Mühle durch Gutshof“, Liste mit „und“", "- Ersetzt (kein Nachteil): Mühle durch Gutshof\n" in facts
+          and "- Ersetzt (kein Nachteil): Mühle, Holzfällerlager und Bergarbeiterlager durch Siedlung\n" in facts and "- Seltenere Einheiten und Gebäude, die dieses Volk hat: " in facts)
+    # Hunnen spielen im Beispiel nicht mit: Zeile einzeln bauen
+    pg.evaluate("g => localStorage.setItem('aoe2b.game.v1', JSON.stringify(g))", dict(game, enemy=["Huns", "Incas", "Armenians", "Burgundians"]))
+    pg.reload(); pg.wait_for_timeout(300)
+    check("Hunnen: „Haus nicht nötig“", "- Ersetzt (kein Nachteil): Haus nicht nötig\n" in pg.input_value("#prompt"))
     with open(os.path.join(OUT, "prompt_real_4v4.txt"), "w", encoding="utf-8") as f: f.write(prompt)
     # Golden-File (Paket D): eingefrorener Prompt fürs Beispielspiel, Ladedatum neutralisiert. Neu schreiben mit --update-golden (nach Durchsicht).
     golden = os.path.join(os.path.dirname(os.path.abspath(__file__)), "golden", "prompt_v2_4v4.txt")

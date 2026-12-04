@@ -1,4 +1,4 @@
-import json, os, sys, time, threading, http.server, socketserver, functools
+import json, os, re, sys, time, threading, http.server, socketserver, functools
 from playwright.sync_api import sync_playwright
 
 APP = sys.argv[1]       # Ordner mit index.html
@@ -66,9 +66,14 @@ with sync_playwright() as pw:
     check("Mongolen: Armschutz fehlt", "Armschutz" in mo, mo)
     check("Namen: Goldbergbau zusammengefügt, Kürzel aufgelöst", "Goldbergbau" in mo and "Kettenhemd für Bogenschützen" in mo, mo)
     check("Name mit Umbruch bereinigt", "Elite-Steppenreiter" in N("Mongols", "rare") and "Langbogenschütze" not in mo, N("Mongols", "rare"))
+    check("Datenformat v3 (D17)", stored.get("v") == 3, stored.get("v"))
+    check("Völkertext vorlesbar: Reihen mit „und“, Umbruch nach „/“, LP ausgeschrieben (R3)",
+          "• Gebäude +10, 20 und 30 % Lebenspunkte in der Feudal-, Ritter- und Imperialzeit\n• Mönche +1 Nahkampf und +1 Durchschlagspanzerung" in az["help"]
+          and "/" not in az["help"], az["help"])
+    check("Englischer Völkertext bleibt unverändert", "Villagers work 10% faster" in stored["civs"]["Aztecs"]["en"]["help"])
     po = stored["civs"]["Poles"]["de"]
     check("Polen: Mühle → Gutshof unter Ersetzt, nicht unter Fehlt", po["replaced"] == [{"from": ["Mühle"], "to": "Gutshof"}] and "Mühle" not in N("Poles", "missing"), po)
-    check("Polen: Gebäude-Erklärung aus dem Hilfetext", po["buildings"] == [{"n": "Gutshof", "text": "Ersetzt die Mühle. Testtext."}], po["buildings"])
+    check("Polen: Gebäude-Erklärung aus dem Hilfetext, Schlusspunkt ergänzt (R6)", po["buildings"] == [{"n": "Gutshof", "text": "Ersetzt die Mühle. Testtext."}], po["buildings"])
     check("Versteckte Einzel-Tech nicht gemeldet", not any("Versteckter" in x["n"] for c in stored["civs"].values() for x in c["de"]["missing"] + c["de"]["rare"]))
     check("Antike gefiltert", "Egyptians" not in stored["civs"])
 
@@ -95,20 +100,25 @@ with sync_playwright() as pw:
     prompt = pg.evaluate("navigator.clipboard.readText()")
     for s in ["Modus: 3v3", "Map: Arabia", "Meine Position: Pocket", "Ich – Pocket (Mitte): Franken (Franks)",
               "## Dänen (Danes) – KEINE GEPRÜFTEN DATEN", "## xyzneu – KEINE GEPRÜFTEN DATEN", "- Fehlt (haben die meisten Völker): ",
-              "Flanke/Pocket", "Keine geprüfte Map-Karte", "Mein Tempo (Spieluhr): Feudalzeit meist bei etwa 12 Minuten, Ritterzeit bei etwa 22 Minuten."]:
+              "(Flanke oder Pocket)", "Keine geprüfte Map-Karte"]:
         check("Prompt enthält: " + s, s in prompt)
-    check("Prompt verlangt Stichpunkte ohne Füllwörter", "10. Stil: Alle Abschnitte außer SPRECHTEXT und KERN" in prompt and "Stichpunkte im Telegrammstil" in prompt and "Keine Quellenverweise" in prompt)
+    check("Prompt verlangt Stichpunkte ohne Füllwörter und Wiederholungen", "10. Stil: Alle Abschnitte außer KERN bestehen nur aus Stichpunkten" in prompt and "Stichpunkte im Telegrammstil" in prompt
+          and "Keine Quellenverweise" in prompt and "Keine Wiederholungen, auch nicht zwischen den Abschnitten" in prompt)
     check("Prompt fordert selbst keine Quelle und keine Absicherung an", "nenne die Quelle" not in prompt and "wahrscheinlich vorhat" not in prompt and "unsicher bist" not in prompt)
-    check("Prompt: kein ZEITPLAN, Start aus der Vorlage", "ZEITPLAN" not in prompt and "MM:SS" not in prompt and "Mein Start sind alle Schritte der START-VORLAGE" in prompt)
+    check("Prompt: kein SPRECHTEXT, kein PLAN, kein ZEITPLAN (U16, Z1)", all(x not in prompt for x in ["SPRECHTEXT", "## PLAN", "ZEITPLAN", "MM:SS", "Zusammenfassung für"]))
+    check("Prompt: ohne Tempo und Minuten (Z3)", not re.search(r"Tempo|Spieluhr|\d\s*Minute|Minute \d|typische Timings", prompt), re.findall(r".{0,30}(?:Tempo|Spieluhr|Minute \d|\d Minute).{0,30}", prompt))
     check("Prompt: alles außer KERN wird vorgelesen", "12. Alle Abschnitte außer KERN werden mir vorgelesen: keine Pfeile, keine Schrägstriche, keine Abkürzungen." in prompt)
-    check("Prompt v2: Kopf ohne Sortierung, Regeln 5 bis 9 und 11", "also knapp und konkret.\n" in pg.input_value("#prompt") and "nach Wichtigkeit" not in prompt
-          and all(x in prompt for x in ["5. Allgemeines Spielwissen darfst du nutzen: Konter, typische Timings, Build-Order-Typen.",
-                                        "Teamboni wirken für alle Spieler des jeweiligen Teams.", "7. Die Pläne müssen für mich machbar sein: genau ein Hauptplan",
-                                        "8. Alle Zeitangaben passen zu meinem Tempo", "9. Antworte auf Deutsch. Einheiten-, Gebäude- und Technamen", "11. Wenn ich später „Update: …“ schreibe"]))
-    check("Prompt v2: PLAN mit Zwischentiteln, Wechsel und Team", "(**Dunkle Zeit:**, **Feudalzeit:**, **Ritterzeit:**, **Imperialzeit:**)" in prompt and "**Wechsel und Team:** mit einem Stichpunkt „Wechsel: Wenn …, dann …“" in prompt)
-    check("Prompt: Wirtschafts-Checks im PLAN", "Mindestens zwei Stichpunkte sind Wirtschafts-Checks" in prompt)
-    check("Prompt: SPRECHTEXT endet mit Zusammenfassung des Starts", "„Zusammenfassung für die ersten fünf Minuten.“" in prompt and "Damit endet der SPRECHTEXT." in prompt and "jeder Schritt nur einmal" not in prompt)
-    check("Prompt: SPRECHTEXT 150 bis 250 Wörter", "Wird mir vorgelesen, 150 bis 250 Wörter." in prompt and "Sekunden" not in prompt)
+    check("Prompt: Kopf ohne Sortierung, Regeln 5, 7, 8, 9 und 11", "also knapp und konkret.\n\n# SPIEL" in pg.input_value("#prompt") and "nach Wichtigkeit" not in prompt
+          and all(x in prompt for x in ["5. Allgemeines Spielwissen darfst du nutzen: Konter, Build-Order-Typen.",
+                                        "Teamboni wirken für alle Spieler des jeweiligen Teams.", "7. Alles muss für mich machbar sein: genau ein Hauptplan (KERN, Zeile „Plan“), ein klarer Auslöser für einen Wechsel (GEGNER-ERWARTUNG)",
+                                        "8. Keine Minuten- oder Uhrzeitangaben.", "9. Antworte auf Deutsch. Einheiten-, Gebäude- und Technamen", "11. Wenn ich später „Update: …“ schreibe"]))
+    pv = pg.input_value("#prompt")  # Zwischenablage liefert unter Windows \r\n
+    heads = re.findall(r"^## ([A-ZÄÖÜ -]+)$", pv[pv.index("# AUSGABEFORMAT"):], re.M)
+    check("Prompt: Kapitel im Teamspiel (U16)", heads == ["KERN", "MAP", "MEIN VOLK", "VERBÜNDETE", "UNSERE KOMBI", "GEGNER", "GEGNER-KOMBI", "GEGNER-ERWARTUNG"], heads)
+    check("Prompt: MAP mit Folgerungen, **Start:** und Erinnerung ans Dorfzentrum", "Zuerst höchstens 4 Stichpunkte: was die Map für genau dieses Spiel bedeutet und was daraus folgt" in prompt
+          and "Dann der Zwischentitel **Start:** mit genau einem Stichpunkt als Erinnerung: Das Dorfzentrum bildet ohne Pause Dorfbewohner aus" in prompt)
+    check("Prompt: Kombis nur Zusammenspiel, Gegner mit Konter, Erwartung mit „Wenn …, dann …“", "keine Boni einzelner Völker wiederholen" in prompt and "Stärken, Schwächen, womit ich es kontere." in prompt
+          and "Der letzte Stichpunkt hat die Form „Wenn …, dann …“" in prompt and "in welchem Zeitalter bringt" in prompt)
     check("Ohne Antwort keine Vorlese-Karte", not pg.is_visible("#coach"))
     check("Azteken-Fakten im Prompt", "## Azteken (Aztecs)" in prompt and "Stall" in prompt)
     with open(f"{SHOTS}/prompt_3v3.txt", "w") as f: f.write(prompt)
@@ -117,19 +127,25 @@ with sync_playwright() as pw:
     check("Land-Map: Seekrieg entfernt", "Seekriegs-Einträge sind entfernt, weil die Map keinen Seekrieg hat." in prompt and "Galeone" not in prompt)
     check("Regel 3: Map-Fakten nur aus der MAP-KARTE", "3. Map-Fakten nur aus der MAP-KARTE." in prompt)
     pl = pg.input_value("#prompt")
-    check("Land-Map: Start-Vorlage Standard Land samt Regel 4", "\n\n# START-VORLAGE: STANDARD LAND (geprüft)\n1. Das Dorfzentrum bildet ohne Pause Dorfbewohner aus." in pl
-          and "\n9. Webstuhl erforschen" in pl and "\n4. Den Start im SPRECHTEXT baust du aus der START-VORLAGE" in pl and pl.index("# START-VORLAGE") < pl.index("# VÖLKER-FAKTEN"))
+    check("Land-Map ohne Nomad-Start: keine Start-Vorlage, keine Build-Order (S4)", "# START-VORLAGE" not in pl and "Webstuhl" not in pl
+          and "\n4. Für diese Map gibt es keine START-VORLAGE: Unter **Start:** im Abschnitt MAP steht nur die Erinnerung, keine Build-Order" in pl)
     def set_map(m):
         pg.fill("#f-map", m); pg.keyboard.press("Tab"); pg.evaluate("document.activeElement.blur()"); pg.wait_for_timeout(50)
         return pg.input_value("#prompt")
     pc = set_map("Coastal")
     check("Hybrid-Map: Seekrieg bleibt, keine Start-Vorlage", "- Map: Coastal (Hybrid)\n" in pc and "Galeone" in pc and "Seekriegs-Einträge" not in pc
-          and "# START-VORLAGE" not in pc and "4. Für diese Map gibt es keine START-VORLAGE" in pc and "ersten fünf Spielminuten" in pc)
+          and "# START-VORLAGE" not in pc and "4. Für diese Map gibt es keine START-VORLAGE" in pc and "Spielminuten" not in pc)
     pa = set_map("african clearing")
-    check("African Clearing: Typ, Nomad-Start, geprüfte Karte",
+    check("African Clearing: Typ, Nomad-Start, geprüfte Karte, Vorlage unter **Start:**",
           all(s in pa for s in ["- Map: African Clearing (Land, Nomad-Start)", "# MAP-KARTE: African Clearing (geprüft)\nFakten:\n- Nomad-Start:",
                                 "\nBewährt:\n- Dorfzentrum sofort bauen", "Seekriegs-Einträge sind entfernt",
-                                "# START-VORLAGE: NOMAD (geprüft)\n1. Die Dorfbewohner finden", "Mein Start sind alle Schritte der START-VORLAGE"]) and "Galeone" not in pa, pa[:1500])
+                                "4. Den Start unter **Start:** im Abschnitt MAP baust du aus der START-VORLAGE",
+                                "Dann der Zwischentitel **Start:** mit den Schritten der START-VORLAGE und danach genau einem Stichpunkt als Erinnerung"]) and "Galeone" not in pa, pa[:1500])
+    check("Nomad-Vorlage: nur die Schritte, die von der Map abhängen (S4)", "# START-VORLAGE: NOMAD (geprüft)\n1. Die Dorfbewohner finden" in pa
+          and "\n4. Nutztiere zum Dorfzentrum holen und dabei erkunden. Wehrhafte Tiere nur mit mehreren Dorfbewohnern angreifen.\n\n# VÖLKER-FAKTEN" in pa
+          and "ohne Pause Dorfbewohner ausbilden" not in pa)
+    check("Karte und Vorlage mit den Wörtern des Spiels (R5)", all(s in pa for s in ["Küstenfischen", "Keine Beerensträucher", "Nutztiere: Schafe oder Ziegen", "Wehrhafte Tiere zum Locken wie Wildschweine"])
+          and not re.search(r"Herdentier|Uferfisch|Beerenbüsch|Eber", pa))
     check("Map-Flag: Typ und geprüfte Karte", pg.inner_text("#mapflag") == "Land, Nomad-Start · geprüfte Map-Karte vorhanden", pg.inner_text("#mapflag"))
     pu = set_map("Meine Testmap")
     check("Unbekannte Map: Typ unbekannt, nur Rückfall", "- Map: Meine Testmap (Typ unbekannt)\n" in pu and "# MAP-KARTE\nKeine geprüfte Map-Karte vorhanden.\n" in pu
@@ -146,8 +162,10 @@ with sync_playwright() as pw:
     labels = pg.eval_on_selector_all("#own label", "els => els.map(e => e.textContent)")
     check("Labels 2v2", labels == ["Ich", "Partner"], labels)
     p2 = pg.input_value("#prompt")
-    check("2v2: keine Positionsangabe, Regel ohne Flanke, mit Teamboni und Wechsel und Team", "Meine Position" not in p2 and "keine Flanke und keine Pocket" in p2
-          and "Teamboni wirken für alle Spieler des jeweiligen Teams." in p2 and "**Wechsel und Team:**" in p2)
+    h2 = re.findall(r"^## ([A-ZÄÖÜ -]+)$", p2[p2.index("# AUSGABEFORMAT"):], re.M)
+    check("2v2: keine Positionsangabe, Regel ohne Flanke, mit Teamboni und allen Team-Kapiteln", "Meine Position" not in p2 and "keine Flanke und keine Pocket" in p2
+          and "Teamboni wirken für alle Spieler des jeweiligen Teams." in p2 and h2 == ["KERN", "MAP", "MEIN VOLK", "VERBÜNDETE", "UNSERE KOMBI", "GEGNER", "GEGNER-KOMBI", "GEGNER-ERWARTUNG"]
+          and "meine Rolle im Team" in p2, h2)
     # Klickauswahl in Liste
     pg.click("#f-e1"); pg.keyboard.type("sar")
     pg.click("#c-e1 li[data-i='0']")
@@ -185,64 +203,55 @@ with sync_playwright() as pw:
     pg.wait_for_timeout(200)
     core = pg.eval_on_selector_all("#core .ln b", "els => els.map(e => e.textContent)")
     check("KERN-Zeilen", core == ["Map", "Plan", "Achtung"], core)
-    secs = pg.eval_on_selector_all("#secs > .sec h2, #secs > details summary", "els => els.map(e => e.textContent)")
-    check("Abschnitte gerendert", len(secs) >= 7, secs)
+    secs = pg.eval_on_selector_all("#secs > .sec h2", "els => els.map(e => e.textContent)")
     chaps = lambda p=pg: p.eval_on_selector_all("#tl button", "els => els.map(e => e.textContent)")
-    check("Kapitel: alle Abschnitte außer KERN, Sprechtext zuerst", chaps() == ["Sprechtext", "Map", "Gegner", "Mein Team", "Synergien & Schwachstellen", "Plan", "Gegner-Erwartung"], chaps())
-    check("Keine Spieluhr mehr", pg.locator("#clock, #c-start, #c-set, #tl-note").count() == 0)
-    check("Zusammenfassung bleibt Teil des SPRECHTEXTs", "Zusammenfassung für die ersten fünf Minuten." in pg.text_content(".sec.s-speech"))
+    TEAMCH = ["Map", "Mein Volk", "Verbündete", "Unsere Kombi", "Gegner", "Gegner-Kombi", "Gegner-Erwartung"]
+    check("Beispiel: alle Abschnitte gerendert, Kapitel in dieser Reihenfolge (U16)", secs == TEAMCH and chaps() == TEAMCH, (secs, chaps()))
+    check("Kein Sprechtext und keine Spieluhr mehr", pg.locator(".s-speech, details.sec, #clock, #c-start, #c-set, #tl-note").count() == 0)
+    check("Beispiel: **Start:** bleibt im Abschnitt MAP", pg.eval_on_selector_all(".sec.s-map strong", "els => els.map(e => e.textContent)") == ["Start:"])
     check("Empty-State weg", not pg.is_visible("#empty"))
     pg.screenshot(path=f"{SHOTS}/3_briefing_desktop.png", full_page=True)
 
-    # Echte Antwort mit Abweichungen im Format
-    weird = ("Klar, hier ist dein Briefing:\n\n**SPRECHTEXT**\nKurz und gut.\n\n### KERN\n- **Map:** offen\n- **Plan:** Bogen\n- **Achtung:** Rammen\n\n"
-             "## GEGNER\n### Gegner 1: Mongolen\n- schnell\n\n## ZEITPLAN\n- 05:00 | eins\n\n## NOTIZEN\n- zwei\n")
+    # Echte Antwort mit Abweichungen im Format; Abschnitte aus älteren Antworten gelten als unbekannt (Z3, T5)
+    weird = ("Klar, hier ist dein Briefing:\n\n**MAP**\n- Offen.\n\n### KERN\n- **Map:** offen\n- **Plan:** Bogen\n- **Achtung:** Rammen\n\n"
+             "## GEGNER\n### Gegner 1: Mongolen\n- schnell\n\n## Gegner-Kombi\n- Raids\n\n## ZEITPLAN\n- 05:00 | eins\n\n## NOTIZEN\n- zwei\n")
     pg.fill("#answer", weird)
     pg.wait_for_timeout(150)
     core = pg.eval_on_selector_all("#core .ln b", "els => els.map(e => e.textContent)")
     check("Robust: fett/### Überschriften", core == ["Map", "Plan", "Achtung"], core)
-    check("Robust: unbekannter Abschnitt wird gezeigt und vorgelesen, alter ZEITPLAN nicht (Z2)", chaps() == ["Sprechtext", "Gegner", "Plan", "NOTIZEN"], chaps())
-    plan = pg.eval_on_selector_all(".sec.s-plan strong, .sec.s-plan li", "els => els.map(e => e.textContent)")
-    check("Alter ZEITPLAN ohne PLAN: wird PLAN mit Zeitalter-Block", plan == ["Dunkle Zeit:", "Minute 5: eins"], plan)
+    check("Robust: Gegner-Kombi nicht unter Gegner, unbekannte Abschnitte (auch ZEITPLAN) werden gezeigt und vorgelesen", chaps() == ["Map", "Gegner", "Gegner-Kombi", "ZEITPLAN", "NOTIZEN"], chaps())
     enemy_h4 = pg.eval_on_selector_all(".sec.s-enemy h4", "els => els.map(e => e.textContent)")
     check("Unterüberschrift 'Gegner 1: Mongolen' bleibt im Abschnitt", enemy_h4 == ["Gegner 1: Mongolen"], enemy_h4)
 
     pg.fill("#answer", weird[weird.index("### KERN"):])
-    check("Ohne SPRECHTEXT: Vorlesen beginnt mit dem ersten Abschnitt", pg.is_visible("#coach") and chaps()[0] == "Gegner", chaps())
+    check("Ohne MAP: Vorlesen beginnt mit dem ersten vorhandenen Abschnitt", pg.is_visible("#coach") and chaps()[0] == "Gegner", chaps())
+    pg.fill("#answer", "## SPRECHTEXT\nAlte Antwort.\n\n## KERN\nMap: a\nPlan: b\nAchtung: c\n\n## PLAN\n- alt")
+    check("Alte Antwort: SPRECHTEXT und PLAN als unbekannte Abschnitte", chaps() == ["SPRECHTEXT", "PLAN"] and pg.locator(".sec.s-other").count() == 2, chaps())
 
-    # Paket H: Testlauf aus Prompt v2 (ohne ZEITPLAN) besteht die Antwortprüfung und wird vollständig erkannt
+    # Beispielantwort fürs Beispielspiel (4v4) besteht die Antwortprüfung und wird vollständig erkannt
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from check_answer import check_answer
-    tl = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "golden", "testlauf_v2.md"), encoding="utf-8").read()
+    tl = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "golden", "antwort_4v4.md"), encoding="utf-8").read()
     bad = [(n, i) for n, ok, i in check_answer(tl) if not ok]
-    check("Antwortprüfung: Testlauf v2 besteht alle Regeln", not bad, bad)
+    check("Antwortprüfung: Beispielantwort 4v4 besteht alle Regeln", not bad, bad)
     pg.fill("#answer", tl); pg.wait_for_timeout(150)
     core = pg.eval_on_selector_all("#core .ln b", "els => els.map(e => e.textContent)")
-    check("Testlauf: KERN, alle Kapitel", core == ["Map", "Plan", "Achtung"] and chaps() == ["Sprechtext", "Map", "Gegner", "Mein Team", "Synergien & Schwachstellen", "Plan", "Gegner-Erwartung"], (core, chaps()))
-    h4 = pg.eval_on_selector_all(".sec.s-enemy h4, .sec.s-team h4", "els => els.map(e => e.textContent)")
-    check("Testlauf: Unterüberschriften je Volk", h4 == ["Kitan", "Inka", "Armenier", "Burgunder", "Polen (du)", "Mongolen", "Portugiesen", "Tataren"], h4)
-    strong = pg.eval_on_selector_all(".sec.s-plan strong", "els => els.map(e => e.textContent)")
-    check("Testlauf: PLAN-Zwischentitel bleiben im Abschnitt", strong == ["Dunkle Zeit:", "Feudalzeit:", "Ritterzeit:", "Imperialzeit:", "Wechsel und Team:"], strong)
-    check("Testlauf: Briefing ohne Rest vor der ersten Überschrift", pg.locator(".sec.s-pre, .sec.s-other").count() == 0)
-
-    # Z2: Originaler Testlauf v2 mit ZEITPLAN – kein eigenes Kapitel; nur was der PLAN nicht sagt, kommt mit Minute in den Zeitalter-Block (Tempo 12/22)
+    check("Beispielantwort: KERN, alle Kapitel", core == ["Map", "Plan", "Achtung"] and chaps() == TEAMCH, (core, chaps()))
+    h4 = pg.eval_on_selector_all(".sec.s-allies h4, .sec.s-enemy h4", "els => els.map(e => e.textContent)")
+    check("Beispielantwort: Unterüberschriften je Volk", h4 == ["Mongolen", "Portugiesen", "Tataren", "Kitan", "Inka", "Armenier", "Burgunder"], h4)
+    check("Beispielantwort: **Start:** bleibt im Abschnitt MAP", pg.eval_on_selector_all(".sec.s-map strong", "els => els.map(e => e.textContent)") == ["Start:"])
+    check("Beispielantwort: Briefing ohne Rest vor der ersten Überschrift", pg.locator(".sec.s-pre, .sec.s-other").count() == 0)
     old = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "prompt-v2", "AoE2 Testlauf v2.md"), encoding="utf-8").read()
-    check("Alter Testlauf enthält einen ZEITPLAN", "## ZEITPLAN" in old)
-    pg.fill("#answer", old); pg.wait_for_timeout(150)
-    check("Alter ZEITPLAN: kein eigenes Kapitel", chaps() == ["Sprechtext", "Map", "Gegner", "Mein Team", "Synergien & Schwachstellen", "Plan", "Gegner-Erwartung"]
-          and pg.locator(".sec.s-other").count() == 0 and "ZEITPLAN" not in pg.text_content("#secs"), chaps())
-    strong = pg.eval_on_selector_all(".sec.s-plan strong", "els => els.map(e => e.textContent)")
-    check("Alter ZEITPLAN: PLAN-Zwischentitel unverändert", strong == ["Dunkle Zeit:", "Feudalzeit:", "Ritterzeit:", "Imperialzeit:", "Wechsel und Team:"], strong)
-    li = pg.eval_on_selector_all(".sec.s-plan li", "els => els.map(e => e.textContent)")
-    check("Alter ZEITPLAN: nur neue Einträge, im passenden Zeitalter", len(li) == 13 and [x for x in li if x.startswith("Minute")] == [
-          "Minute 6: Prüf, ob das Dorfzentrum durchgehend ausbildet und ein Haus im Bau ist.", "Minute 19: Bau eine Schmiede und erforsche dann die Ritterzeit."]
-          and li[2].startswith("Minute 6") and li[6].startswith("Minute 19"), li)
+    oldbad = {n for n, ok, i in check_answer(old) if not ok}
+    check("Antwortprüfung: Testlauf aus Prompt v2 fällt durch (Kapitel, Minuten)", {"Überschriften wie verlangt (Teamspiel oder 1v1)", "Keine Minuten- oder Uhrzeitangaben (Z3)"} <= oldbad, oldbad)
 
-    # 1v1: ohne Teamboni-Satz, Wechsel ohne Team
+    # 1v1: ohne Teamboni-Satz, Matchup statt der Kombis, keine Verbündeten
     pg.click("#f-mode"); pg.keyboard.type("1"); pg.keyboard.press("Enter")
     p1 = pg.input_value("#prompt")
-    check("1v1: Gegnervolk, kein Teamboni-Satz, Zwischentitel Wechsel", "Für das Gegnervolk" in p1 and "Teamboni wirken" not in p1 and "**Wechsel und Team:**" not in p1
-          and "Danach der Zwischentitel **Wechsel:** mit einem Stichpunkt „Wenn …, dann …“." in p1 and "keine Flanke und keine Pocket" in p1)
+    h1 = re.findall(r"^## ([A-ZÄÖÜ -]+)$", p1[p1.index("# AUSGABEFORMAT"):], re.M)
+    check("1v1: Kapitel Map, Mein Volk, Gegner, Matchup, Gegner-Erwartung", h1 == ["KERN", "MAP", "MEIN VOLK", "GEGNER", "MATCHUP", "GEGNER-ERWARTUNG"], h1)
+    check("1v1: Gegnervolk, kein Teamboni-Satz, keine Rolle im Team", "Für das Gegnervolk höchstens drei Stichpunkte" in p1 and "Teamboni wirken" not in p1
+          and "womit ich spiele" in p1 and "Rolle im Team" not in p1 and "der Gegner in welchem Zeitalter" in p1 and "keine Flanke und keine Pocket" in p1)
     pg.click("#f-mode"); pg.keyboard.type("2"); pg.keyboard.press("Enter")
 
     # Neues Spiel
@@ -256,16 +265,14 @@ with sync_playwright() as pw:
     pg.reload(); pg.wait_for_timeout(300)
     check("Nach Reload: Daten + Karten da", "heute" in pg.inner_text("#dstat") and pg.evaluate("Object.keys(JSON.parse(localStorage.getItem('aoe2b.cards.v1'))).length") == 1)
 
-    # Paket E: Tempo-Felder, dauerhaft gespeichert
-    pg.click("button[data-open='ov-set']")
-    check("Tempo: Vorgabe 12 und 22", (pg.input_value("#s-feudal"), pg.input_value("#s-castle")) == ("12", "22"))
-    pg.fill("#s-feudal", "14"); pg.keyboard.press("Tab"); pg.fill("#s-castle", "3"); pg.keyboard.press("Tab")
-    check("Tempo: ungültiger Wert wird verworfen", pg.input_value("#s-castle") == "22", pg.input_value("#s-castle"))
-    pg.keyboard.press("Escape")
-    check("Tempo im Prompt", "Mein Tempo (Spieluhr): Feudalzeit meist bei etwa 14 Minuten, Ritterzeit bei etwa 22 Minuten." in pg.input_value("#prompt"))
+    # Z3: Tempo entfallen – keine Felder, gespeicherte Werte werden ignoriert und beim nächsten Speichern verworfen
+    pg.evaluate("() => { const s = JSON.parse(localStorage.getItem('aoe2b.settings.v1') || '{}'); s.feudal = 14; s.castle = 22; localStorage.setItem('aoe2b.settings.v1', JSON.stringify(s)); }")
     pg.reload(); pg.wait_for_timeout(300)
-    check("Tempo bleibt nach Reload", "Feudalzeit meist bei etwa 14 Minuten" in pg.input_value("#prompt"))
-    pg.click("button[data-open='ov-set']"); pg.fill("#s-feudal", "12"); pg.keyboard.press("Tab"); pg.keyboard.press("Escape")
+    pg.click("button[data-open='ov-set']")
+    check("Tempo: keine Felder mehr in den Einstellungen", pg.locator("#s-feudal, #s-castle").count() == 0)
+    pg.select_option("#s-lang", "de"); pg.keyboard.press("Escape")
+    s = pg.evaluate("JSON.parse(localStorage.getItem('aoe2b.settings.v1'))")
+    check("Tempo: alter Wert nicht im Prompt und nicht mehr gespeichert", "Tempo" not in pg.input_value("#prompt") and "feudal" not in s and "castle" not in s, s)
 
     # Englisch
     pg.click("button[data-open='ov-set']"); pg.select_option("#s-lang", "en"); pg.keyboard.press("Escape")
@@ -352,36 +359,40 @@ with sync_playwright() as pw:
     check("Hinweis bei nur einfachen Stimmen", vp.is_visible("#voice-hint") and "Edge" in vp.inner_text("#voice-hint"))
     vp.click("#s-test")
     l, t = spoken()
-    check("Stimme testen: Weckton, dann Text", t == ["<ton>", "Feudalzeit in zwei Minuten. Speerkämpfer bereithalten."], t)
+    TEST = "Späher-Angriff in der Feudalzeit. Speerkämpfer bereithalten."
+    check("Stimme testen: Weckton, dann Text ohne Minuten", t == ["<ton>", TEST], t)
     check("Sprache beginnt erst nach dem Weckton", len(l) > 1 and l[1]["t"] - l[0]["t"] >= 650, l)
     vp.evaluate("window.__natural(true)")
     check("Kein Hinweis mit Natural-Stimme", not vp.is_visible("#voice-hint"))
     vp.evaluate("window.__fail = true"); vp.click("#s-test")
     l, t = spoken()
-    check("Stimme fällt aus: alles mit lokaler Stimme", t == ["<ton>", "Feudalzeit in zwei Minuten. Speerkämpfer bereithalten."] and {x["voice"] for x in l[1:]} == {"Microsoft Hedda"}, l)
+    check("Stimme fällt aus: alles mit lokaler Stimme", t == ["<ton>", TEST] and {x["voice"] for x in l[1:]} == {"Microsoft Hedda"}, l)
     check("Stimme fällt aus: Meldung", "funktioniert gerade nicht" in vp.inner_text("#toast"), vp.inner_text("#toast"))
     vp.evaluate("window.__fail = false; window.__natural(false)")
     vp.keyboard.press("Escape")
     long = "Wort " * 60 + "und dann, " + "Wort " * 30 + "Ende."
-    vp.fill("#answer", "## SPRECHTEXT\n- Feudalzeit -> Ritterzeit\n- Dorfbewohner: 20\n- Mauern bauen\n- Boni 10/15/20 %, Flanke/Pocket\n" + long + "\n\n## PLAN\n- Speerkämpfer bauen\n")
+    vp.fill("#answer", "## MAP\n- Feudalzeit -> Ritterzeit\n- Dorfbewohner: 20\n- Mauern bauen\n- Boni 10/15/20 %, Flanke/Pocket\n"
+            "- Gebäude +10 LP in der Feudal-/Ritter-/Imperialzeit, +1 Nahkampf/+1 Durchschlagspanzerung, Angriff gg. Kamele\n" + long + "\n\n## GEGNER\n- Speerkämpfer bauen\n")
     vp.click("#speak")
     l, t = spoken(2500)
     full = " ".join(t[1:])
-    check("Vorlesen: Pfeil, Pausen, Schrägstriche", full.startswith("Feudalzeit, dann Ritterzeit. Dorfbewohner: 20; Mauern bauen. Boni 10, 15, 20 %, Flanke oder Pocket. Wort"), full[:140])
-    check("Vorlesen: Stücke höchstens 220 Zeichen, nichts verloren, Kapitel mit Überschrift", max(map(len, t)) <= 220 and full.count("Wort") == 90 and full.endswith("Ende. Plan. Speerkämpfer bauen"), (full[-60:], [len(x) for x in t]))
+    check("Vorlesen: Pfeil, Pausen, Schrägstrich-Reihen wie in den Völkertexten, Abkürzungen (R3)",
+          full.startswith("Map. Feudalzeit, dann Ritterzeit. Dorfbewohner: 20; Mauern bauen. Boni 10, 15 und 20 %, Flanke oder Pocket. "
+                          "Gebäude +10 Lebenspunkte in der Feudal-, Ritter- und Imperialzeit, +1 Nahkampf und +1 Durchschlagspanzerung, Angriff gegen Kamele. Wort"), full[:300])
+    check("Vorlesen: Stücke höchstens 220 Zeichen, nichts verloren, Kapitel mit Überschrift", max(map(len, t)) <= 220 and full.count("Wort") == 90 and full.endswith("Ende. Gegner. Speerkämpfer bauen"), (full[-60:], [len(x) for x in t]))
     vp.click("#speak"); vp.wait_for_timeout(200); vp.click("#speak")
     l, t = spoken()
     check("Stopp während des Wecktons", t == ["<ton>"], t)
 
     # Vorlesen in Kapiteln: einfügen, Pause/Weiter, ←/→, Klick aufs Kapitel, KERN still (plan.md Z1, T13)
     sents = [f"Satz {w} ist lang genug, damit er allein ein eigenes Stück bildet und nicht mit dem nächsten verschmilzt." for w in ["eins", "zwei", "drei", "vier", "fünf", "sechs"]]
-    want = sents[:3] + ["Map. " + sents[3], "Plan. " + sents[4], sents[5]]
+    want = ["Map. " + sents[0], sents[1], sents[2], "Mein Volk. " + sents[3], "Gegner. " + sents[4], sents[5]]
     act = lambda: (vp.inner_text("#intro-act"), vp.inner_text("#speak").split()[0])
     cls = lambda: vp.eval_on_selector_all("#tl li", "els => els.map(e => e.className)")
     vp.fill("#answer", "")
     check("Vorlesen: ohne Antwort keine Kapitel", not vp.is_visible("#coach"))
-    brief = "\n".join(["## SPRECHTEXT", " ".join(sents[:3]), "", "## KERN", "Map: Kern bleibt still.", "Plan: still", "Achtung: still", "",
-                       "## MAP", "- " + sents[3], "", "## PLAN", "- " + sents[4], "- " + sents[5]])
+    brief = "\n".join(["## KERN", "Map: Kern bleibt still.", "Plan: still", "Achtung: still", "", "## MAP", *["- " + s for s in sents[:3]], "",
+                       "## MEIN VOLK", "- " + sents[3], "", "## GEGNER", "- " + sents[4], "- " + sents[5]])
     vp.evaluate("t => navigator.clipboard.writeText(t)", brief)
     vp.evaluate("window.__ms = 400; window.__log.length = 0")
     vp.click("#answer"); vp.keyboard.press("Control+v"); vp.wait_for_timeout(1100)
@@ -399,28 +410,30 @@ with sync_playwright() as pw:
 
     vp.evaluate("window.__log.length = 0"); vp.keyboard.press("v"); vp.wait_for_timeout(100)
     vp.keyboard.press("ArrowRight")
-    check("→ springt zum nächsten Kapitel", vp.inner_text("#intro-ch") == "Map" and cls() == ["done", "next", ""], (vp.inner_text("#intro-ch"), cls()))
+    check("→ springt zum nächsten Kapitel", vp.inner_text("#intro-ch") == "Mein Volk" and cls() == ["done", "next", ""], (vp.inner_text("#intro-ch"), cls()))
     vp.keyboard.press("ArrowRight"); vp.keyboard.press("ArrowRight")
-    check("→ bleibt im letzten Kapitel", vp.inner_text("#intro-ch") == "Plan", vp.inner_text("#intro-ch"))
+    check("→ bleibt im letzten Kapitel", vp.inner_text("#intro-ch") == "Gegner", vp.inner_text("#intro-ch"))
     vp.keyboard.press("ArrowLeft")
     _, t = spoken(2200)
     check("← springt zurück und liest dort bis zum Ende", [x for x in t if x != "<ton>"] == want[3:], t)
     vp.click("#tl li:nth-child(1) button"); vp.wait_for_timeout(100)
-    check("Klick aufs Kapitel springt dorthin", vp.inner_text("#intro-ch") == "Sprechtext" and act()[0] == "Pause", (vp.inner_text("#intro-ch"), act()))
+    check("Klick aufs Kapitel springt dorthin", vp.inner_text("#intro-ch") == "Map" and act()[0] == "Pause", (vp.inner_text("#intro-ch"), act()))
     vp.keyboard.press("Escape")
     check("Vorlesen: Esc hält an", act()[0] in ("Weiter", "Vorlesen"), act())
 
     vp.evaluate("window.__ms = 60; window.__natural(true); window.__log.length = 0")
-    vp.evaluate("t => { const a = document.querySelector('#answer'); a.value = t; a.dispatchEvent(new Event('input')); }", "## SPRECHTEXT\nNeu. " + " ".join(sents))
-    check("Vorlesen: neuer Text beginnt von vorn", act()[0] == "Vorlesen" and vp.inner_text("#intro-txt").startswith("Neu."), vp.inner_text("#intro-txt"))
+    vp.evaluate("t => { const a = document.querySelector('#answer'); a.value = t; a.dispatchEvent(new Event('input')); }", "## MAP\nNeu. " + " ".join(sents))
+    check("Vorlesen: neuer Text beginnt von vorn", act()[0] == "Vorlesen" and vp.inner_text("#intro-txt").startswith("Map. Neu."), vp.inner_text("#intro-txt"))
     vp.evaluate("window.__fail = true"); vp.click("#intro"); _, t = spoken(2600)
-    check("Vorlesen: Stimme fällt aus, Ersatzstimme liest alles", " ".join(t[1:]) == "Neu. " + " ".join(sents), t)
+    check("Vorlesen: Stimme fällt aus, Ersatzstimme liest alles", " ".join(t[1:]) == "Map. Neu. " + " ".join(sents), t)
     vp.evaluate("window.__fail = false; window.__natural(false); window.__log.length = 0")
     vp.click("#sample"); vp.click("#intro"); _, t = spoken(4000)
     said = " ".join(t)
-    check("Beispiel: Zusammenfassung am Ende des Sprechtexts, dann die Kapitel, KERN still",
-          "eigene Ritter. Zusammenfassung für die ersten fünf Minuten. Schafe mit dem Kundschafter suchen. Schafe zum Dorfzentrum bringen. Map. Offene Landkarte" in said
-          and said.endswith("Gegner-Erwartung. Späher ab etwa Minute neun. Danach berittene Bogenschützen.") and "Achtung" not in said, said[-300:])
+    heads = [h for h in ["Map.", "Mein Volk.", "Verbündete.", "Unsere Kombi.", "Gegner.", "Gegner-Kombi.", "Gegner-Erwartung."] if h in said]
+    check("Beispiel: alle Kapitel mit Überschrift in Reihenfolge, Erinnerung am Ende von Map, KERN still",
+          len(heads) == 7 and [said.index(h) for h in heads] == sorted(said.index(h) for h in heads)
+          and "Start: Dorfzentrum bildet ohne Pause Dorfbewohner aus, Häuser vor dem Limit. Mein Volk." in said
+          and said.endswith("Wenn er Kamele baut, dann Plänkler und Speerkämpfer.") and "Achtung" not in said, said[-300:])
     b.close()
 
 srv.shutdown()

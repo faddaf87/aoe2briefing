@@ -22,7 +22,8 @@ TECHS = {"201": (7201, "Bracer", "Armschutz"), "435": (7435, "Bloodlines", "Blut
          "182": (7182, "Gold Shaft Mining", "Goldberg<br>\nbau"), "219": (7219, "Ring Archer Armor", "Kettenhemd f.<br>\nBogenschütz.")}
 # Hilfetexte (LanguageNameId + 21000), nur für das völkereigene Gebäude
 BUILD_HELP = {"1734": ("Build <b>Folwark</b> (‹cost›)<br>\nReplaces the Mill. Test text.<br>\n<i>Upgrades: line of sight.</i>‹DEFAULT›<br>\n‹hp›",
-                       "<b>Gutshof</b> bauen (‹cost›)<br>\nErsetzt die Mühle. Testtext.<br>\n<i>Weiterentwicklungen: Sichtweite.</i>‹DEFAULT›<br>\n‹hp›")}
+                       # ohne Schlusspunkt wie die Weide in den echten Daten (R6)
+                       "<b>Gutshof</b> bauen (‹cost›)<br>\nErsetzt die Mühle. Testtext<br>\n<i>Weiterentwicklungen: Sichtweite.</i>‹DEFAULT›<br>\n‹hp›")}
 
 ALLU = ["4", "441", "442"]  # Galeone: alle außer Azteken, Maya, Inka
 ECO = ["68", "45"]          # Mühle, Hafen: alle außer den Polen (Gutshof statt Mühle)
@@ -54,7 +55,9 @@ for name, (nid, hid, u, b, t, dename) in CIVS.items():
     en[str(hid)] = (f"Test civilization {name} <br>\n<br>\n• Villagers work 10% faster<br>\n• Cavalry +20% HP<br>\n<br>\n"
                     f"<b>Unique Unit:</b><br>\nTestunit (cavalry)<br>\n<br>\n<b>Unique Techs:</b><br>\n• Tech A (+1 range)<br>\n•Tech B (+2 armor)<br>\n<br>\n"
                     f"<b>Team Bonus:</b><br>\nStables work 20% faster")
-    de[str(hid)] = (f"Testzivilisation {dename} <br>\n<br>\n• Dorfbewohner arbeiten 10 % schneller<br>\n• Kavallerie +20 % TP<br>\n<br>\n"
+    # Schrägstrich-Reihen, Zeilenumbruch nach dem Schrägstrich und „LP“ wie in den echten Daten (R3)
+    de[str(hid)] = (f"Testzivilisation {dename} <br>\n<br>\n• Dorfbewohner arbeiten 10 % schneller<br>\n• Kavallerie +20 % TP<br>\n"
+                    f"• Gebäude +10/20/30 % LP in der Feudal-/<br>\nRitter-/Imperialzeit<br>\n• Mönche +1 Nahkampf/+1 Durchschlagspanzerung<br>\n<br>\n"
                     f"<b>Spezialeinheit:</b><br>\nTesteinheit (Kavallerie)<br>\n<br>\n<b>Spezialtechnologien:</b><br>\n• Tech A (+1 Reichweite)<br>\n•Tech B (+2 Rüstung)<br>\n<br>\n"
                     f"<b>Teambonus:</b><br>\nStälle arbeiten 20 % schneller")
 # Antike-Volk soll herausgefiltert werden

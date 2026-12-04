@@ -94,11 +94,10 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:600;font-size:14px;mi
 .secs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:16px}
 .sec{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;font-size:16px}
 .sec h2{margin-bottom:8px;color:var(--mute)}
-.sec.s-enemy h2,.sec.s-expect h2{color:var(--red)}.sec.s-team h2,.sec.s-plan h2{color:var(--blue)}
+.sec.s-enemy h2,.sec.s-theirs h2,.sec.s-expect h2{color:var(--red)}.sec.s-civ h2,.sec.s-allies h2,.sec.s-ours h2{color:var(--blue)}
 .sec h4{margin:12px 0 4px;font-size:16px}
 .sec ul,.sec ol{margin:4px 0;padding-left:20px}.sec li{margin:3px 0}.sec li.sub{margin-left:16px}
 .sec p{margin:6px 0}
-.sec.s-speech{grid-column:1/-1}
 .empty{background:var(--panel);border:1px dashed var(--line);border-radius:12px;padding:20px}
 .empty ol{margin:8px 0 0;padding-left:22px}.empty li{margin:6px 0}
 .ov{position:fixed;inset:0;z-index:50;background:rgb(0 0 0/.55);display:grid;place-items:start center;overflow:auto;padding:5vh 12px}
@@ -122,7 +121,6 @@ label.chk input{width:20px;height:20px}
 .chips button{font:500 13px Inter,sans-serif;min-height:32px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:80;max-width:min(560px,92vw);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:10px;font-size:15px;box-shadow:0 8px 24px rgb(0 0 0/.3)}
 #toast:empty{display:none}
-.tempo{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .help dl{display:grid;grid-template-columns:150px minmax(0,1fr);gap:6px 12px}.help dt{font-weight:600}.help dd{margin:0}
 @media(max-width:600px){.row,.slot{grid-template-columns:minmax(0,1fr);gap:4px}.row .flag,.slot .flag{grid-column:1}.core .ln{grid-template-columns:minmax(0,1fr);gap:2px;font-size:19px}.coach{grid-template-columns:minmax(0,1fr)}.kv,.help dl{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -180,7 +178,7 @@ label.chk input{width:20px;height:20px}
         <li>Links die Aufstellung ausfüllen: tippen, <kbd>Tab</kbd> übernimmt den ersten Treffer und springt weiter.</li>
         <li><kbd>Strg</kbd><kbd>Enter</kbd> kopiert den Prompt. Im Chat einfügen und abschicken.</li>
         <li>Die Antwort komplett kopieren und links unten einfügen – sie wird angezeigt und vorgelesen.</li>
-        <li>Vorgelesen wird alles außer KERN, Kapitel für Kapitel: <kbd>V</kbd> pausiert und liest weiter, <kbd>←</kbd> <kbd>→</kbd> springen zum vorigen oder nächsten Kapitel.</li>
+        <li>Vorgelesen wird alles außer KERN, Kapitel für Kapitel: <kbd>V</kbd> pausiert und liest weiter, <kbd>←</kbd> <kbd>→</kbd> springen zum vorigen oder nächsten Kapitel, ein Klick auf ein Kapitel liest es (noch einmal) vor.</li>
       </ol>
     </div>
   </section>
@@ -229,7 +227,6 @@ label.chk input{width:20px;height:20px}
   <div class="form">
     <label>Sprache der Völker- und Einheitennamen<select id="s-lang"><option value="de">Deutsch</option><option value="en">English</option></select></label>
     <label>Über mich (steht im Prompt)<input id="s-level" type="text"></label>
-    <div class="tempo"><label>Mein Tempo: Feudalzeit bei Minute<input id="s-feudal" type="number" min="5" max="90" step="1" inputmode="numeric"></label><label>Ritterzeit bei Minute<input id="s-castle" type="number" min="5" max="90" step="1" inputmode="numeric"></label></div>
     <label>Stimme<select id="s-voice"></select></label>
     <p id="voice-hint" class="hint" hidden></p>
     <label>Sprechtempo: <span id="s-rate-v"></span><input id="s-rate" type="range" min="0.7" max="1.6" step="0.05"></label>
@@ -260,14 +257,13 @@ label.chk input{width:20px;height:20px}
 // ---------- Konstanten ----------
 const SOURCES = ['https://raw.githubusercontent.com/SiegeEngineers/aoe2techtree/master/data/', 'https://aoe2techtree.net/data/'];
 const LS = {data:'aoe2b.data.v1', settings:'aoe2b.settings.v1', cards:'aoe2b.cards.v1', game:'aoe2b.game.v1', answer:'aoe2b.answer.v1'};
-const DEFAULTS = {lang:'de', level:'Gelegenheitsspieler', voice:'', rate:1.05, autoSpeak:true, autoUpdate:false, feudal:12, castle:22}; // feudal/castle: mein Tempo in Spielminuten (E)
+const DEFAULTS = {lang:'de', level:'Gelegenheitsspieler', voice:'', rate:1.05, autoSpeak:true, autoUpdate:false};
 // Map-Typ (Land/Wasser/Hybrid, '' = unbekannt) und Nomad-Start für jede Map der Auswahl (plan.md M10). Quellen: Kurzbeschreibungen in den Spieltexten
 // (key-value-strings, IDs 30110–30369) für den Typ, die Map-Skripte im Spielordner (#define NOMAD_MAP, nomad_resources) für den Nomad-Start; geprüft 04.12.2026.
-// start: Start-Vorlage; ohne Angabe Nomad → 'nomad', Land → 'land'; '' = keine Vorlage (besonderer Start).
+// start: Start-Vorlage; ohne Angabe bei Nomad-Start → 'nomad'; '' = keine Vorlage trotz Nomad-Start.
 const MAP_INFO = Object.fromEntries([
-  ...['Acropolis', 'Arabia', 'Arena', 'Atacama', 'Black Forest', 'Border Dispute', 'Crownwood', 'Enclosed', 'Fortified Clearing', 'Ghost Lake', 'Glade', 'Gold Rush', 'Golden Pit',
-    'Graveyards', 'Haboob', 'Hideout', 'Highland', 'Oasis', 'Runestones', 'Valley'].map(m => [m, {type: 'Land', nomad: false}]),
-  ...['Budapest', 'Fortress', 'Lombardia', 'Marketplace'].map(m => [m, {type: 'Land', nomad: false, start: ''}]), // Städte, Mauern, Markt beim Start
+  ...['Acropolis', 'Arabia', 'Arena', 'Atacama', 'Black Forest', 'Border Dispute', 'Budapest', 'Crownwood', 'Enclosed', 'Fortified Clearing', 'Fortress', 'Ghost Lake', 'Glade',
+    'Gold Rush', 'Golden Pit', 'Graveyards', 'Haboob', 'Hideout', 'Highland', 'Lombardia', 'Marketplace', 'Oasis', 'Runestones', 'Valley'].map(m => [m, {type: 'Land', nomad: false}]),
   ...['African Clearing', 'Land Nomad', 'Steppe'].map(m => [m, {type: 'Land', nomad: true}]),
   ['Nomad', {type: '', nomad: true}],
   ...['Baltic', 'Islands', 'Migration', 'Northern Isles', 'Team Islands'].map(m => [m, {type: 'Wasser', nomad: false}]),
@@ -278,56 +274,43 @@ const MAP_INFO = Object.fromEntries([
 ].sort((a, b) => a[0].localeCompare(b[0])));
 const MAPS = Object.keys(MAP_INFO);
 // Eingebaute Map-Karten (B1): nur belegte Angaben, Quellen je Karte. Eigene Karten aus dem Dialog haben Vorrang.
+// Begriffe wie in den deutschen Spieltexten (plan.md R5): Nutztiere, Beerensträucher, Küstenfische, Wildschweine.
 const MAP_CARDS = {
   'African Clearing': {checked: '2026-12-04', start: 'nomad',
     facts: ['Nomad-Start: kein Dorfzentrum, kein Späher, drei verstreute Dorfbewohner.',
       'Dafür zusätzlich 275 Holz und 100 Stein für das erste Dorfzentrum.',
       'An allen vier Kartenrändern rund 10 Felder dicker Wald.',
       'Innen offene Fläche, nur kleine Baumgruppen mit 5 bis 10 Bäumen.',
-      'Viele kleine Teiche mit je rund 4 Uferfischen à 200 Nahrung. Kein Seekrieg.',
-      'Keine Beerenbüsche, keine Raubtiere.',
-      'Jagd: Zebras. Zum Locken (wehren sich wie Eber), je nach Spiel: Elefanten, Nashörner, Warzenschweine oder Buschschweine. Herdentiere: Schafe oder Ziegen.',
+      'Viele kleine Teiche mit je rund 4 Küstenfischen à 200 Nahrung. Kein Seekrieg.',
+      'Keine Beerensträucher, keine Raubtiere.',
+      'Jagd: Zebras. Wehrhafte Tiere zum Locken wie Wildschweine, je nach Spiel: Elefanten, Nashörner, Warzenschweine oder Buschschweine. Nutztiere: Schafe oder Ziegen.',
       'Gold und Stein reichlich über die Map verteilt.'],
     tips: ['Dorfzentrum sofort bauen, sobald ein brauchbarer Platz gefunden ist. Nicht herumirren.',
       'Guter Platz: ein Teich nahe am Wald des Kartenrands.',
       'Ein weit entfernter Dorfbewohner baut am Wald ein Holzfällerlager und arbeitet dort.',
       'Direkt nach dem Dorfzentrum ein Haus.',
-      'Jagdtiere und Uferfische zuerst nutzen, Herdentiere zum Erkunden einsetzen.',
+      'Jagdtiere und Küstenfische zuerst nutzen, Nutztiere zum Erkunden einsetzen.',
       'Späher-Rush funktioniert auf allen Spielstärken.'],
-    sources: ['Map-Skript AfricanClearing.rms und F_seasons.inc (Spielordner, Dateistand 03.10.2026): nomad_resources, Randwald, Teiche, Uferfische, keine Beeren, keine Raubtiere, Tiere',
-      'https://note.com/orehaoreha1/n/n76e1ae51fc83 (Randwald, Baumgruppen, Teiche, Uferfische, Gold und Stein, Platz, Holzfällerlager)',
+    sources: ['Map-Skript AfricanClearing.rms und F_seasons.inc (Spielordner, Dateistand 03.10.2026): nomad_resources, Randwald, Teiche, Küstenfische, keine Beeren, keine Raubtiere, Tiere',
+      'https://note.com/orehaoreha1/n/n76e1ae51fc83 (Randwald, Baumgruppen, Teiche, Küstenfische, Gold und Stein, Platz, Holzfällerlager)',
       'https://sitaux.com/african-clearing/ (Platz am Teich nahe dem Randwald, Haus sofort, Jagd und Fische zuerst, Späher-Rush)',
       'https://ageofempires.fandom.com/wiki/Nomad_(map) (Nomad-Start, +275 Holz, +100 Stein; laut Auftrag, Abruf am 04.12.2026 gesperrt)']}
 };
-// Start-Vorlagen (C1): feste Schritte für den Start, der Chat übernimmt sie in den SPRECHTEXT (Regel 4). Geprüft 04.12.2026, plan.md S1–S3.
+// Start-Vorlagen (C1): nur Schritte, die von der Map abhängen; der Chat übernimmt sie unter **Start:** im Abschnitt MAP (Regel 4).
+// Allgemeines wie „Dorfzentrum ohne Pause“ steht als Erinnerung im Ausgabeformat. Geprüft 04.12.2026, plan.md S1, S2, S4.
 const START_TEMPLATES = {
   // Allgemein für Nomad-Starts; Ortsangaben (Teich, Tiere) kommen aus der Map-Karte. Grundlage: Auftrag Prompt v2 (C1), note.com und sitaux.com zu African Clearing
   nomad: {title: 'NOMAD', steps: [
     'Die Dorfbewohner finden und dabei die Umgebung ansehen.',
     'Die zwei nächsten Dorfbewohner bauen sofort gemeinsam das Dorfzentrum, nahe an Nahrung und Holz.',
     'Der dritte baut ein Haus und hilft dann am Dorfzentrum. Ist er weit weg: Holzfällerlager am Wald, dort Holz sammeln.',
-    'Sobald das Dorfzentrum steht: ohne Pause Dorfbewohner ausbilden.',
-    'Erste neue Dorfbewohner an die nächste Nahrung, danach ins Holz.',
-    'Zweites Haus bauen, bevor das Bevölkerungslimit erreicht ist.',
-    'Herdentiere zum Dorfzentrum holen und dabei erkunden. Wehrhafte Tiere nur mit mehreren Dorfbewohnern angreifen.']},
-  // Standard-Start auf Land (Dorfzentrum, Späher, drei Dorfbewohner), vereinfacht nach der 18-Dorfbewohner-Eröffnung in
-  // https://ageofempires.substack.com/p/aoe2-scout-rush-guide (Abruf 04.12.2026)
-  land: {title: 'STANDARD LAND', steps: [
-    'Das Dorfzentrum bildet ohne Pause Dorfbewohner aus. Der Späher sucht die Schafe.',
-    'Die drei Dorfbewohner bauen zwei Häuser und gehen dann an die Schafe beim Dorfzentrum.',
-    'Dorfbewohner 4 bis 6 an die Schafe.',
-    'Dorfbewohner 7 lockt den ersten Eber zum Dorfzentrum.',
-    'Dorfbewohner 8 und 9 bauen ein Holzfällerlager und sammeln Holz.',
-    'Dorfbewohner 10 baut ein Haus und lockt den zweiten Eber. Dorfbewohner 11 und 12 an den Eber.',
-    'Dorfbewohner 13 baut eine Mühle an den Beeren, 14 und 15 sammeln Beeren.',
-    'Dorfbewohner 16 und 17 an Eber oder Schafe, 18 ins Holz.',
-    'Webstuhl erforschen, dann mit 500 Nahrung in die Feudalzeit.']}
+    'Nutztiere zum Dorfzentrum holen und dabei erkunden. Wehrhafte Tiere nur mit mehreren Dorfbewohnern angreifen.']}
 };
 const mapInfo = m => MAP_INFO[m] || (m && MAP_INFO[MAPS.find(x => mapKey(x) === mapKey(m))]) || null;
-// Auswahl (C2): Karte → Map-Eintrag → Nomad/Land; '' = keine Vorlage
+// Auswahl (C2): Karte → Map-Eintrag → Nomad-Start; '' = keine Vorlage
 function startTemplate(m) {
   const c = builtinCard(m), i = mapInfo(m);
-  const k = c && 'start' in c ? c.start : i && 'start' in i ? i.start : i && i.nomad ? 'nomad' : i && i.type === 'Land' ? 'land' : '';
+  const k = c && 'start' in c ? c.start : i && 'start' in i ? i.start : i && i.nomad ? 'nomad' : '';
   return START_TEMPLATES[k] || null;
 }
 const mapTags = m => { const i = mapInfo(m); return i ? [i.type || 'Typ unbekannt', ...(i.nomad ? ['Nomad-Start'] : [])].join(', ') : 'Typ unbekannt'; };
@@ -349,6 +332,10 @@ const NAME_FIX = {
 };
 // Bonustexte, die dasselbe anders nennen als die Namensliste (A2): dort durch den einen Namen ersetzen. „Wehrkirche“ steht nur bei den Armeniern.
 const HELP_ALIAS = {de: {'Wehrkirche': 'Befestigte Kirche'}};
+// Völker- und Gebäudetexte vorlesbar schreiben, nur die Schreibweise (plan.md R3): jede Schrägstrich-Reihe mit „und“ („10/15/20 %“ → „10, 15 und 20 %“,
+// „Feudal-/Ritter-/Imperialzeit“ → „Feudal-, Ritter- und Imperialzeit“, „+1 Nahkampf/+1 …“ → „+1 Nahkampf und +1 …“), „LP“ → „Lebenspunkte“, „gg.“ → „gegen“.
+// Geprüft mit allen 56 deutschen Völkertexten (04.12.2026): Schrägstriche stehen dort nur für „und“. Englisch folgt mit U10.
+const HELP_SPEAK = {de: t => slashes(t, true).replace(/\bLP\b/g, 'Lebenspunkte').replace(/\bgg\.\s*/g, 'gegen ')};
 // Gebäude, die ein Volk durch ein eigenes ersetzt – kein Nachteil
 const REPLACED = [
   {by: 'B1734', of: ['B68']},                  // Gutshof → Mühle (Polen)
@@ -386,6 +373,18 @@ async function copyText(t) {
     document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (_) {} ta.remove(); return ok;
   }
 }
+// „a, b und c“
+const andList = a => a.length > 1 ? `${a.slice(0, -1).join(', ')} und ${a[a.length - 1]}` : a[0] || '';
+// Schrägstrich-Reihen vorlesbar (plan.md R3). all: jede Reihe mit „und“ (Völkertexte). Sonst „und“ nur bei Zahlenreihen („10/15/20“),
+// Wortreihen mit Bindestrich („Feudal-/Ritterzeit“) und „X/+1 Y“, der Rest mit „oder“ (Chat-Antworten: „Flanke/Pocket“).
+// Ein Zeilenumbruch nach dem Schrägstrich gehört zur Reihe (Völkertexte: „Feudal-/<br>Ritter-/Imperialzeit“).
+function slashes(t, all) {
+  return String(t).replace(/\/[ \t]*\n[ \t]*/g, '/').replace(/[^\s/]+(?:[ \t]*\/[ \t]*[^\s/]+)+/g, m => {
+    const p = m.split(/[ \t]*\/[ \t]*/);
+    const und = all || p.every(x => /^[+\-−]?\d/.test(x)) || p.slice(0, -1).some(x => x.endsWith('-')) || p.slice(1).every(x => /^[+\-−]\d/.test(x));
+    return und ? andList(p) : p.join(' oder ');
+  }).replace(/\s*\/\s*/g, all ? ' und ' : ' oder ');
+}
 
 // ---------- Daten verarbeiten (aoe2techtree) ----------
 function cleanText(s) {
@@ -407,10 +406,11 @@ function joinLabel(raw, bold) {
   }
   return out;
 }
-// Hilfetext eines Gebäudes ohne „X bauen (‹cost›)“, Weiterentwicklungen und Platzhalter
+// Hilfetext eines Gebäudes ohne „X bauen (‹cost›)“, Weiterentwicklungen und Platzhalter; fehlender Schlusspunkt wird ergänzt (plan.md R6)
 function buildingHelp(h) {
   h = String(h || '').replace(/\\n/g, '\n').split(/‹DEFAULT›|<DEFAULT>/)[0].replace(/^[\s\S]*?<br\s*\/?>/i, '').replace(/<i>\s*(Weiterentwicklungen|Upgrades)[\s\S]*?<\/i>/gi, '');
-  return cleanText(h).replace(/\s+/g, ' ').trim();
+  const t = cleanText(h).replace(/\s+/g, ' ').trim();
+  return t && !/[.!?]$/.test(t) ? t + '.' : t;
 }
 // Spezialtechnologien: erst Ritterzeit, dann Imperialzeit – bei allen 56 Völkern mit den Baumdateien von aoe2techtree geprüft (plan.md D12)
 function techAges(help, ages) {
@@ -480,6 +480,7 @@ function processTechtree(data, strs, source) {
       for (const f of fixNames) help = help.replace(new RegExp(`(?<![\\p{L}-])${reEsc(f)}(?![\\p{L}])`, 'giu'), f); // nur Groß-/Kleinschreibung angleichen
       for (const [a, b] of Object.entries(HELP_ALIAS[l] || {})) help = help.replace(new RegExp(`(?<![\\p{L}-])${reEsc(a)}(?![\\p{L}])`, 'gu'), b);
       help = help.replace(/,(?=\p{L})/gu, ', '); // fehlendes Leerzeichen nach Komma (Tataren: „Linie,Steppenlanzenreiter“)
+      const say = HELP_SPEAK[l] || (t => t); help = say(help);
       const missing = groups.map(g => g.b
         ? {n: `${g.b.label[l] || g.b.label.en}${g.items.length ? ` (${list(g.items).join(', ')})` : ''}`, grp: 1}
         : {n: l === 'de' ? `${nm(g.line[0])}-Linie (${nm(g.line[0])} bis ${nm(g.line.at(-1))})` : `${nm(g.line[0])} line (${nm(g.line[0])} to ${nm(g.line.at(-1))})`, grp: 1});
@@ -487,13 +488,14 @@ function processTechtree(data, strs, source) {
       for (const k of miss) { const x = nm(k); if (x && !seen.has(x)) { seen.add(x); missing.push(NAVAL.has(k) ? {n: x, sea: 1} : {n: x}); } }
       const rare = []; seen.clear();
       for (const k of rareIds) { const x = nm(k); if (x && !seen.has(x)) { seen.add(x); rare.push(NAVAL.has(k) ? {n: x, sea: 1} : {n: x}); } }
-      const replaced = repl.map(r => ({from: list(r.of), to: r.to ? r.to[l] || r.to.en : nm(r.by)}));
-      const buildings = ownB.map(k => { const e = entry(k), t = buildingHelp(S[String(+e.LanguageNameId + 21000)]); return t && nm(k) ? (NAVAL.has(k) ? {n: nm(k), text: t, sea: 1} : {n: nm(k), text: t}) : null; }).filter(Boolean);
+      // none: nichts tritt an die Stelle (Hunnen: Haus nicht nötig)
+      const replaced = repl.map(r => r.to ? {from: list(r.of), to: r.to[l] || r.to.en, none: 1} : {from: list(r.of), to: nm(r.by)});
+      const buildings = ownB.map(k => { const e = entry(k), t = say(buildingHelp(S[String(+e.LanguageNameId + 21000)])); return t && nm(k) ? (NAVAL.has(k) ? {n: nm(k), text: t, sea: 1} : {n: nm(k), text: t}) : null; }).filter(Boolean);
       rec[l] = {name: cleanName(S[String(c.name_string_id)] || '') || key, help, replaced, missing: missing.slice(0, 40), rare: rare.slice(0, 25), buildings};
     }
     civs[key] = rec;
   }
-  return {v: 2, source, fetchedAt: new Date().toISOString(), langs, civs};
+  return {v: 3, source, fetchedAt: new Date().toISOString(), langs, civs};
 }
 function diffData(o, nw) {
   if (!o || !o.civs) return null;
@@ -512,9 +514,9 @@ function detectLang(S, data) {
 }
 
 // ---------- Zustand ----------
-// Nur bekannte Schlüssel übernehmen (Spieluhr-Einstellungen speed/coachVoice sind entfallen, plan.md Z1)
+// Nur bekannte Schlüssel übernehmen (entfallen: Spieluhr speed/coachVoice, plan.md Z1; Tempo feudal/castle, Z3)
 let settings = Object.assign({}, DEFAULTS, Object.fromEntries(Object.entries(store.get(LS.settings, {}) || {}).filter(([k]) => k in DEFAULTS)));
-let civData = store.get(LS.data, null); if (!civData || !civData.civs || civData.v !== 2) civData = null; // altes Format (v1): einmal neu laden
+let civData = store.get(LS.data, null); if (!civData || !civData.civs || civData.v !== 3) civData = null; // älteres Format: einmal neu laden (plan.md D17)
 let cards = store.get(LS.cards, {}); if (!cards || typeof cards !== 'object') cards = {};
 let game = Object.assign({map: '', mode: '1v1', pos: 'flank', own: [''], enemy: ['']}, store.get(LS.game, {}));
 if (!MODES.includes(game.mode)) game.mode = '1v1';
@@ -662,7 +664,6 @@ function buildPrompt() {
   const L = [];
   L.push('Du bist mein Coach für Age of Empires II: Definitive Edition.');
   L.push(`Über mich: ${settings.level}. Das Spiel beginnt gerade. Ich höre und lese deine Antwort, während ich die ersten Minuten spiele – also knapp und konkret.`);
-  L.push(`Mein Tempo (Spieluhr): Feudalzeit meist bei etwa ${settings.feudal} Minuten, Ritterzeit bei etwa ${settings.castle} Minuten.`);
   L.push('', '# SPIEL');
   L.push(`- Modus: ${game.mode}`);
   L.push(`- Map: ${game.map ? `${game.map} (${mapTags(game.map)})` : 'unbekannt'}`);
@@ -692,9 +693,10 @@ function buildPrompt() {
       const bld = dry(D.buildings), repl = D.replaced || [], miss = dry(D.missing), rare = dry(D.rare);
       if (bld.length) L.push('', 'Gebäude:', ...bld.map(b => `• ${b.n}: ${b.text}`));
       if (repl.length || miss.length || rare.length) L.push('', 'Aus dem Tech Tree abgeleitet:');
-      if (repl.length) L.push(`- Ersetzt (kein Nachteil): ${repl.map(r => `${r.from.join(', ')} → ${r.to}`).join('; ')}`);
+      // Vorlesbar ohne Pfeil (R3): „Mühle durch Gutshof“, „Haus nicht nötig“
+      if (repl.length) L.push(`- Ersetzt (kein Nachteil): ${repl.map(r => `${andList(r.from)} ${r.none ? r.to : `durch ${r.to}`}`).join('; ')}`);
       if (miss.length) { const g = miss.filter(x => x.grp).map(x => x.n), r = miss.filter(x => !x.grp).map(x => x.n); L.push(`- Fehlt (haben die meisten Völker): ${[...g, ...(r.length ? [r.join(', ')] : [])].join('; ')}`); }
-      if (rare.length) L.push(`- Seltenere Einheiten/Gebäude, die dieses Volk hat: ${rare.map(x => x.n).join(', ')}`);
+      if (rare.length) L.push(`- Seltenere Einheiten und Gebäude, die dieses Volk hat: ${rare.map(x => x.n).join(', ')}`);
     } else {
       L.push('', `## ${civTitle(v)} – KEINE GEPRÜFTEN DATEN`, 'Dieses Volk fehlt in meiner Datenquelle (vermutlich neu oder ein Tippfehler).');
     }
@@ -704,33 +706,37 @@ function buildPrompt() {
     'Völkerspezifische Fakten (Boni, Spezialeinheiten, Technologien, Gebäude, Teamboni, fehlende Upgrades) nur aus den VÖLKER-FAKTEN übernehmen. Nichts ergänzen, was dort nicht steht – dein Gedächtnis zu einzelnen Völkern kann veraltet sein. „Ersetzt“ ist kein Nachteil.',
     'Für Völker mit „KEINE GEPRÜFTEN DATEN“: Wenn du eine Websuche hast, schlag die aktuellen Boni nach (z. B. Liquipedia oder das Age-of-Empires-Wiki). Sonst bleib bei diesem Volk allgemein und markiere es einmal mit „(ungeprüft)“, ohne weitere Erklärung.',
     'Map-Fakten nur aus der MAP-KARTE. Gibt es keine MAP-KARTE, nenne nur den Map-Typ aus SPIEL und sage sonst nichts über die Map.',
-    st ? 'Den Start im SPRECHTEXT baust du aus der START-VORLAGE: dieselben Schritte in derselben Reihenfolge. Konkrete Angaben aus der MAP-KARTE (Ort, Tiere) darfst du einsetzen. Ändere einen Schritt nur, wenn ein Bonus aus den VÖLKER-FAKTEN es verlangt. Erfinde keine Schritte.'
-      : 'Für diese Map gibt es keine START-VORLAGE: Beschreibe den Start nur mit wenigen, allgemein gültigen Schritten (ohne Pause Dorfbewohner, Häuser rechtzeitig, Nahrung und Holz) und erfinde keine Map-Details.',
-    'Allgemeines Spielwissen darfst du nutzen: Konter, typische Timings, Build-Order-Typen.',
-    (team ? 'Berücksichtige ausdrücklich meine Position und die meiner Verbündeten (Flanke/Pocket).' : 'In diesem Modus gibt es keine Flanke und keine Pocket-Position – verwende diese Begriffe nicht.')
+    st ? 'Den Start unter **Start:** im Abschnitt MAP baust du aus der START-VORLAGE: dieselben Schritte in derselben Reihenfolge, je Schritt ein Stichpunkt. Konkrete Angaben aus der MAP-KARTE (Ort, Tiere) darfst du einsetzen. Ändere einen Schritt nur, wenn ein Bonus aus den VÖLKER-FAKTEN es verlangt. Erfinde keine Schritte.'
+      : 'Für diese Map gibt es keine START-VORLAGE: Unter **Start:** im Abschnitt MAP steht nur die Erinnerung, keine Build-Order und keine allgemeinen Schritte. Was aus der MAP-KARTE für den Start folgt, gehört in die Stichpunkte davor.',
+    'Allgemeines Spielwissen darfst du nutzen: Konter, Build-Order-Typen.',
+    (team ? 'Berücksichtige ausdrücklich meine Position und die meiner Verbündeten (Flanke oder Pocket).' : 'In diesem Modus gibt es keine Flanke und keine Pocket-Position – verwende diese Begriffe nicht.')
       + (n > 1 ? ' Teamboni wirken für alle Spieler des jeweiligen Teams.' : ''),
-    'Die Pläne müssen für mich machbar sein: genau ein Hauptplan, dazu ein klarer Auslöser für einen Wechsel. Kein Profi-Micro.',
-    'Alle Zeitangaben passen zu meinem Tempo, nicht zu Profi-Timings.',
+    'Alles muss für mich machbar sein: genau ein Hauptplan (KERN, Zeile „Plan“), ein klarer Auslöser für einen Wechsel (GEGNER-ERWARTUNG), kein Profi-Micro.',
+    'Keine Minuten- oder Uhrzeitangaben. Zeitpunkte nur über Zeitalter oder Ereignisse, zum Beispiel „sobald das zweite Haus steht“.',
     'Antworte auf Deutsch. Einheiten-, Gebäude- und Technamen wie in den VÖLKER-FAKTEN. Keine Tabellen, keine Codeblöcke, kein Text vor der ersten Überschrift.',
-    ['Stil: Alle Abschnitte außer SPRECHTEXT und KERN bestehen nur aus Stichpunkten (- …), dazu die unten verlangten Unterüberschriften und Zwischentitel. Stichpunkte im Telegrammstil: ein Gedanke, höchstens etwa 12 Wörter, keine Einleitung, kein Fazit, keine Wiederholungen. Für alle Abschnitte gilt:',
+    ['Stil: Alle Abschnitte außer KERN bestehen nur aus Stichpunkten (- …), dazu die unten verlangten Unterüberschriften und Zwischentitel. Stichpunkte im Telegrammstil: ein Gedanke, höchstens etwa 12 Wörter, keine Einleitung, kein Fazit. Für alle Abschnitte gilt:',
+      '   - Keine Wiederholungen, auch nicht zwischen den Abschnitten: Jeder Abschnitt wird einzeln vorgelesen und lässt sich wiederholen.',
       '   - Keine Quellenverweise: kein „laut …“, „gemäß den Daten“ oder „in den VÖLKER-FAKTEN steht“, keine Links, keine Fußnoten.',
-      '   - Keine Absicherungen und Füllwörter: kein „wahrscheinlich“, „vermutlich“, „möglicherweise“, „könnte“, „es ist zu erwarten“, „ich empfehle“. Ich weiß, dass das Vorschläge und Einschätzungen einer KI sind. Einzige Ausnahme ist die Markierung „(ungeprüft)“, nicht im SPRECHTEXT.',
-      '   - Direkt formulieren: „Späher ab Minute 9“ statt „Der Gegner wird wahrscheinlich ab etwa Minute 9 mit Spähern angreifen“. Echte Bedingungen („Wenn er mauert: …“) sind erlaubt.'],
+      '   - Keine Absicherungen und Füllwörter: kein „wahrscheinlich“, „vermutlich“, „möglicherweise“, „könnte“, „es ist zu erwarten“, „ich empfehle“. Ich weiß, dass das Vorschläge und Einschätzungen einer KI sind. Einzige Ausnahme ist die Markierung „(ungeprüft)“.',
+      '   - Direkt formulieren: „Späher-Angriff in der Feudalzeit“ statt „Der Gegner wird wahrscheinlich in der Feudalzeit mit Spähern angreifen“. Echte Bedingungen („Wenn er mauert: …“) sind erlaubt.'],
     'Wenn ich später „Update: …“ schreibe (zum Beispiel, welche Gegner ich gesichtet habe), antworte nur mit drei kurzen, vorlesbaren Sätzen: was sich ändert, was ich jetzt tue, worauf ich achte.',
     'Alle Abschnitte außer KERN werden mir vorgelesen: keine Pfeile, keine Schrägstriche, keine Abkürzungen. Schreib aus, was gesprochen werden soll.'
   ];
   L.push('', '# REGELN');
   R.forEach((r, i) => { const [first, ...rest] = [].concat(r); L.push(`${i + 1}. ${first}`, ...rest); });
+  // Kapitel (plan.md U16): Map, mein Volk, Verbündete, unsere Kombi, Gegner, Gegner-Kombi, Gegner-Erwartung; im 1v1 Matchup statt der Kombis
   L.push('', '# AUSGABEFORMAT (genau diese Überschriften in dieser Reihenfolge)');
-  L.push('## SPRECHTEXT', `Wird mir vorgelesen, 150 bis 250 Wörter. Kurze, ganze Sätze ohne Listen, Klammern, Symbole und Abkürzungen. Reihenfolge: die Map in einem Satz, mein Start, mein Plan für die Zeit danach, die größte Gefahr, eine Sache für später, zum Schluss die Zusammenfassung meines Starts. ${st ? 'Mein Start sind alle Schritte der START-VORLAGE, in derselben Reihenfolge, ohne Uhrzeiten.' : 'Mein Start sind alle konkreten Schritte der ersten fünf Spielminuten, in der Reihenfolge, in der ich sie ausführe, ohne Uhrzeiten.'} Die Zusammenfassung beginnt in einer neuen Zeile mit genau diesem Satz, nicht als Überschrift: „Zusammenfassung für die ersten fünf Minuten.“ Danach die Schritte meines Starts noch einmal in derselben Reihenfolge, in höchstens fünf sehr kurzen Sätzen, nichts Neues. Damit endet der SPRECHTEXT.`);
   L.push('## KERN', 'Genau drei Zeilen:', 'Map: …', 'Plan: …', 'Achtung: …');
-  L.push('## MAP', '2 bis 4 Stichpunkte: was die Map für genau dieses Spiel bedeutet.');
-  L.push('## GEGNER', `${n === 1 ? 'Für das Gegnervolk' : 'Pro Gegnervolk eine Unterüberschrift (###)'} mit höchstens drei Stichpunkten: Stärken, Schwächen, worauf ich achten muss.`);
-  L.push('## MEIN TEAM', n === 1 ? 'Mein Volk: höchstens drei Stichpunkte zu Stärken, Schwächen und meiner Rolle in diesem Matchup.' : 'Zuerst mein Volk, dann die Verbündeten, je eine Unterüberschrift (###) mit höchstens drei Stichpunkten: Stärken, Schwächen, Rolle in diesem Spiel.');
-  L.push('## SYNERGIEN UND SCHWACHSTELLEN', n === 1 ? 'Das Matchup: wo ich im Vorteil bin und wo der Gegner im Vorteil ist, je 2 bis 3 Stichpunkte.' : '**Wir:** Synergien (inklusive Teamboni) und Schwachstellen unserer Kombination.\n**Gegner:** Synergien und Schwachstellen ihrer Kombination.');
-  L.push('## PLAN', 'Mein Plan nach Zeitaltern, je ein Zwischentitel (**Dunkle Zeit:**, **Feudalzeit:**, **Ritterzeit:**, **Imperialzeit:**) mit 1 bis 3 Stichpunkten. Mindestens zwei Stichpunkte sind Wirtschafts-Checks (Dorfbewohner, Häuser, Weiterentwicklungen). '
-    + (n > 1 ? 'Danach der Zwischentitel **Wechsel und Team:** mit einem Stichpunkt „Wechsel: Wenn …, dann …“ und einem Stichpunkt zum Teamplan.' : 'Danach der Zwischentitel **Wechsel:** mit einem Stichpunkt „Wenn …, dann …“.'));
-  L.push('## GEGNER-ERWARTUNG', `Was ${n === 1 ? 'der Gegner' : 'das gegnerische Team'} vorhat und woran ich es früh erkenne, 2 bis 4 Stichpunkte.`);
+  L.push('## MAP', `Zuerst höchstens 4 Stichpunkte: was die Map für genau dieses Spiel bedeutet und was daraus folgt, zum Beispiel wo das Dorfzentrum hinkommt. Dann der Zwischentitel **Start:** mit ${st ? 'den Schritten der START-VORLAGE und danach ' : ''}genau einem Stichpunkt als Erinnerung: Das Dorfzentrum bildet ohne Pause Dorfbewohner aus, Häuser stehen rechtzeitig (angepasst, falls ein Bonus meines Volkes das ändert). Das ist der letzte Stichpunkt.`);
+  L.push('## MEIN VOLK', `3 bis 5 Stichpunkte: Stärken, Schwächen, was mein Volk auf dieser Map nutzt, ${n > 1 ? 'meine Rolle im Team' : 'womit ich spiele'}.`);
+  if (n > 1) {
+    L.push('## VERBÜNDETE', 'Pro Verbündetem eine Unterüberschrift (###) mit höchstens drei Stichpunkten: Stärken, Schwächen, Rolle in diesem Spiel.');
+    L.push('## UNSERE KOMBI', '2 bis 4 Stichpunkte: was unsere Völker zusammen stark macht (inklusive Teamboni) und wo unsere Lücken sind. Nur das Zusammenspiel, keine Boni einzelner Völker wiederholen.');
+  }
+  L.push('## GEGNER', `${n === 1 ? 'Für das Gegnervolk höchstens drei Stichpunkte' : 'Pro Gegnervolk eine Unterüberschrift (###) mit höchstens drei Stichpunkten'}: Stärken, Schwächen, womit ich es kontere.`);
+  if (n > 1) L.push('## GEGNER-KOMBI', '2 bis 4 Stichpunkte: was ihre Völker zusammen stark macht (inklusive Teamboni) und wo ihre Lücken sind. Nur das Zusammenspiel, keine Boni einzelner Völker wiederholen.');
+  else L.push('## MATCHUP', '2 bis 4 Stichpunkte: wo ich im Vorteil bin und wo der Gegner im Vorteil ist.');
+  L.push('## GEGNER-ERWARTUNG', `3 bis 5 Stichpunkte: was ${n === 1 ? 'der Gegner' : 'das gegnerische Team'} in welchem Zeitalter bringt und woran ich es früh erkenne. Der letzte Stichpunkt hat die Form „Wenn …, dann …“: was ich umstelle, sobald ich es sehe.`);
   return L.join('\n');
 }
 function promptWarnings() {
@@ -773,17 +779,17 @@ function guessMapName(file) {
 }
 
 // ---------- Antwort parsen und anzeigen ----------
+// Abschnitte laut Ausgabeformat (plan.md §5.4); alles andere (auch SPRECHTEXT, PLAN, ZEITPLAN aus älteren Antworten) ist ein unbekannter Abschnitt
 function sectionId(t) {
   const u = t.toUpperCase().replace(/[^A-ZÄÖÜ]/g, '');
-  if (u.startsWith('SPRECH')) return 'speech'; if (u === 'KERN') return 'core';
-  if (u.startsWith('GEGNERERWART')) return 'expect'; if (u.startsWith('GEGNER')) return 'enemy';
-  if (u.startsWith('MEINTEAM') || u === 'TEAM') return 'team'; if (u.startsWith('SYNERG')) return 'syn';
-  if (u.startsWith('PLAN')) return 'plan';
+  if (u === 'KERN') return 'core';
   if (u === 'MAP' || u.startsWith('KARTE')) return 'map';
-  if (u.startsWith('ZEITPLAN')) return 'timeline';
+  if (u.startsWith('MEINVOLK')) return 'civ'; if (u.startsWith('VERBÜNDET')) return 'allies'; if (u.startsWith('UNSEREKOMBI')) return 'ours';
+  if (u.startsWith('GEGNERERWART')) return 'expect'; if (u.startsWith('GEGNERKOMBI')) return 'theirs'; if (u.startsWith('GEGNER')) return 'enemy';
+  if (u.startsWith('MATCHUP')) return 'matchup';
   return null;
 }
-const EXACT = ['SPRECHTEXT', 'KERN', 'MAP', 'GEGNER', 'MEINTEAM', 'SYNERGIENUNDSCHWACHSTELLEN', 'PLAN', 'GEGNERERWARTUNG', 'ZEITPLAN'];
+const EXACT = ['KERN', 'MAP', 'MEINVOLK', 'VERBÜNDETE', 'UNSEREKOMBI', 'GEGNER', 'GEGNERKOMBI', 'MATCHUP', 'GEGNERERWARTUNG'];
 function parseAnswer(txt) {
   const secs = []; let cur = {id: 'pre', title: '', lines: []};
   for (const ln of String(txt).replace(/\r/g, '').split('\n')) {
@@ -798,53 +804,6 @@ function parseAnswer(txt) {
   }
   secs.push(cur);
   return secs.map(s => ({id: s.id, title: s.title, text: s.lines.join('\n').trim()})).filter(s => s.text || s.id !== 'pre');
-}
-// Alter ZEITPLAN (Antworten vor Z1): kein eigenes Kapitel, sondern in den PLAN einsortieren (plan.md Z2).
-// Einträge, die ein PLAN-Block schon sagt, entfallen; die übrigen kommen als „Minute X: …“ in den Block
-// des Zeitalters, in dem ich laut Tempo gerade bin (ab Ritterzeit-Minute: Ritterzeit).
-const AGES = ['Dunkle Zeit', 'Feudalzeit', 'Ritterzeit', 'Imperialzeit'];
-const STOP = new Set('aber alle auch dann danach dass dein deine deinem deinen deiner dich eine einem einen einer eines jetzt mehr nicht noch oder schon sich sobald sofort wenn werden wird'.split(' '));
-function stems(t) { return new Set((String(t).toLowerCase().match(/[a-zäöüß]+/g) || []).filter(w => w.length >= 4 && !STOP.has(w)).map(w => w.slice(0, 5))); }
-function foldTimeline(secs, tempo) {
-  const tl = secs.find(s => s.id === 'timeline');
-  if (!tl) return secs;
-  const out = secs.filter(s => s.id !== 'timeline');
-  const plan = out.find(s => s.id === 'plan') || {id: 'plan', title: 'PLAN', text: ''};
-  // PLAN in Blöcke teilen: Vorspann (-1), Zeitalter (0–3), sonstige Zwischentitel wie „Wechsel und Team“ (4)
-  const blocks = [{rank: -1, lines: []}];
-  for (const ln of plan.text.split('\n')) {
-    const m = ln.match(/^\s*(?:#{1,4}\s*([^#]+?)\s*#*\s*$|\*\*\s*([^*]+?)\s*\*\*)/);
-    if (!m) { blocks[blocks.length - 1].lines.push(ln); continue; }
-    const t = norm(m[1] || m[2]), a = [/^dunkle/, /^feudal/, /^ritter/, /^imperial/].findIndex(r => r.test(t));
-    blocks.push({rank: a >= 0 ? a : 4, lines: [ln]});
-  }
-  const known = blocks.map(b => ({rank: b.rank, st: stems(b.lines.join(' '))}));
-  const add = [[], [], [], []]; let age = 0;
-  for (const raw of tl.text.split('\n')) {
-    const t = raw.replace(/^\s*[-*•]\s*/, '').replace(/\*\*/g, '').trim(); if (!t) continue;
-    const m = t.match(/^(\d{1,2}):(\d{2})\s*(?:[|–—:-]\s*)?(.*)$/);
-    if (m) { const min = +m[1] + m[2] / 60; age = min >= tempo.castle ? 2 : min >= tempo.feudal ? 1 : 0; }
-    const text = m ? m[3].trim() : t, st = stems(text);
-    // Schon gesagt = mindestens 60 % der Wortstämme stehen in einem Block desselben oder eines Nachbar-Zeitalters
-    // (Tempo kann um ein Zeitalter danebenliegen) oder in einem Block ohne Zeitalter
-    const said = k => (k.rank < 0 || k.rank > 3 || Math.abs(k.rank - age) <= 1) && [...st].filter(w => k.st.has(w)).length / st.size >= .6;
-    if (!text || (st.size && known.some(said))) continue;
-    add[age].push(`- ${m ? `Minute ${+m[1]}: ` : ''}${text}`);
-  }
-  add.forEach((items, a) => {
-    if (!items.length) return;
-    const b = blocks.find(x => x.rank === a);
-    if (b) { const i = b.lines.map(l => !!l.trim()).lastIndexOf(true) + 1; b.lines.splice(i, 0, ...items); return; }
-    // Block fehlt: nach dem letzten früheren Zeitalter, sonst vor dem ersten späteren, sonst vor „Wechsel …“
-    const ages = blocks.map((x, i) => x.rank >= 0 && x.rank < 4 ? i : -1).filter(i => i >= 0);
-    const before = ages.filter(i => blocks[i].rank < a), after = ages.filter(i => blocks[i].rank > a);
-    const other = blocks.findIndex(x => x.rank === 4);
-    const at = before.length ? before[before.length - 1] + 1 : after.length ? after[0] : other >= 0 ? other : blocks.length;
-    blocks.splice(at, 0, {rank: a, lines: [`**${AGES[a]}:**`, ...items]});
-  });
-  plan.text = blocks.map(b => b.lines.join('\n').trim()).filter(Boolean).join('\n\n');
-  if (plan.text && !out.includes(plan)) out.push(plan);
-  return out;
 }
 function inline(s) { return esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/`([^`]+)`/g, '<code>$1</code>'); }
 function md(t) {
@@ -861,13 +820,13 @@ function md(t) {
   }
   close(); return html;
 }
-const SEC_TITLES = {map: 'Map', enemy: 'Gegner', team: 'Mein Team', syn: 'Synergien & Schwachstellen', plan: 'Plan', expect: 'Gegner-Erwartung', speech: 'Sprechtext'};
-// Gesprochene Kapitelüberschriften; der SPRECHTEXT beginnt ohne Überschrift
-const SEC_SAY = {speech: '', map: 'Map', enemy: 'Gegner', team: 'Mein Team', syn: 'Synergien und Schwachstellen', plan: 'Plan', expect: 'Gegner-Erwartung', pre: ''};
+// Kapitel in dieser Reihenfolge, jedes mit seinem Titel als gesprochener Überschrift (plan.md U16); unbekannte Abschnitte mit eigenem Titel
+const SEC_TITLES = {map: 'Map', civ: 'Mein Volk', allies: 'Verbündete', ours: 'Unsere Kombi', enemy: 'Gegner', theirs: 'Gegner-Kombi', matchup: 'Matchup', expect: 'Gegner-Erwartung'};
+const SEC_ORDER = ['map', 'civ', 'allies', 'ours', 'enemy', 'theirs', 'matchup', 'expect', 'other', 'pre'];
 let lastSecs = [];
 function renderBrief() {
   const txt = $('#answer').value;
-  const secs = txt.trim() ? foldTimeline(parseAnswer(txt), settings) : [];
+  const secs = txt.trim() ? parseAnswer(txt) : [];
   lastSecs = secs;
   $('#empty').hidden = !!txt.trim();
   const by = id => secs.find(s => s.id === id);
@@ -876,22 +835,19 @@ function renderBrief() {
     const m = l.match(/^([^:]{2,24}):\s*(.+)$/);
     return m ? `<div class="ln${/achtung|gefahr/i.test(m[1]) ? ' warn' : ''}"><b>${esc(m[1])}</b><span>${inline(m[2])}</span></div>` : `<div class="ln"><b></b><span>${inline(l)}</span></div>`;
   }).join('') : '';
-  const order = ['map', 'enemy', 'team', 'syn', 'plan', 'expect', 'other', 'pre'];
-  const shown = secs.filter(s => order.includes(s.id) && (s.id !== 'pre' || secs.length === 1 || !secs.some(x => x.id !== 'pre')));
-  shown.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
-  const sp = by('speech');
-  let html = shown.map(s => `<article class="sec s-${s.id}"><h2>${esc(SEC_TITLES[s.id] || s.title || 'Antwort')}</h2>${md(s.text)}</article>`).join('');
-  if (sp) html += `<details class="sec s-speech"><summary>Sprechtext</summary>${md(sp.text)}</details>`;
-  $('#secs').innerHTML = html;
-  // Vorlesen: SPRECHTEXT zuerst, dann die Abschnitte in Anzeigereihenfolge; KERN wird nicht vorgelesen
-  reader.load([...(sp ? [sp] : []), ...shown].filter(s => s.text).map(s => ({title: SEC_TITLES[s.id] || s.title || 'Antwort', say: s.id in SEC_SAY ? SEC_SAY[s.id] : s.title, text: s.text})));
+  const shown = secs.filter(s => SEC_ORDER.includes(s.id) && (s.id !== 'pre' || secs.length === 1 || !secs.some(x => x.id !== 'pre')));
+  shown.sort((a, b) => SEC_ORDER.indexOf(a.id) - SEC_ORDER.indexOf(b.id));
+  const title = s => SEC_TITLES[s.id] || s.title || 'Antwort';
+  $('#secs').innerHTML = shown.map(s => `<article class="sec s-${s.id}"><h2>${esc(title(s))}</h2>${md(s.text)}</article>`).join('');
+  // Vorlesen: die Abschnitte in Anzeigereihenfolge als Kapitel; KERN wird nicht vorgelesen, Text ohne Überschrift ohne gesprochenen Titel
+  reader.load(shown.filter(s => s.text).map(s => ({title: title(s), say: s.id === 'pre' ? '' : title(s), text: s.text})));
 }
 
 // ---------- Sprachausgabe ----------
 function speakable(t) {
-  return String(t).replace(/```[\s\S]*?```/g, ' ').replace(/\s*(?:→|-+>)\s*/g, ', dann ').replace(/[*_`#>|]/g, ' ').replace(/^\s*[-•]\s+/gm, '').trim()
-    // Schrägstriche: Zahlenreihen „10/15/20“ als Aufzählung, sonst „oder“
-    .replace(/(\d)\s*\/\s*(?=\d)/g, '$1, ').replace(/\s*\/\s*/g, ' oder ')
+  const s = String(t).replace(/```[\s\S]*?```/g, ' ').replace(/\s*(?:→|-+>)\s*/g, ', dann ').replace(/[*_`#>|]/g, ' ').replace(/^\s*[-•]\s+/gm, '').trim();
+  // Rückfall, falls der Chat doch Schrägstriche oder Abkürzungen schreibt: dieselben Muster wie bei den Völkertexten (plan.md R3), sonst „oder“
+  return slashes(s, false).replace(/\bLP\b/g, 'Lebenspunkte').replace(/\bgg\.\s*/g, 'gegen ')
     // Zeilenende = Sprechpause. Nach Ziffern kein Punkt, sonst wird „20.“ als „zwanzigste“ gelesen.
     .replace(/([^\s.!?:;,])[ \t]*\n\s*/g, (m, c) => c + (/\d/.test(c) ? '; ' : '. '))
     .replace(/\bz\.\s?B\./g, 'zum Beispiel').replace(/\bca\./g, 'circa').replace(/\bbzw\./g, 'beziehungsweise')
@@ -1119,20 +1075,22 @@ function openOv(id) {
 }
 function closeOv(o) { o.hidden = true; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
 function syncSettingsForm() {
-  $('#s-lang').value = settings.lang; $('#s-level').value = settings.level; $('#s-feudal').value = settings.feudal; $('#s-castle').value = settings.castle; $('#s-rate').value = settings.rate; $('#s-rate-v').textContent = String(settings.rate).replace('.', ',');
+  $('#s-lang').value = settings.lang; $('#s-level').value = settings.level; $('#s-rate').value = settings.rate; $('#s-rate-v').textContent = String(settings.rate).replace('.', ',');
   $('#s-auto').checked = !!settings.autoSpeak; fillVoices();
 }
 
 // ---------- Beispiel ----------
-const SAMPLE = ['## SPRECHTEXT', 'Beispiel, nicht geprüft. Arabia ist offen, also wird früh gekämpft. Such zuerst mit dem Kundschafter die Schafe und bring sie zum Dorfzentrum. Du spielst Franken und gehst mit Spähern in die Feudalzeit, danach zügig in die Ritterzeit mit Rittern. Die größte Gefahr sind mongolische Späher an deinen Holzfällern. Halte früh zwei Speerkämpfer bereit. Später brauchst du gegen berittene Bogenschützen Plänkler und eigene Ritter.', 'Zusammenfassung für die ersten fünf Minuten. Schafe mit dem Kundschafter suchen. Schafe zum Dorfzentrum bringen.',
-  '## KERN', 'Map: Offen, früher Druck auf beiden Seiten.', 'Plan: Späher in der Feudalzeit, dann schnell Ritter.', 'Achtung: Mongolische Späher an deinen Holzfällern.',
-  '## MAP', '- Offene Landkarte: Palisaden an Engstellen statt teurer Mauern.', '- Jagd zählt für einen schnellen Start.',
-  '## GEGNER', '### Mongolen', '- Stärken: sehr mobile Kavallerie und berittene Bogenschützen.', '- Schwächen: im Nahkampf gegen schwere Kavallerie im Nachteil.', '- Achten: Holzfäller und Goldminen schützen.',
-  '## MEIN TEAM', '### Franken', '- Stärken: zähe Ritter, schnelle Beerensammler.', '- Schwächen: gegen Massen von Fernkämpfern auf Plänkler angewiesen.', '- Rolle: Druck mit Kavallerie.',
-  '## SYNERGIEN UND SCHWACHSTELLEN', '- Du bist im Vorteil, wenn es zum direkten Nahkampf kommt.', '- Der Gegner ist im Vorteil, wenn er dich auf Abstand hält.',
-  '## PLAN', '**Dunkle Zeit:**', '- Normaler Start, zwei Speerkämpfer bereithalten.', '- Dorfzentrum bildet immer aus, Häuser vor dem Limit.', '**Feudalzeit:**', '- Späher, zweiten Holzfällerplatz sichern.', '- Doppelaxt und Pferdekummet nicht vergessen.',
-  '**Ritterzeit:**', '- Ritter und zweites Dorfzentrum.', '**Imperialzeit:**', '- Paladine plus Belagerung.', '**Wechsel und Team:**', '- Wechsel: Wenn er Kamele baut, dann Plänkler und Speerkämpfer.', '- Team: Ich bringe Ritter, der Partner Bogenschützen.',
-  '## GEGNER-ERWARTUNG', '- Späher ab etwa Minute neun.', '- Danach berittene Bogenschützen.'].join('\n');
+// 2v2 auf Arabia: Franken und Briten gegen Mongolen und Azteken (Format plan.md §5.4, Inhalt nicht geprüft)
+const SAMPLE = ['## KERN', 'Map: Offen, früher Druck auf beiden Seiten.', 'Plan: Späher in der Feudalzeit, dann schnell Ritter.', 'Achtung: Mongolische Späher an deinen Holzfällern.',
+  '## MAP', '- Beispiel, nicht geprüft.', '- Offene Landkarte: Palisaden an Engstellen statt teurer Mauern.', '- Jagd zählt für einen schnellen Start.',
+  '**Start:**', '- Dorfzentrum bildet ohne Pause Dorfbewohner aus, Häuser vor dem Limit.',
+  '## MEIN VOLK', '- Stark: zähe Ritter, schnelle Beerensammler.', '- Schwach: gegen Massen von Fernkämpfern auf Plänkler angewiesen.', '- Rolle: Druck mit Kavallerie.',
+  '## VERBÜNDETE', '### Briten', '- Stark: Bogenschützen mit großer Reichweite.', '- Schwach: langsame Kavallerie.', '- Rolle: Fernkampf hinter meinen Rittern.',
+  '## UNSERE KOMBI', '- Ritter vorne, Bogenschützen dahinter.', '- Lücke: wenig gegen frühe Belagerung.',
+  '## GEGNER', '### Mongolen', '- Stark: sehr mobile Kavallerie und berittene Bogenschützen.', '- Schwach: im Nahkampf gegen schwere Kavallerie.', '- Konter: Speerkämpfer und Plänkler.',
+  '### Azteken', '- Stark: Infanterie und Mönche.', '- Schwach: kein Stall.', '- Konter: Bogenschützen auf Abstand.',
+  '## GEGNER-KOMBI', '- Schnelle Raids plus Infanterie-Druck.', '- Lücke: keine schwere Kavallerie.',
+  '## GEGNER-ERWARTUNG', '- Feudalzeit: Späher an den Holzfällern.', '- Ritterzeit: berittene Bogenschützen.', '- Wenn er Kamele baut, dann Plänkler und Speerkämpfer.'].join('\n');
 
 // ---------- Ereignisse ----------
 $('#copy').addEventListener('click', copyPrompt);
@@ -1184,12 +1142,10 @@ $('#k-import').addEventListener('click', () => {
 });
 $('#s-lang').addEventListener('change', e => { settings.lang = e.target.value; saveSettings(); refreshCombos(); saveGame(); });
 $('#s-level').addEventListener('input', e => { settings.level = e.target.value.trim() || DEFAULTS.level; saveSettings(); saveGame(); });
-// Tempo: ganze Minuten; ungültige Eingaben werden verworfen, das Feld zeigt wieder den gespeicherten Wert
-for (const k of ['feudal', 'castle']) $('#s-' + k).addEventListener('change', e => { const v = Math.round(+e.target.value); if (v >= 5 && v <= 90) { settings[k] = v; saveSettings(); saveGame(); } e.target.value = settings[k]; });
 $('#s-voice').addEventListener('change', e => { settings.voice = e.target.value; tts.failed.clear(); saveSettings(); });
 $('#s-rate').addEventListener('input', e => { settings.rate = +e.target.value; $('#s-rate-v').textContent = String(settings.rate).replace('.', ','); saveSettings(); });
 $('#s-auto').addEventListener('change', e => { settings.autoSpeak = e.target.checked; saveSettings(); });
-$('#s-test').addEventListener('click', () => { tts.failed.clear(); tts.speak('Feudalzeit in zwei Minuten. Speerkämpfer bereithalten.'); });
+$('#s-test').addEventListener('click', () => { tts.failed.clear(); tts.speak('Späher-Angriff in der Feudalzeit. Speerkämpfer bereithalten.'); });
 window.addEventListener('online', () => tts.failed.clear());
 document.addEventListener('click', e => {
   const op = e.target.closest('[data-open]'); if (op) { openOv(op.dataset.open); return; }
