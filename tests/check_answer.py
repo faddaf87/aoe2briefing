@@ -1,6 +1,6 @@
-"""Prüft eine Coach-Antwort auf die Formatregeln des Prompts (Kapitel statt SPRECHTEXT und PLAN, plan.md U16, Z3, §5.4).
-Abgeleitet aus docs/prompt-v2/check_output.py. Aufruf: python tests/check_answer.py <antwort.md>
-Als Modul: check_answer(text) liefert eine Liste (name, ok, info)."""
+"""Prüft eine Coach-Antwort auf die Formatregeln des Prompts (Kapitel statt SPRECHTEXT und PLAN, plan.md U16, Z3, N7, N8, §7.4).
+Abgeleitet aus docs/prompt-v2/check_output.py. Aufruf: python tests/check_answer.py <antwort.md>, für eine Frage zur Lage mit --frage.
+Als Modul: check_answer(text) bzw. check_ask(text) liefert eine Liste (name, ok, info)."""
 import re, sys
 
 TEAM = ["KERN", "MAP", "MEIN VOLK", "VERBÜNDETE", "UNSERE KOMBI", "GEGNER", "GEGNER-KOMBI", "GEGNER-ERWARTUNG"]
@@ -8,6 +8,8 @@ DUEL = ["KERN", "MAP", "MEIN VOLK", "GEGNER", "MATCHUP", "GEGNER-ERWARTUNG"]  # 
 HEDGES = ["wahrscheinlich", "vermutlich", "möglicherweise", "könnte", "zu erwarten", "ich empfehle", "laut ", "gemäß"]
 MINUTES = r"\bMinuten?\b|\bMin\.|\b\d{1,2}:\d{2}\b"
 ABBR = r"\b[A-ZÄÖÜ]{2,}\b|\bz\. ?B\.|\bca\.|\bbzw\.|\bgg\.|\bu\. ?a\."
+SIGNS = r"(?<![\w])[+\-–−]\d"  # Regel 12 (N8): „mehr“ und „weniger“ statt Vorzeichen; „5-10“ und der Stichpunkt „- 3 …“ zählen nicht
+XREF = r"\bsiehe (?:oben|unten)\b|\bwie (?:oben|unten|gesagt|erwähnt|beschrieben)\b"  # Regel 10 (N7): jeder Abschnitt für sich verständlich
 
 
 def bullets(block):
@@ -54,11 +56,34 @@ def check_answer(text):
     spoken = "\n".join(sec[n] for n in heads if n != "KERN")
     add("Vorgelesene Abschnitte ohne Pfeile und Schrägstriche", not re.findall(r"→|->|/", spoken), re.findall(r".{0,20}(?:→|->|/).{0,20}", spoken))
     add("Vorgelesene Abschnitte ohne Abkürzungen", not re.findall(ABBR, spoken), re.findall(ABBR, spoken))
+    add("Vorgelesene Abschnitte ohne Plus- und Minuszeichen vor Zahlen (N8)", not re.findall(SIGNS, spoken), re.findall(r".{0,20}(?:" + SIGNS + r").{0,20}", spoken))
+    add("Keine Verweise auf andere Abschnitte (N7)", not re.findall(XREF, text, re.I), re.findall(r".{0,20}(?:" + XREF + r").{0,20}", text, re.I))
+    return out
+
+
+def check_ask(text):
+    """Antwort auf eine Frage zur Lage (plan.md U21): höchstens drei Stichpunkte ohne Überschrift, alles wird vorgelesen."""
+    text = text.replace("\r\n", "\n").strip()
+    out = []
+    add = lambda name, ok, info="": out.append((name, bool(ok), info))
+    lines = [l for l in text.splitlines() if l.strip()]
+    bl = bullets(text)
+    add("1 bis 3 Stichpunkte, sonst nichts", 1 <= len(bl) <= 3 and len(bl) == len(lines), lines)
+    add("Stichpunkte höchstens 12 Wörter", all(len(b.split()) <= 12 for b in bl), [b for b in bl if len(b.split()) > 12])
+    low = text.lower()
+    add("Keine Absicherungen oder Quellenverweise", not [h for h in HEDGES if h in low], [h for h in HEDGES if h in low])
+    add("Keine Minuten- oder Uhrzeitangaben (Z3)", not re.findall(MINUTES, text), re.findall(r".{0,20}(?:" + MINUTES + r").{0,20}", text))
+    add("Ohne Pfeile und Schrägstriche", not re.findall(r"→|->|/", text), re.findall(r".{0,20}(?:→|->|/).{0,20}", text))
+    add("Ohne Abkürzungen", not re.findall(ABBR, text), re.findall(ABBR, text))
+    add("Ohne Plus- und Minuszeichen vor Zahlen (N8)", not re.findall(SIGNS, text), re.findall(r".{0,20}(?:" + SIGNS + r").{0,20}", text))
     return out
 
 
 if __name__ == "__main__":
-    res = check_answer(open(sys.argv[1], encoding="utf-8").read())
+    # Aufruf: check_answer.py <antwort.md> für ein Briefing, check_answer.py --frage <antwort.md> für die Antwort auf eine Frage zur Lage
+    ask = "--frage" in sys.argv
+    path = [a for a in sys.argv[1:] if a != "--frage"][0]
+    res = (check_ask if ask else check_answer)(open(path, encoding="utf-8").read())
     for name, ok, info in res:
         print(("OK   " if ok else "FEHL ") + name + (f"  [{info}]" if info != "" and not ok else ""))
     sys.exit(0 if all(r[1] for r in res) else 1)

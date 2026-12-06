@@ -39,15 +39,15 @@ Achtung: Speerkämpfer und Kamayuks, dann Armbrustschützen dazu.
 - Rolle: Flanke, berittene Bogenschützen gegen gegnerische Infanterie.
 
 ## UNSERE KOMBI
-- Späher: Mongolen +2 Sicht, Polen +1 Angriff gegen Fernkämpfer.
+- Späher: Mongolen 2 Sicht mehr, Polen 1 Angriff mehr gegen Fernkämpfer.
 - Portugiesen-Teambonus: alle forschen 25 % schneller.
-- Tataren-Teambonus: berittene Bogenschützen +2 Sicht.
+- Tataren-Teambonus: berittene Bogenschützen 2 Sicht mehr.
 - Lücke: Polen und Mongolen ohne Hellebardier gegen Kavaliere.
 
 ## GEGNER
 ### Kitan
 - Stark: doppelte Nahkampf-Schmiedeboni, Plänkler und Speerkämpfer schneller ausgebildet.
-- Schwach: keine Ritter, keine Mange, kein Onager.
+- Schwach: keine Ritter, kein Hellebardier.
 - Konter: Armbrustschützen gegen Speerkämpfer, Ritter gegen Plänkler.
 
 ### Inka
@@ -66,8 +66,8 @@ Achtung: Speerkämpfer und Kamayuks, dann Armbrustschützen dazu.
 - Konter: Pikeniere gegen ihre Kavaliere bereithalten.
 
 ## GEGNER-KOMBI
-- Drei Infanterie-Völker, Kitan-Teambonus: Infanterie +2 gegen Fernkämpfer.
-- Armenier-Teambonus: Infanterie +2 Sicht.
+- Drei Infanterie-Völker, Kitan-Teambonus: Infanterie 2 Angriff mehr gegen Fernkämpfer.
+- Armenier-Teambonus: Infanterie 2 Sicht mehr.
 - Lücke: Inka ohne Stall, Kitan ohne Ritter, wenig Tempo.
 
 ## GEGNER-ERWARTUNG

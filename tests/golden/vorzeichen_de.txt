@@ -1,0 +1,324 @@
+# Vorzeichen in Worten (plan.md N8): geänderte Zeilen der deutschen Völkertexte, Stand von tests/get_real.py.
+# Je Zeile: vorher (strings.json, nur Tags entfernt), jetzt (Prompt). Neu schreiben: real_test.py --update-golden
+
+Armenier
+  vorher: • Maultierkarren kosten -25 %
+  jetzt:  • Maultierkarren kosten 25 % weniger
+  vorher: • Maultierkarren-Technologieeffekte steigen um +40 %
+  jetzt:  • Maultierkarren-Technologieeffekte steigen um 40 %
+  vorher: • Kilikische Flotte (Brander +20 % Explosionsradius; Galeerenlinie und Dromonen +1 Reichweite)
+  jetzt:  • Ritterzeit: Kilikische Flotte (Brander 20 % mehr Explosionsradius; Galeerenlinie und Dromonen +1 Reichweite)
+  vorher: • Fereter (Infanterieeinheit außer Speerkämpferlinie +30 LP, Kriegerpriester +100 % Heilungsgeschwindigkeit)
+  jetzt:  • Imperialzeit: Fereter (Infanterieeinheit außer Speerkämpferlinie +30 Lebenspunkte, Kriegerpriester 100 % mehr Heilungsgeschwindigkeit)
+Äthiopier
+  vorher: • +100 Gold, +100 Nahrung bei Voranschreiten ins nächste Zeitalter
+  jetzt:  • 100 Gold, 100 Nahrung mehr bei Voranschreiten ins nächste Zeitalter
+  vorher: • Königliche Erben (Shotelkrieger und Kamelreiter erleiden -3 Schaden von berittenen Einheiten)
+  jetzt:  • Ritterzeit: Königliche Erben (Shotelkrieger und Kamelreiter erleiden 3 Schaden weniger von berittenen Einheiten)
+Azteken
+  vorher: • Start mit + 50 Gold
+  jetzt:  • Start mit 50 Gold mehr
+  vorher: Reliquien erzeugen +33 % Gold
+  jetzt:  Reliquien erzeugen 33 % mehr Gold
+Bengalen
+  vorher: • Elefanteneinheiten erleiden –25 % Bonusschaden und sind widerstandsfähiger gegen Bekehrung
+  jetzt:  • Elefanteneinheiten erleiden 25 % weniger Bonusschaden und sind widerstandsfähiger gegen Bekehrung
+  vorher: Handelseinheiten erzeugen neben Gold auch +10 % Nahrung
+  jetzt:  Handelseinheiten erzeugen neben Gold auch 10 % Nahrung
+Böhmen
+  vorher: • Schmieden und Universitäten kosten -100 Holz
+  jetzt:  • Schmieden und Universitäten kosten 100 Holz weniger
+  vorher: • Speerkämpfer verursachen +25 % Bonusschaden
+  jetzt:  • Speerkämpfer verursachen 25 % mehr Bonusschaden
+  vorher: • Wagenburg-Taktik (Schießpulvereinheiten bewegen sich +10 % schneller)
+  jetzt:  • Ritterzeit: Wagenburg-Taktik (Schießpulvereinheiten bewegen sich 10 % schneller)
+  vorher: Märkte arbeiten +80 % schneller
+  jetzt:  Märkte arbeiten 80 % schneller
+Bulgaren
+  vorher: • Schmiede- und Belagerungswerkstattentechnologien kosten -50 % Nahrung
+  jetzt:  • Schmiede- und Belagerungswerkstattentechnologien kosten 50 % weniger Nahrung
+  vorher: • Dorfzentren kosten -50 % Steine
+  jetzt:  • Dorfzentren kosten 50 % weniger Steine
+  vorher: • Steigbügel (+33 % Angriffsgeschwindigkeit für Kavallerie)
+  jetzt:  • Ritterzeit: Steigbügel (33 % mehr Angriffsgeschwindigkeit für Kavallerie)
+Burgunder
+  vorher: • +25 % Angriffsstärke für Schießpulvereinheiten
+  jetzt:  • 25 % mehr Angriffsstärke für Schießpulvereinheiten
+Byzantiner
+  vorher: • Kamelreiter, Plänkler und Speerkämpferlinie kosten -25 %
+  jetzt:  • Kamelreiter, Plänkler und Speerkämpferlinie kosten 25 % weniger
+  vorher: • Voranschreiten zur Imperialzeit kostet -33 %
+  jetzt:  • Voranschreiten zur Imperialzeit kostet 33 % weniger
+Chinesen
+  vorher: • Sie starten mit +3 Dorfbewohnern, aber –50 Holz und –200 Nahrung
+  jetzt:  • Sie starten mit +3 Dorfbewohnern, aber 50 Holz und 200 Nahrung weniger
+  vorher: • Große Mauer (+30 % LP für Mauern, Türme und Kanonentürme)
+  jetzt:  • Ritterzeit: Große Mauer (30 % mehr Lebenspunkte für Mauern, Türme und Kanonentürme)
+  vorher: • Raketen (+25 % Angriffsstärke für Skorpione, Raketenkarren und Lou Chuans; Lou Chuans feuern Raketen ab)
+  jetzt:  • Imperialzeit: Raketen (25 % mehr Angriffsstärke für Skorpione, Raketenkarren und Lou Chuans; Lou Chuans feuern Raketen ab)
+  vorher: Felder werfen +10 % Nahrung ab
+  jetzt:  Felder werfen 10 % mehr Nahrung ab
+Dänen
+  vorher: • Fischkutter und Dorfbewohner liefern +5 % Nahrung ab
+  jetzt:  • Fischkutter und Dorfbewohner liefern 5 % mehr Nahrung ab
+  vorher: • Aufwertungen von Kasernen und Belagerungswerkstatt kosten -66 % Gold
+  jetzt:  • Aufwertungen von Kasernen und Belagerungswerkstatt kosten 66 % weniger Gold
+  vorher: • Nordmannenzorn (Mangonellinie und Katapultgaleonen haben +1 Reichweite; Belagerungswaffen und Belagerungskriegsschiffe verfügen über +40 % Angriffsstärke gegen Gebäude)
+  jetzt:  • Imperialzeit: Nordmannenzorn (Mangonellinie und Katapultgaleonen haben +1 Reichweite; Belagerungswaffen und Belagerungskriegsschiffe verfügen über 40 % mehr Angriffsstärke gegen Gebäude)
+Draviden
+  vorher: • Erhalten Sie +200 Holz beim Voranschreiten zum nächsten Zeitalter
+  jetzt:  • Erhalten Sie 200 Holz mehr beim Voranschreiten zum nächsten Zeitalter
+  vorher: • Plänkler und Elefantenbogenschützen greifen +25 % schneller an
+  jetzt:  • Plänkler und Elefantenbogenschützen greifen 25 % schneller an
+  vorher: • Kasernen-Technologien kosten -50 % weniger
+  jetzt:  • Kasernen-Technologien kosten 50 % weniger
+  vorher: • Belagerungswaffen kosten -33 % weniger Holz
+  jetzt:  • Belagerungswaffen kosten 33 % weniger Holz
+Franken
+  vorher: • Berittene Einheiten bringen ab der Feudalzeit +20 % LP
+  jetzt:  • Berittene Einheiten bringen ab der Feudalzeit 20 % mehr Lebenspunkte
+  vorher: • Burgen kosten in der Ritter-/Imperialzeit -15/25 %
+  jetzt:  • Burgen kosten in der Ritter- und Imperialzeit 15 und 25 % weniger
+  vorher: • In Ordonnanzkompanien kosten berittene Armbrustschützen -40 % Gold
+  jetzt:  • Ritterzeit: In Ordonnanzkompanien kosten berittene Armbrustschützen 40 % weniger Gold
+Georgier
+  vorher: • Einheiten und Gebäude erleiden -15 % Schaden, wenn sie sich an einem erhöhten Punkt befinden.
+  jetzt:  • Einheiten und Gebäude erleiden 15 % weniger Schaden, wenn sie sich an einem erhöhten Punkt befinden.
+  vorher: • Befestigte Kirchen verleihen Dorfbewohnern in einem Radius von 9 Feldern +10 % Arbeitsrate.
+  jetzt:  • Befestigte Kirchen verleihen Dorfbewohnern in einem Radius von 9 Feldern 10 % mehr Arbeitsrate.
+  vorher: • Aznauri-Kavallerie (Berittene Einheiten benötigen -20 % Platz in der Bevölkerung.)
+  jetzt:  • Imperialzeit: Aznauri-Kavallerie (Berittene Einheiten benötigen 20 % weniger Platz in der Bevölkerung.)
+  vorher: Reparatur von Gebäuden kostet -25 %.
+  jetzt:  Reparatur von Gebäuden kostet 25 % weniger.
+Goten
+  vorher: Kasernen arbeiten um +20 % schneller
+  jetzt:  Kasernen arbeiten um 20 % schneller
+Gurjara
+  vorher: • Kshatriyas (Militäreinheiten kosten -25 % Nahrung)
+  jetzt:  • Ritterzeit: Kshatriyas (Militäreinheiten kosten 25 % weniger Nahrung)
+Hindustani
+  vorher: • Dorfbewohner kosten -8/13/18/23 % in der Dunklen/Feudal-/Ritter-/Imperialzeit
+  jetzt:  • Dorfbewohner kosten 8, 13, 18 und 23 % weniger in der Dunklen, Feudal-, Ritter- und Imperialzeit
+  vorher: • Kamelreiter greifen um +20 % schneller an
+  jetzt:  • Kamelreiter greifen um 20 % schneller an
+  vorher: • Große Fernstraße (gesamtes Goldeinkommen um +10 % schneller; Markthandelsgebühr auf 10 % reduziert)
+  jetzt:  • Ritterzeit: Große Fernstraße (gesamtes Goldeinkommen um 10 % schneller; Markthandelsgebühr auf 10 % reduziert)
+Hunnen
+  vorher: • Brauchen keine Häuser, aber Start mit -100 Holz
+  jetzt:  • Brauchen keine Häuser, aber Start mit 100 Holz weniger
+  vorher: • Berittene Bogenschützen kosten -10/20 % in der Burg-/Imperialzeit
+  jetzt:  • Berittene Bogenschützen kosten 10 und 20 % weniger in der Burg- und Imperialzeit
+Italiener
+  vorher: • Voranschreiten in das nächste Zeitalter kostet -15 %
+  jetzt:  • Voranschreiten in das nächste Zeitalter kostet 15 % weniger
+  vorher: • Hafen- und Universitäts-Technologien kosten -25 %
+  jetzt:  • Hafen- und Universitäts-Technologien kosten 25 % weniger
+  vorher: • Schießpulvereinheiten kosten -20 %
+  jetzt:  • Schießpulvereinheiten kosten 20 % weniger
+  vorher: • Fischkutter kosten -15 %
+  jetzt:  • Fischkutter kosten 15 % weniger
+  vorher: • Seidenstraße (Handelseinheiten kosten -50 %)
+  jetzt:  • Ritterzeit: Seidenstraße (Handelseinheiten kosten 50 % weniger)
+  vorher: • Piritechnoloia (Handkanoniere verursachen +15 % Durchschlagsschaden und sind treffsicherer)
+  jetzt:  • Imperialzeit: Piritechnoloia (Handkanoniere verursachen 15 % mehr Durchschlagsschaden und sind treffsicherer)
+Japaner
+  vorher: • Mühlen, Holzfäller- und Bergarbeiterlager kosten -50 %
+  jetzt:  • Mühlen, Holzfäller- und Bergarbeiterlager kosten 50 % weniger
+  vorher: • Infanterieeinheiten greifen ab der Feudalzeit um +33 % schneller an
+  jetzt:  • Infanterieeinheiten greifen ab der Feudalzeit um 33 % schneller an
+  vorher: • Fischkutter arbeiten in der Dunklen/Feudal-/Ritter-/Imperialzeit um +5/10/15/20 % schneller; +100 % LP
+  jetzt:  • Fischkutter arbeiten in der Dunklen, Feudal-, Ritter- und Imperialzeit um 5, 10, 15 und 20 % schneller; 100 % mehr Lebenspunkte
+Jurchen
+  vorher: • Weiterentwicklungen für Belagerungen und Befestigungen kosten -75 % Holz und lassen sich um 100 % schneller entwickeln.
+  jetzt:  • Weiterentwicklungen für Belagerungen und Befestigungen kosten 75 % weniger Holz und lassen sich um 100 % schneller entwickeln.
+  vorher: • Einheiten erhalten -50 % Schaden durch eigene Einheiten.
+  jetzt:  • Einheiten erhalten 50 % weniger Schaden durch eigene Einheiten.
+Kelten
+  vorher: • Holzfäller arbeiten um +15 % schneller
+  jetzt:  • Holzfäller arbeiten um 15 % schneller
+  vorher: • +25 % schnellere Angriffe mit Belagerungswaffen
+  jetzt:  • 25 % schnellere Angriffe mit Belagerungswaffen
+  vorher: • Keltischer Zorn (+40 % LP für Belagerungswaffen)
+  jetzt:  • Imperialzeit: Keltischer Zorn (40 % mehr Lebenspunkte für Belagerungswaffen)
+Khmer
+  vorher: • Elefantenreiter +10 % schneller
+  jetzt:  • Elefantenreiter 10 % schneller
+Kitan
+  vorher: • Plänkler, Speerkämpfer und berittene Späher werden um +15 % schneller ausgebildet und weiterentwickelt
+  jetzt:  • Plänkler, Speerkämpfer und berittene Späher werden um 15 % schneller ausgebildet und weiterentwickelt
+  vorher: • Weiterentwicklung für schwere berittene Bogenschützen in der Ritterzeit verfügbar und kosten -50 %
+  jetzt:  • Weiterentwicklung für schwere berittene Bogenschützen in der Ritterzeit verfügbar und kosten 50 % weniger
+Kumanen
+  vorher: • Schießstände und Ställe kosten -75 Holz
+  jetzt:  • Schießstände und Ställe kosten 75 Holz weniger
+  vorher: • Steppentierhaltung (Berittener-Späher-Linie, Steppenlanzenreiter, berittene Bogenschützen werden um +100 % schneller ausgebildet)
+  jetzt:  • Ritterzeit: Steppentierhaltung (Berittener-Späher-Linie, Steppenlanzenreiter, berittene Bogenschützen werden um 100 % schneller ausgebildet)
+  vorher: Palisadenwälle +33 % LP
+  jetzt:  Palisadenwälle 33 % mehr Lebenspunkte
+Litauer
+  vorher: • Jedes Dorfzentrum stellt +100 Nahrung bereit
+  jetzt:  • Jedes Dorfzentrum stellt 100 Nahrung mehr bereit
+  vorher: • Speerkämpfer und Plänkler bewegen sich +10 % schneller
+  jetzt:  • Speerkämpfer und Plänkler bewegen sich 10 % schneller
+  vorher: Klöster arbeiten +20 % schneller
+  jetzt:  Klöster arbeiten 20 % schneller
+Malaien
+  vorher: • Voranschreiten in das nächste Zeitalter +66 % schneller
+  jetzt:  • Voranschreiten in das nächste Zeitalter 66 % schneller
+  vorher: • 35 % Reusen kosten -33 % und bieten +200 % mehr Nahrung
+  jetzt:  • 35 % Reusen kosten 33 % weniger und bieten 200 % mehr Nahrung
+  vorher: Häfen +6 % Sichtweite
+  jetzt:  Häfen 6 % mehr Sichtweite
+Malier
+  vorher: • Gebäude kosten -15 % weniger Holz
+  jetzt:  • Gebäude kosten 15 % weniger Holz
+  vorher: • Dorfbewohner liefern +10 % mehr Gold
+  jetzt:  • Dorfbewohner liefern 10 % mehr Gold
+  vorher: Universitäten arbeiten um +80 % schneller
+  jetzt:  Universitäten arbeiten um 80 % schneller
+Mapuche
+  vorher: • Sammler liefern +25 % Nahrung ab.
+  jetzt:  • Sammler liefern 25 % mehr Nahrung ab.
+  vorher: • Berittene Einheiten erzeugen +3 Gold, wenn sie Militäreinheiten besiegen.
+  jetzt:  • Berittene Einheiten erzeugen 3 Gold mehr, wenn sie Militäreinheiten besiegen.
+  vorher: • Butalmapu (Spezialeinheiten des Burgteams und Bolasreiter kosten -15 %.)
+  jetzt:  • Imperialzeit: Butalmapu (Spezialeinheiten des Burgteams und Bolasreiter kosten 15 % weniger.)
+Maya
+  vorher: • Beginn mit +1 Dorfbewohner, aber -50 Nahrung
+  jetzt:  • Beginn mit +1 Dorfbewohner, aber 50 Nahrung weniger
+  vorher: • Rohstoffe halten +15 % länger
+  jetzt:  • Rohstoffe halten 15 % länger
+  vorher: • Einfache Bogenschützen kosten -10/20/30 % in der Feudal-/Ritter-/Imperialzeit
+  jetzt:  • Einfache Bogenschützen kosten 10, 20 und 30 % weniger in der Feudal-, Ritter- und Imperialzeit
+  vorher: Mauern kosten -50 %
+  jetzt:  Mauern kosten 50 % weniger
+Mongolen
+  vorher: • Jäger arbeiten um +40 % schneller
+  jetzt:  • Jäger arbeiten um 40 % schneller
+  vorher: • Berittene Bogenschützen greifen um +25 % schneller an
+  jetzt:  • Berittene Bogenschützen greifen um 25 % schneller an
+  vorher: •Drill (Belagerungseinheiten bewegen sich um +50 % schneller)
+  jetzt:  • Imperialzeit: Drill (Belagerungseinheiten bewegen sich um 50 % schneller)
+Muisca
+  vorher: • Voranschreiten ins nächste Zeitalter kostet -50 % Gold
+  jetzt:  • Voranschreiten ins nächste Zeitalter kostet 50 % weniger Gold
+  vorher: • Siedlungen kosten -33 % und heilen Einheiten in der Nähe
+  jetzt:  • Siedlungen kosten 33 % weniger und heilen Einheiten in der Nähe
+  vorher: • Mönche erhalten Glauben +50 % schneller zurück
+  jetzt:  • Mönche erhalten Glauben 50 % schneller zurück
+Perser
+  vorher: • Beginnen Sie mit +50 Einheiten Holz und +50 Einheiten Nahrung
+  jetzt:  • Beginnen Sie mit 50 Einheiten Holz und 50 Einheiten Nahrung mehr
+  vorher: • Dorfzentren und Häfen mit +100 % LP und um +5/10/15/20 % schneller in der Dunklen/Feudal-/Ritter-/Imperialzeit
+  jetzt:  • Dorfzentren und Häfen mit 100 % mehr Lebenspunkte und um 5, 10, 15 und 20 % schneller in der Dunklen, Feudal-, Ritter- und Imperialzeit
+  vorher: • Zitadellen (Burgen +4 Angriffsstärke, +3 gegen Rammböcke, +3 gegen Infanterieeinheiten und -25 % Bonusschaden)
+  jetzt:  • Imperialzeit: Zitadellen (Burgen +4 Angriffsstärke, +3 gegen Rammböcke, +3 gegen Infanterieeinheiten und 25 % weniger Bonusschaden)
+Polen
+  vorher: • Weiterentwicklungen für Zuchtauswahl und berittene Späher kosten -50 % Nahrung
+  jetzt:  • Weiterentwicklungen für Zuchtauswahl und berittene Späher kosten 50 % weniger Nahrung
+  vorher: • Szlachta-Privilegien (Ritter kosten -60 % Gold)
+  jetzt:  • Ritterzeit: Szlachta-Privilegien (Ritter kosten 60 % weniger Gold)
+Portugiesen
+  vorher: • Alle Einheiten kosten -20 % Gold
+  jetzt:  • Alle Einheiten kosten 20 % weniger Gold
+  vorher: • Weltumsegelung (setzt die gesamte Karte auf „Erkundet“; Schiffe bilden +33 % schneller aus)
+  jetzt:  • Ritterzeit: Weltumsegelung (setzt die gesamte Karte auf „Erkundet“; Schiffe bilden 33 % schneller aus)
+  vorher: Technologien werden +25 % schneller entwickelt
+  jetzt:  Technologien werden 25 % schneller entwickelt
+Römer
+  vorher: • Dorfbewohner sammeln, bauen und reparieren Objekte um +5 % schneller
+  jetzt:  • Dorfbewohner sammeln, bauen und reparieren Objekte um 5 % schneller
+  vorher: • Ballisten (Skorpione greifen um +33 % schneller an, +2 Angriffsstärke für Galeeren)
+  jetzt:  • Ritterzeit: Ballisten (Skorpione greifen um 33 % schneller an, +2 Angriffsstärke für Galeeren)
+  vorher: • Comitatenses (Milizsoldaten-Linie, Ritter-Linie und Zenturionen werden um +50 % schnellere ausgebildet und erhalten zusätzliche Sturmangriff)
+  jetzt:  • Imperialzeit: Comitatenses (Milizsoldaten-Linie, Ritter-Linie und Zenturionen werden um 50 % schnellere ausgebildet und erhalten zusätzliche Sturmangriff)
+Sachsen
+  vorher: • Mühlen, Holzfäller- und Bergarbeiterlager liefern bei Bau +50 Nahrung und +10 Steine
+  jetzt:  • Mühlen, Holzfäller- und Bergarbeiterlager liefern bei Bau 50 Nahrung und 10 Steine mehr
+  vorher: • Fußsoldaten kosten -5 % pro Dorfzentrum oder Burg unter Ihrer Kontrolle (maximal - 20 %)
+  jetzt:  • Fußsoldaten kosten 5 % weniger pro Dorfzentrum oder Burg unter Ihrer Kontrolle (maximal 20 % weniger)
+  vorher: • Türme und Burgen feuern mit Beginn der Ritterzeit +100 % Basispfeile ab
+  jetzt:  • Türme und Burgen feuern mit Beginn der Ritterzeit 100 % mehr Basispfeile ab
+  vorher: • Langschiffe und Katapultgaleonen +20 % LP
+  jetzt:  • Langschiffe und Katapultgaleonen 20 % mehr Lebenspunkte
+Sarazenen
+  vorher: • Handelskosten für Marktplatz nur 5 %, Marktplätze kosten -100 Holz
+  jetzt:  • Handelskosten für Marktplatz nur 5 %, Marktplätze kosten 100 Holz weniger
+  vorher: • Kameleinheiten +25 % LP
+  jetzt:  • Kameleinheiten 25 % mehr Lebenspunkte
+  vorher: • Galeeren-Einheiten greifen +25 % schneller an
+  jetzt:  • Galeeren-Einheiten greifen 25 % schneller an
+  vorher: • Transportschiffe +100 % LP, +20 Tragfähigkeit
+  jetzt:  • Transportschiffe 100 % mehr Lebenspunkte, +20 Tragfähigkeit
+  vorher: • Gegengewichte (Triboke und Mangonel +15 % Angriffsstärke)
+  jetzt:  • Imperialzeit: Gegengewichte (Triboke und Mangonel 15 % mehr Angriffsstärke)
+Shu
+  vorher: • Technologien für Bogenschützeneinheiten kosten am Schießstand und in der Schmiede -25 % weniger
+  jetzt:  • Technologien für Bogenschützeneinheiten kosten am Schießstand und in der Schmiede 25 % weniger
+Sizilianer
+  vorher: • Start mit +100 Stein
+  jetzt:  • Start mit 100 Stein mehr
+  vorher: • Felder-Weiterentwicklungen bieten +125 % zusätzliche Nahrung
+  jetzt:  • Felder-Weiterentwicklungen bieten 125 % zusätzliche Nahrung
+  vorher: • Soldaten erhalten -40 % Bonusschaden
+  jetzt:  • Soldaten erhalten 40 % weniger Bonusschaden
+  vorher: Transportschiffe +5 Sichtweite und -50 % Kosten
+  jetzt:  Transportschiffe +5 Sichtweite und 50 % weniger Kosten
+Slawen
+  vorher: • Bauern arbeiten +15 % schneller
+  jetzt:  • Bauern arbeiten 15 % schneller
+  vorher: • Mönche bewegen sich +20 % schneller
+  jetzt:  • Mönche bewegen sich 20 % schneller
+Spanier
+  vorher: • Bauarbeiter arbeiten +30 % schneller.
+  jetzt:  • Bauarbeiter arbeiten 30 % schneller.
+  vorher: • +20 Gold für jede erforschte Technologie
+  jetzt:  • 20 Gold mehr für jede erforschte Technologie
+  vorher: • Schießpulvereinheiten greifen +18 % schneller an.
+  jetzt:  • Schießpulvereinheiten greifen 18 % schneller an.
+  vorher: Handelseinheiten generieren +25 % Gold.
+  jetzt:  Handelseinheiten generieren 25 % mehr Gold.
+Tataren
+  vorher: • Nutztiere leben um +50 % länger
+  jetzt:  • Nutztiere leben um 50 % länger
+  vorher: • Einheiten verursachen um +25 % Schaden, wenn sie von höherer Ebene aus kämpfen
+  jetzt:  • Einheiten verursachen um 25 % mehr Schaden, wenn sie von höherer Ebene aus kämpfen
+Teutonen
+  vorher: • Felder kosten -40 %
+  jetzt:  • Felder kosten 40 % weniger
+  vorher: • Mönche besitzen +100 % Heilungsreichweite
+  jetzt:  • Mönche besitzen 100 % mehr Heilungsreichweite
+Tupi
+  vorher: • Schießstand- und Kasernen-Weiterentwicklungen kosten -50 % Nahrung
+  jetzt:  • Schießstand- und Kasernen-Weiterentwicklungen kosten 50 % weniger Nahrung
+  vorher: • Caciques (Champi-Krieger und Schleuderer greifen +25 % schneller an)
+  jetzt:  • Ritterzeit: Caciques (Champi-Krieger und Schleuderer greifen 25 % schneller an)
+Türken
+  vorher: • Chemie gratis, Schießpulver-Technologien kosten -50 %
+  jetzt:  • Chemie gratis, Schießpulver-Technologien kosten 50 % weniger
+  vorher: • +25 % LP für Schießpulvereinheiten
+  jetzt:  • 25 % mehr Lebenspunkte für Schießpulvereinheiten
+Ungarn
+  vorher: • Berittene Späher kostet -15 % weniger
+  jetzt:  • Berittene Späher kostet 15 % weniger
+  vorher: Berittene Bogenschützen werden um +25 % schneller ausgebildet
+  jetzt:  Berittene Bogenschützen werden um 25 % schneller ausgebildet
+Vietnamesen
+  vorher: • Fußbogenschützen und Plänkler haben +20 % LP
+  jetzt:  • Fußbogenschützen und Plänkler haben 20 % mehr Lebenspunkte
+Waräger
+  vorher: • Zuchtauswahl- und Karawaneeffekte +50 %
+  jetzt:  • Zuchtauswahl- und Karawaneeffekte 50 % mehr
+  vorher: • Warägergarde greift um 25 % schneller an und erzeugt +50 % Gold
+  jetzt:  • Warägergarde greift um 25 % schneller an und erzeugt 50 % mehr Gold
+Wei
+  vorher: • Zug-Trebuchet und Lou Chuans kosten -25 %
+  jetzt:  • Zug-Trebuchet und Lou Chuans kosten 25 % weniger
+Wikinger
+  vorher: • Infanterie verfügt ab Feudalzeit über +20 % LP
+  jetzt:  • Infanterie verfügt ab Feudalzeit über 20 % mehr Lebenspunkte
+  vorher: • Kriegsschiffe kosten in der Feudal-/Ritter-/Imperialzeit -10/15/20 %
+  jetzt:  • Kriegsschiffe kosten in der Feudal-, Ritter- und Imperialzeit 10, 15 und 20 % weniger
+Wu
+  vorher: • Militärische Produktionsgebäude und Häfen liefern nach ihrer Errichtung +55 Nahrung
+  jetzt:  • Militärische Produktionsgebäude und Häfen liefern nach ihrer Errichtung 55 Nahrung mehr

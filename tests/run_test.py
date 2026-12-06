@@ -66,13 +66,21 @@ with sync_playwright() as pw:
     check("Mongolen: Armschutz fehlt", "Armschutz" in mo, mo)
     check("Namen: Goldbergbau zusammengefügt, Kürzel aufgelöst", "Goldbergbau" in mo and "Kettenhemd für Bogenschützen" in mo, mo)
     check("Name mit Umbruch bereinigt", "Elite-Steppenreiter" in N("Mongols", "rare") and "Langbogenschütze" not in mo, N("Mongols", "rare"))
-    check("Datenformat v3 (D17)", stored.get("v") == 3, stored.get("v"))
+    check("Datenformat v4 (D18)", stored.get("v") == 4, stored.get("v"))
     check("Völkertext vorlesbar: Reihen mit „und“, Umbruch nach „/“, LP ausgeschrieben (R3)",
-          "• Gebäude +10, 20 und 30 % Lebenspunkte in der Feudal-, Ritter- und Imperialzeit\n• Mönche +1 Nahkampf und +1 Durchschlagspanzerung" in az["help"]
+          "• Gebäude 10, 20 und 30 % mehr Lebenspunkte in der Feudal-, Ritter- und Imperialzeit\n• Mönche +1 Nahkampf und +1 Durchschlagspanzerung" in az["help"]
           and "/" not in az["help"], az["help"])
+    check("Völkertext: Vorzeichen in Worten, übrige Pluszeichen bleiben (N8)",
+          all(s in az["help"] for s in ["• Kavallerie 20 % mehr TP\n", "• Ritter kosten 20 % weniger Gold\n", "• Elefanten erleiden 25 % weniger Bonusschaden\n",
+                                        "• Start mit 50 Holz und 100 Nahrung weniger, aber 50 Gold mehr\n", "• Jäger arbeiten um 15 % schneller\n", "+1 Nahkampf"])
+          and not re.search(r"[+\-–−]\s?\d+\s?%|(?<!\w)[\-–−]\d", az["help"]), az["help"])
     check("Englischer Völkertext bleibt unverändert", "Villagers work 10% faster" in stored["civs"]["Aztecs"]["en"]["help"])
     po = stored["civs"]["Poles"]["de"]
-    check("Polen: Mühle → Gutshof unter Ersetzt, nicht unter Fehlt", po["replaced"] == [{"from": ["Mühle"], "to": "Gutshof"}] and "Mühle" not in N("Poles", "missing"), po)
+    check("Polen: Gutshof statt Mühle unter Ersetzt, nicht unter Fehlt", po["replaced"] == [{"from": ["Mühle"], "to": ["Gutshof"]}] and "Mühle" not in N("Poles", "missing"), po)
+    sa = stored["civs"]["Saracens"]["de"]
+    check("Sarazenen: Elefanten statt Rammbock-Linie unter Ersetzt, weder unter Fehlt noch unter Seltener (N5)",
+          sa["replaced"] == [{"from": ["Rammbock", "Sturmbock"], "to": ["Gepanzerter Elefant", "Belagerungselefant"]}]
+          and not {"Rammbock", "Sturmbock", "Gepanzerter Elefant", "Belagerungselefant"} & set(N("Saracens", "missing") + N("Saracens", "rare")), sa)
     check("Polen: Gebäude-Erklärung aus dem Hilfetext, Schlusspunkt ergänzt (R6)", po["buildings"] == [{"n": "Gutshof", "text": "Ersetzt die Mühle. Testtext."}], po["buildings"])
     check("Versteckte Einzel-Tech nicht gemeldet", not any("Versteckter" in x["n"] for c in stored["civs"].values() for x in c["de"]["missing"] + c["de"]["rare"]))
     check("Antike gefiltert", "Egyptians" not in stored["civs"])
@@ -102,37 +110,40 @@ with sync_playwright() as pw:
     pg.keyboard.press("Control+Enter")
     pg.wait_for_timeout(200)
     prompt = pg.evaluate("navigator.clipboard.readText()")
+    pv = pg.input_value("#prompt")  # Zwischenablage liefert unter Windows \r\n
     for s in ["Modus: 3v3", "Map: Arabia", "Meine Position: Pocket", "Ich – Pocket (Mitte): Franken (Franks)",
               "## Dänen (Danes) – KEINE GEPRÜFTEN DATEN", "## xyzneu – KEINE GEPRÜFTEN DATEN", "- Fehlt (haben die meisten Völker): ",
               "(Flanke oder Pocket)", "Keine geprüfte Map-Karte"]:
         check("Prompt enthält: " + s, s in prompt)
     check("Prompt verlangt Stichpunkte ohne Füllwörter und Wiederholungen", "10. Stil: Alle Abschnitte außer KERN bestehen nur aus Stichpunkten" in prompt and "Stichpunkte im Telegrammstil" in prompt
           and "Keine Quellenverweise" in prompt and "Keine Wiederholungen, auch nicht zwischen den Abschnitten" in prompt)
+    check("Regel 10: jeder Abschnitt für sich verständlich (N7)", "   - Jeder Abschnitt ist für sich verständlich: keine Verweise wie „siehe oben“ oder „wie gesagt“, keine Pronomen, die sich auf andere Abschnitte beziehen. Namen dürfen sich wiederholen, Inhalte nicht.\n" in pv)
+    check("Regel 5: Konter nur mit dem, was das Volk hat (N4)", "5. Allgemeines Spielwissen darfst du nutzen: Konter, Build-Order-Typen. Konter nur mit Einheiten und Technologien, die das jeweilige Volk laut VÖLKER-FAKTEN hat: nichts, was bei ihm unter „Fehlt“ steht.\n" in pv)
     check("Prompt fordert selbst keine Quelle und keine Absicherung an", "nenne die Quelle" not in prompt and "wahrscheinlich vorhat" not in prompt and "unsicher bist" not in prompt)
     check("Prompt: kein SPRECHTEXT, kein PLAN, kein ZEITPLAN (U16, Z1)", all(x not in prompt for x in ["SPRECHTEXT", "## PLAN", "ZEITPLAN", "MM:SS", "Zusammenfassung für"]))
     check("Prompt: ohne Tempo und Minuten (Z3)", not re.search(r"Tempo|Spieluhr|\d\s*Minute|Minute \d|typische Timings", prompt), re.findall(r".{0,30}(?:Tempo|Spieluhr|Minute \d|\d Minute).{0,30}", prompt))
-    check("Prompt: alles außer KERN wird vorgelesen", "12. Alle Abschnitte außer KERN werden mir vorgelesen: keine Pfeile, keine Schrägstriche, keine Abkürzungen." in prompt)
+    check("Prompt: alles außer KERN wird vorgelesen, Vorzeichen in Worten (N8)", "12. Alle Abschnitte außer KERN werden mir vorgelesen: keine Pfeile, keine Schrägstriche, keine Abkürzungen, keine Plus- und Minuszeichen, sondern „mehr“ und „weniger“." in prompt)
     check("Prompt: Kopf ohne Sortierung, Regeln 5, 7, 8, 9 und 11", "also knapp und konkret.\n\n# SPIEL" in pg.input_value("#prompt") and "nach Wichtigkeit" not in prompt
           and all(x in prompt for x in ["5. Allgemeines Spielwissen darfst du nutzen: Konter, Build-Order-Typen.",
                                         "Teamboni wirken für alle Spieler des jeweiligen Teams.", "7. Alles muss für mich machbar sein: genau ein Hauptplan (KERN, Zeile „Plan“), ein klarer Auslöser für einen Wechsel (GEGNER-ERWARTUNG)",
                                         "8. Keine Minuten- oder Uhrzeitangaben.", "9. Antworte auf Deutsch. Einheiten-, Gebäude- und Technamen", "11. Wenn ich später „Update: …“ schreibe"]))
-    pv = pg.input_value("#prompt")  # Zwischenablage liefert unter Windows \r\n
     heads = re.findall(r"^## ([A-ZÄÖÜ -]+)$", pv[pv.index("# AUSGABEFORMAT"):], re.M)
     check("Prompt: Kapitel im Teamspiel (U16)", heads == ["KERN", "MAP", "MEIN VOLK", "VERBÜNDETE", "UNSERE KOMBI", "GEGNER", "GEGNER-KOMBI", "GEGNER-ERWARTUNG"], heads)
-    check("Prompt: MAP mit Folgerungen, **Start:** und Erinnerung ans Dorfzentrum", "Zuerst höchstens 4 Stichpunkte: was die Map für genau dieses Spiel bedeutet und was daraus folgt" in prompt
-          and "Dann der Zwischentitel **Start:** mit genau einem Stichpunkt als Erinnerung: Das Dorfzentrum bildet ohne Pause Dorfbewohner aus" in prompt)
+    check("Prompt ohne Map-Karte: MAP nur mit den Angaben der Map-Zeile, dann **Start:** und Erinnerung (N2)", "## MAP\nZuerst genau ein Stichpunkt mit den Angaben der Map-Zeile in SPIEL. Dann der Zwischentitel **Start:** mit genau einem Stichpunkt als Erinnerung: Das Dorfzentrum bildet ohne Pause Dorfbewohner aus" in pv
+          and "höchstens 4 Stichpunkte" not in pv and "zum Beispiel wo das Dorfzentrum hinkommt" not in pv)
     check("Prompt: Kombis nur Zusammenspiel, Gegner mit Konter, Erwartung mit „Wenn …, dann …“", "keine Boni einzelner Völker wiederholen" in prompt and "Stärken, Schwächen, womit ich es kontere." in prompt
           and "Der letzte Stichpunkt hat die Form „Wenn …, dann …“" in prompt and "in welchem Zeitalter bringt" in prompt)
+    check("3v3: Kombis mit 2 bis 4 Stichpunkten (N6)", "## UNSERE KOMBI\n2 bis 4 Stichpunkte: was unsere Völker" in pv and "## GEGNER-KOMBI\n2 bis 4 Stichpunkte: was ihre Völker" in pv)
     check("Ohne Antwort keine Vorlese-Karte", not pg.is_visible("#coach"))
     check("Azteken-Fakten im Prompt", "## Azteken (Aztecs)" in prompt and "Stall" in prompt)
     with open(f"{SHOTS}/prompt_3v3.txt", "w") as f: f.write(prompt)
     # Paket B: Map-Typ, Map-Karte, Seekriegs-Filter (A4)
     check("Map-Zeile mit Typ", "- Map: Arabia (Land)" in prompt, prompt[:400])
     check("Land-Map: Seekrieg entfernt", "Seekriegs-Einträge sind entfernt, weil die Map keinen Seekrieg hat." in prompt and "Galeone" not in prompt)
-    check("Regel 3: Map-Fakten nur aus der MAP-KARTE", "3. Map-Fakten nur aus der MAP-KARTE." in prompt)
+    check("Regel 3: Map-Fakten nur aus der MAP-KARTE und der Map-Zeile (N2)", "3. Map-Fakten nur aus der MAP-KARTE und der Map-Zeile in SPIEL. Gibt es keine MAP-KARTE, nenne nur die Angaben der Map-Zeile und sage sonst nichts über die Map." in prompt)
     pl = pg.input_value("#prompt")
-    check("Land-Map ohne Nomad-Start: keine Start-Vorlage, keine Build-Order (S4)", "# START-VORLAGE" not in pl and "Webstuhl" not in pl
-          and "\n4. Für diese Map gibt es keine START-VORLAGE: Unter **Start:** im Abschnitt MAP steht nur die Erinnerung, keine Build-Order" in pl)
+    check("Land-Map ohne Nomad-Start und ohne Karte: keine Start-Vorlage, keine Build-Order, kein Verweis auf die Karte (S4, N2)", "# START-VORLAGE" not in pl and "Webstuhl" not in pl
+          and "\n4. Für diese Map gibt es keine START-VORLAGE: Unter **Start:** im Abschnitt MAP steht nur die Erinnerung, keine Build-Order und keine allgemeinen Schritte.\n" in pl)
     def set_map(m):
         pg.fill("#f-map", m); pg.keyboard.press("Tab"); pg.evaluate("document.activeElement.blur()"); pg.wait_for_timeout(50)
         return pg.input_value("#prompt")
@@ -143,7 +154,8 @@ with sync_playwright() as pw:
     check("African Clearing: Typ, Nomad-Start, geprüfte Karte, Vorlage unter **Start:**",
           all(s in pa for s in ["- Map: African Clearing (Land, Nomad-Start)", "# MAP-KARTE: African Clearing (geprüft)\nFakten:\n- Nomad-Start:",
                                 "\nBewährt:\n- Dorfzentrum sofort bauen", "Seekriegs-Einträge sind entfernt",
-                                "4. Den Start unter **Start:** im Abschnitt MAP baust du aus der START-VORLAGE",
+                                "4. Den Start unter **Start:** im Abschnitt MAP baust du aus der START-VORLAGE: dieselben Schritte in derselben Reihenfolge, je Schritt ein Stichpunkt. Konkrete Angaben aus der MAP-KARTE (Ort, Tiere) darfst du einsetzen.",
+                                "## MAP\nZuerst höchstens 4 Stichpunkte: was die Map für genau dieses Spiel bedeutet und was daraus folgt, zum Beispiel wo das Dorfzentrum hinkommt. "
                                 "Dann der Zwischentitel **Start:** mit den Schritten der START-VORLAGE und danach genau einem Stichpunkt als Erinnerung"]) and "Galeone" not in pa, pa[:1500])
     check("Nomad-Vorlage: nur die Schritte, die von der Map abhängen (S4)", "# START-VORLAGE: NOMAD (geprüft)\n1. Die Dorfbewohner finden" in pa
           and "\n4. Nutztiere zum Dorfzentrum holen und dabei erkunden. Wehrhafte Tiere nur mit mehreren Dorfbewohnern angreifen.\n\n# VÖLKER-FAKTEN" in pa
@@ -155,9 +167,17 @@ with sync_playwright() as pw:
     check("Unbekannte Map: Typ unbekannt, nur Rückfall", "- Map: Meine Testmap (Typ unbekannt)\n" in pu and "# MAP-KARTE\nKeine geprüfte Map-Karte vorhanden.\n" in pu
           and "Fakten:" not in pu and "Seekriegs-Einträge" not in pu and "Galeone" in pu and "# START-VORLAGE" not in pu)
     pb = set_map("Budapest")
-    check("Budapest: Land ohne Start-Vorlage", "- Map: Budapest (Land)" in pb and "# START-VORLAGE" not in pb and "Seekriegs-Einträge sind entfernt" in pb)
+    check("Budapest: Land ohne Start-Vorlage und ohne Startmauern", "- Map: Budapest (Land)\n" in pb and "# START-VORLAGE" not in pb and "Seekriegs-Einträge sind entfernt" in pb)
     pn = set_map("Nomad")
-    check("Nomad: Typ unbekannt, Nomad-Vorlage", "- Map: Nomad (Typ unbekannt, Nomad-Start)" in pn and "# START-VORLAGE: NOMAD (geprüft)" in pn and "Galeone" in pn)
+    check("Nomad ohne Karte: Typ unbekannt, Nomad-Vorlage, MAP mit Map-Zeile und Vorlage, kein Verweis auf die Karte (N2)", "- Map: Nomad (Typ unbekannt, Nomad-Start)" in pn and "# START-VORLAGE: NOMAD (geprüft)" in pn and "Galeone" in pn
+          and "je Schritt ein Stichpunkt. Ändere einen Schritt nur" in pn and "Konkrete Angaben aus der MAP-KARTE" not in pn
+          and "## MAP\nZuerst genau ein Stichpunkt mit den Angaben der Map-Zeile in SPIEL. Dann der Zwischentitel **Start:** mit den Schritten der START-VORLAGE und danach" in pn)
+    pr = set_map("Arena")
+    check("Arena: Startmauern mit Mauertyp in der Map-Zeile und im Map-Flag (N2)", "- Map: Arena (Land, Startmauern: Steinwall ohne Tor)\n" in pr
+          and pg.inner_text("#mapflag").startswith("Land, Startmauern: Steinwall ohne Tor · keine Map-Karte"), pg.inner_text("#mapflag"))
+    ph = set_map("Hill Fort")
+    check("Hill Fort und Hideout: Palisaden als Startmauern (N2)", "- Map: Hill Fort (Typ unbekannt, Startmauern: Befestigter Palisadenwall ohne Tor)\n" in ph
+          and "- Map: Hideout (Land, Startmauern: Palisadenwall ohne Tor)\n" in set_map("Hideout"))
     set_map("Arabia")
 
     # Mausauswahl + Moduswechsel 2v2
@@ -170,11 +190,15 @@ with sync_playwright() as pw:
     check("2v2: keine Positionsangabe, Regel ohne Flanke, mit Teamboni und allen Team-Kapiteln", "Meine Position" not in p2 and "keine Flanke und keine Pocket" in p2
           and "Teamboni wirken für alle Spieler des jeweiligen Teams." in p2 and h2 == ["KERN", "MAP", "MEIN VOLK", "VERBÜNDETE", "UNSERE KOMBI", "GEGNER", "GEGNER-KOMBI", "GEGNER-ERWARTUNG"]
           and "meine Rolle im Team" in p2, h2)
+    check("2v2: Kombis mit 1 bis 3 Stichpunkten (N6)", "## UNSERE KOMBI\n1 bis 3 Stichpunkte: was unsere Völker" in p2 and "## GEGNER-KOMBI\n1 bis 3 Stichpunkte: was ihre Völker" in p2 and "2 bis 4" not in p2)
     # Klickauswahl in Liste
     pg.click("#f-e1"); pg.keyboard.type("sar")
     pg.click("#c-e1 li[data-i='0']")
     g = pg.evaluate("JSON.parse(localStorage.getItem('aoe2b.game.v1'))")
     check("Klick wählt Sarazenen", g["enemy"][1] == "Saracens", g["enemy"])
+    ps = pg.input_value("#prompt")
+    check("Prompt: Ersetzt als „Y statt X“, auch für Einheiten (N5)", "- Ersetzt (kein Nachteil): Gepanzerter Elefant und Belagerungselefant statt Rammbock und Sturmbock\n" in ps
+          and "durch" not in ps[ps.index("## Sarazenen"):], ps[ps.index("## Sarazenen"):][:900])
     # Escape stellt alten Wert wieder her
     pg.click("#f-o0"); pg.keyboard.type("teu"); pg.keyboard.press("Escape"); pg.keyboard.press("Tab")
     g = pg.evaluate("JSON.parse(localStorage.getItem('aoe2b.game.v1'))")
@@ -248,6 +272,12 @@ with sync_playwright() as pw:
     old = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "prompt-v2", "AoE2 Testlauf v2.md"), encoding="utf-8").read()
     oldbad = {n for n, ok, i in check_answer(old) if not ok}
     check("Antwortprüfung: Testlauf aus Prompt v2 fällt durch (Kapitel, Minuten)", {"Überschriften wie verlangt (Teamspiel oder 1v1)", "Keine Minuten- oder Uhrzeitangaben (Z3)"} <= oldbad, oldbad)
+    from check_answer import check_ask
+    good = "- Speerkämpfer an die Holzfäller stellen.\n- Plänkler dazu, Ritter meiden.\n"
+    askbad = {n for n, ok, i in check_ask("## LAGE\n- Wahrscheinlich kommen Ritter in Minute 12 oder 13.\n- A/B\n- +2 Sicht\n- vier") if not ok}
+    check("Antwortprüfung Frage (U21): gute Antwort besteht, schlechte fällt durch",
+          all(ok for _, ok, _ in check_ask(good)) and {"1 bis 3 Stichpunkte, sonst nichts", "Keine Absicherungen oder Quellenverweise", "Keine Minuten- oder Uhrzeitangaben (Z3)",
+                                                       "Ohne Pfeile und Schrägstriche", "Ohne Plus- und Minuszeichen vor Zahlen (N8)"} <= askbad, askbad)
 
     # 1v1: ohne Teamboni-Satz, Matchup statt der Kombis, keine Verbündeten
     pg.click("#f-mode"); pg.keyboard.type("1"); pg.keyboard.press("Enter")
@@ -367,7 +397,7 @@ with sync_playwright() as pw:
     v = b.new_context(viewport={"width": 1600, "height": 1000})
     v.grant_permissions(["clipboard-read", "clipboard-write"], origin=f"http://127.0.0.1:{port}")
     v.route("https://fonts.googleapis.com/**", lambda r: r.abort())
-    v.add_init_script("""(() => {
+    v.add_init_script(SPEECH_MOCK := """(() => {
       const HEDDA = {name: 'Microsoft Hedda', lang: 'de-DE', localService: true}, NAT = {name: 'Microsoft Katja Online (Natural)', lang: 'de-DE', localService: false};
       window.__log = []; window.__ms = 20; window.__fail = false; window.__voices = [HEDDA];
       window.__natural = on => { window.__voices = on ? [HEDDA, NAT] : [HEDDA]; synth.dispatchEvent(new Event('voiceschanged')); };
@@ -413,13 +443,15 @@ with sync_playwright() as pw:
     vp.keyboard.press("Escape")
     long = "Wort " * 60 + "und dann, " + "Wort " * 30 + "Ende."
     vp.fill("#answer", "## MAP\n- Feudalzeit -> Ritterzeit\n- Dorfbewohner: 20\n- Mauern bauen\n- Boni 10/15/20 %, Flanke/Pocket\n"
-            "- Gebäude +10 LP in der Feudal-/Ritter-/Imperialzeit, +1 Nahkampf/+1 Durchschlagspanzerung, Angriff gg. Kamele\n" + long + "\n\n## GEGNER\n- Speerkämpfer bauen\n")
+            "- Gebäude +10 LP in der Feudal-/Ritter-/Imperialzeit, +1 Nahkampf/+1 Durchschlagspanzerung, Angriff gg. Kamele\n"
+            "- Elefanten –25 % Bonusschaden, Rammen -10 % Kosten, Bereich 5-10\n" + long + "\n\n## GEGNER\n- Speerkämpfer bauen\n")
     vp.click("#speak")
     l, t = spoken(2500)
     full = " ".join(t[1:])
-    check("Vorlesen: Pfeil, Pausen, Schrägstrich-Reihen wie in den Völkertexten, Abkürzungen (R3)",
+    check("Vorlesen: Pfeil, Pausen, Schrägstrich-Reihen wie in den Völkertexten, Abkürzungen (R3), Minus vor Ziffern (N8)",
           full.startswith("Map. Feudalzeit, dann Ritterzeit. Dorfbewohner: 20; Mauern bauen. Boni 10, 15 und 20 %, Flanke oder Pocket. "
-                          "Gebäude +10 Lebenspunkte in der Feudal-, Ritter- und Imperialzeit, +1 Nahkampf und +1 Durchschlagspanzerung, Angriff gegen Kamele. Wort"), full[:300])
+                          "Gebäude +10 Lebenspunkte in der Feudal-, Ritter- und Imperialzeit, +1 Nahkampf und +1 Durchschlagspanzerung, Angriff gegen Kamele. "
+                          "Elefanten minus 25 % Bonusschaden, Rammen minus 10 % Kosten, Bereich 5-10; Wort"), full[:400])
     check("Vorlesen: Stücke höchstens 220 Zeichen, nichts verloren, Kapitel mit Überschrift", max(map(len, t)) <= 220 and full.count("Wort") == 90 and full.endswith("Ende. Gegner. Speerkämpfer bauen"), (full[-60:], [len(x) for x in t]))
     vp.click("#speak"); vp.wait_for_timeout(200); vp.click("#speak")
     l, t = spoken()
@@ -475,6 +507,150 @@ with sync_playwright() as pw:
           len(heads) == 7 and [said.index(h) for h in heads] == sorted(said.index(h) for h in heads)
           and "Start: Dorfzentrum bildet ohne Pause Dorfbewohner aus, Häuser vor dem Limit. Mein Volk." in said
           and said.endswith("Wenn er Kamele baut, dann Plänkler und Speerkämpfer.") and "Achtung" not in said, said[-300:])
+
+    # KI direkt (plan.md T16) und Frage zur Lage (U21, U22). Attrappe für api.anthropic.com: Datenstrom in Byte-Stücken (trennt auch Umlaute),
+    # dazu eine Spracherkennung, die window.__heard „hört“.
+    API_MOCK = """(() => {
+      window.__reqs = []; window.__api = null; window.__end = 0; window.__heard = '';
+      const real = window.fetch;
+      window.fetch = (u, o) => {
+        if (!String(u).startsWith('https://api.anthropic.com/')) return real(u, o);
+        window.__reqs.push({url: String(u), headers: o.headers, body: JSON.parse(o.body)});
+        const a = window.__api;
+        if (a.status) return Promise.resolve(new Response(JSON.stringify(a.json || {}), {status: a.status, headers: {'content-type': 'application/json'}}));
+        const bytes = new TextEncoder().encode(a.sse); let i = 0;
+        const body = new ReadableStream({pull(c) { return new Promise(res => setTimeout(() => {
+          if (i < bytes.length) { c.enqueue(bytes.slice(i, i + a.size)); i += a.size; } else { window.__end = performance.now(); c.close(); } res(); }, a.ms)); }});
+        return Promise.resolve(new Response(body, {status: 200, headers: {'content-type': 'text/event-stream'}}));
+      };
+      window.SpeechRecognition = class { start() { setTimeout(() => { this.onresult({results: [Object.assign([{transcript: window.__heard}], {isFinal: true})]}); this.onend(); }, 100); } stop() {} abort() {} };
+    })()"""
+    def sse(text, piece=40):
+        ev = lambda name, d: f"event: {name}\ndata: {json.dumps(d, ensure_ascii=False)}\n\n"
+        out = [ev("message_start", {"type": "message_start", "message": {"id": "msg_test", "type": "message", "role": "assistant", "model": "claude-opus-5-5", "content": [], "stop_reason": None, "usage": {"input_tokens": 1, "output_tokens": 1}}}),
+               ev("content_block_start", {"type": "content_block_start", "index": 0, "content_block": {"type": "thinking", "thinking": "", "signature": ""}}),
+               ev("content_block_delta", {"type": "content_block_delta", "index": 0, "delta": {"type": "signature_delta", "signature": "sig"}}),
+               ev("content_block_stop", {"type": "content_block_stop", "index": 0}), ev("ping", {"type": "ping"}),
+               ev("content_block_start", {"type": "content_block_start", "index": 1, "content_block": {"type": "text", "text": ""}})]
+        out += [ev("content_block_delta", {"type": "content_block_delta", "index": 1, "delta": {"type": "text_delta", "text": text[i:i + piece]}}) for i in range(0, len(text), piece)]
+        out += [ev("content_block_stop", {"type": "content_block_stop", "index": 1}),
+                ev("message_delta", {"type": "message_delta", "delta": {"stop_reason": "end_turn", "stop_sequence": None}, "usage": {"output_tokens": 99}}), ev("message_stop", {"type": "message_stop"})]
+        return "".join(out)
+    ac = b.new_context(viewport={"width": 1600, "height": 1000})
+    ac.grant_permissions(["clipboard-read", "clipboard-write"], origin=f"http://127.0.0.1:{port}")
+    ac.route("https://raw.githubusercontent.com/**", serve_fixture)
+    ac.route("https://fonts.googleapis.com/**", lambda r: r.abort())
+    ac.add_init_script(SPEECH_MOCK); ac.add_init_script(API_MOCK)
+    ap = ac.new_page()
+    ap.on("pageerror", lambda e: errors.append("api pageerror: " + str(e)))
+    ap.goto(URL); ap.wait_for_timeout(200)
+    ap.click("#dstat"); ap.click("#d-update")
+    ap.wait_for_function("document.querySelector('#d-msg').textContent.includes('Völker')", timeout=5000)
+    ap.keyboard.press("Escape")
+    ap.evaluate("g => localStorage.setItem('aoe2b.game.v1', JSON.stringify(g))", {"map": "Arena", "mode": "2v2", "pos": "flank", "own": ["Franks", "Britons"], "enemy": ["Mongols", "Aztecs"]})
+    ap.reload(); ap.wait_for_timeout(300)
+    def heard(ms):
+        ap.wait_for_timeout(ms)
+        l = ap.evaluate("window.__log.splice(0)")
+        return l, [x["text"] for x in l if x["text"] != "<ton>"]
+    last_req = lambda: ap.evaluate("window.__reqs[window.__reqs.length - 1]")
+    blur = lambda: ap.evaluate("document.activeElement.blur()")
+
+    # Ohne Schlüssel: alles wie bisher über die Zwischenablage, auch die Frage
+    check("Ohne Schlüssel: Prompt und Frage werden kopiert", ap.inner_text("#copy").startswith("Prompt kopieren") and ap.inner_text("#q-send") == "Frage kopieren", (ap.inner_text("#copy"), ap.inner_text("#q-send")))
+    ap.click("#sample")
+    ap.click("#q"); ap.keyboard.type("Was tun gegen Ritter?"); ap.keyboard.press("Enter"); ap.wait_for_timeout(200)
+    fp = ap.evaluate("navigator.clipboard.readText()").replace("\r\n", "\n")  # Zwischenablage unter Windows: CRLF
+    check("Frage kopiert: Spieldaten, Briefing, Regeln, Antwortformat, die Frage zuletzt",
+          fp.startswith("Du bist mein Coach") and "Das Spiel läuft." in fp and "# SPIEL\n- Modus: 2v2\n- Map: Arena (Land, Startmauern: Steinwall ohne Tor)\n" in fp and "## Franken (Franks)" in fp
+          and "# BRIEFING (habe ich zu Spielbeginn gehört)\n## KERN\nMap: Offen" in fp and "# ANTWORTFORMAT\nHöchstens drei Stichpunkte" in fp
+          and fp.endswith("\n\n# FRAGE\nWas tun gegen Ritter?") and "# AUSGABEFORMAT" not in fp and "# START-VORLAGE" not in fp and "BISHERIGE" not in fp,
+          [x for x in ["Das Spiel läuft.", "- Map: Arena (Land, Startmauern: Steinwall ohne Tor)\n", "## Franken (Franks)", "# BRIEFING (habe ich zu Spielbeginn gehört)\n## KERN\nMap: Offen", "# ANTWORTFORMAT\nHöchstens"] if x not in fp] or fp[:500])
+    check("Frage: dieselben Regeln wie im Briefing (Fakten, Konter N4, keine Minuten Z3, vorlesbar N8)",
+          all(x in fp for x in ["nur aus den VÖLKER-FAKTEN übernehmen", "nichts, was bei ihm unter „Fehlt“ steht", "Keine Minuten- oder Uhrzeitangaben", "Die Antwort wird mir vorgelesen: keine Pfeile", "Teamboni wirken"]))
+    check("Ohne Schlüssel: kein Abruf, Frage bleibt im Feld", ap.evaluate("window.__reqs.length") == 0 and ap.input_value("#q") == "Was tun gegen Ritter?")
+    ap.fill("#q", ""); blur(); ap.keyboard.press("Enter")
+    check("Enter setzt den Cursor in die Frage", ap.evaluate("document.activeElement.id") == "q")
+    ap.keyboard.press("Escape")
+    check("Esc verlässt die Frage", ap.evaluate("document.activeElement.id") != "q")
+
+    # Schlüssel: eigener Speicherplatz, nie im Export
+    ap.click("button[data-open='ov-set']"); ap.fill("#s-key", "sk-ant-test-123"); ap.keyboard.press("Escape")
+    s = ap.evaluate("localStorage.getItem('aoe2b.settings.v1') || ''")
+    check("Schlüssel getrennt gespeichert, nicht bei den Einstellungen", ap.evaluate("JSON.parse(localStorage.getItem('aoe2b.apikey.v1'))") == "sk-ant-test-123" and "sk-ant" not in s, s)
+    ap.click("button[data-open='ov-cards']"); ap.click("#ov-cards details summary"); ap.click("#k-export"); ap.wait_for_timeout(100)
+    check("Schlüssel nicht im Export, Modell schon", "sk-ant" not in ap.input_value("#k-io") and '"model":"claude-opus-5-5"' in ap.input_value("#k-io"), ap.input_value("#k-io")[-200:])
+    ap.keyboard.press("Escape")
+    check("Mit Schlüssel: Briefing holen und Fragen", ap.inner_text("#copy").startswith("Briefing holen") and ap.inner_text("#q-send") == "Fragen")
+
+    # Briefing direkt: Vorlesen ab dem ersten fertigen Kapitel, neue Kapitel hängen sich an
+    ap.evaluate("t => { window.__api = {sse: t, size: 31, ms: 80}; window.__ms = 400; window.__log.length = 0; }", sse(brief))
+    blur(); ap.keyboard.press("Control+Enter"); ap.wait_for_timeout(300)
+    check("Briefing kommt: der Knopf zeigt es", ap.inner_text("#copy").startswith("Briefing kommt"), ap.inner_text("#copy"))
+    ap.wait_for_function("window.__log.some(x => x.text.includes('Satz sechs'))", timeout=25000)
+    l, t = heard(100)
+    r = ap.evaluate("window.__reqs[0]"); h, body = r["headers"], r["body"]
+    check("Briefing direkt: Kopfzeilen der Claude API", r["url"] == "https://api.anthropic.com/v1/messages" and h.get("x-api-key") == "sk-ant-test-123" and h.get("anthropic-version") == "2026-10-21"
+          and h.get("anthropic-dangerous-direct-browser-access") == "true" and h.get("anthropic-beta") == "server-side-fallback-2026-07-01", h)
+    check("Briefing direkt: Opus 5.5, Datenstrom, wenig Nachdenken, Ausweichmodell, genau der Prompt", body["model"] == "claude-opus-5-5" and body["stream"] is True and body["output_config"] == {"effort": "low"}
+          and body["fallbacks"] == "default" and body["messages"] == [{"role": "user", "content": [{"type": "text", "text": ap.input_value("#prompt")}]}], {k: v for k, v in body.items() if k != "messages"})
+    first = next((x["t"] for x in l if x["text"] != "<ton>"), 1e9)
+    check("Briefing direkt: Vorlesen beginnt, bevor die Antwort fertig ist", first < ap.evaluate("window.__end"), (first, ap.evaluate("window.__end")))
+    check("Briefing direkt: alle Kapitel in Reihenfolge, nichts doppelt, KERN still", t == want, t)
+    check("Briefing direkt: Antwort im Feld und gespeichert, Knopf wieder frei", ap.input_value("#answer") == brief and ap.evaluate("JSON.parse(localStorage.getItem('aoe2b.answer.v1'))") == brief
+          and ap.inner_text("#copy").startswith("Briefing holen") and "Kern bleibt still" in ap.inner_text("#core"))
+
+    # Frage direkt: fester Teil mit Zwischenspeicher, Antwort wird Zeile für Zeile vorgelesen
+    A1 = "- Speerkämpfer an die Holzfäller stellen.\n- Plänkler dazu bauen.\n"
+    ap.evaluate("t => { window.__api = {sse: t, size: 23, ms: 30}; window.__log.length = 0; }", sse(A1, 9))
+    ap.click("#q"); ap.keyboard.type("Gegner baut Ritter"); ap.keyboard.press("Enter")
+    ap.wait_for_function("window.__log.some(x => x.text.includes('Plänkler'))", timeout=10000)
+    l, t = heard(100)
+    c = last_req()["body"]["messages"][0]["content"]
+    check("Frage direkt: fester Teil mit Zwischenspeicher samt Briefing, die Frage dahinter", len(c) == 2 and c[0].get("cache_control") == {"type": "ephemeral"}
+          and "# BRIEFING (habe ich zu Spielbeginn gehört)\n" + brief.strip() + "\n\n# REGELN" in c[0]["text"] and c[0]["text"].endswith("was ich nachsehen soll.") and c[1]["text"] == "# FRAGE\nGegner baut Ritter", c[1]["text"][:200])
+    check("Frage direkt: Antwort wird gleich vorgelesen", " ".join(t) == "Speerkämpfer an die Holzfäller stellen. Plänkler dazu bauen.", t)
+    check("Frage direkt: Antwort angezeigt und gespeichert, Feld leer", "Plänkler dazu bauen." in ap.inner_text("#asks .qa.new") and ap.input_value("#q") == ""
+          and ap.evaluate("JSON.parse(localStorage.getItem('aoe2b.asks.v1'))") == [{"q": "Gegner baut Ritter", "a": A1.strip()}])
+    A2 = "- Burg bauen und Pikeniere dazu.\n"
+    ap.evaluate("t => { window.__api = {sse: t, size: 23, ms: 30}; window.__log.length = 0; }", sse(A2, 9))
+    ap.click("#q"); ap.keyboard.type("Und jetzt Elefanten?"); ap.keyboard.press("Enter")
+    ap.wait_for_function("window.__log.some(x => x.text.includes('Pikeniere'))", timeout=10000)
+    l, t = heard(100)
+    c2 = last_req()["body"]["messages"][0]["content"]
+    check("Zweite Frage: fester Teil unverändert, bisherige Frage samt Antwort davor", c2[0]["text"] == c[0]["text"]
+          and c2[1]["text"] == "# BISHERIGE FRAGEN IN DIESEM SPIEL\nFrage: Gegner baut Ritter\nAntwort:\n" + A1.strip() + "\n\n# FRAGE\nUnd jetzt Elefanten?", c2[1]["text"])
+    qs = ap.eval_on_selector_all("#asks .qq", "els => els.map(e => e.textContent)")
+    check("Neueste Frage oben", qs == ["Und jetzt Elefanten?", "Gegner baut Ritter"], qs)
+    ap.screenshot(path=f"{SHOTS}/6_frage.png")
+    ap.click("#asks .qa:not(.new) .qq"); l, t = heard(2500)
+    check("Klick auf eine Frage liest ihre Antwort noch einmal", " ".join(t) == "Speerkämpfer an die Holzfäller stellen. Plänkler dazu bauen.", t)
+
+    # Diktieren (U22): D, sprechen, die Frage geht von selbst ab
+    check("Diktieren-Knopf da, wenn der Browser Spracherkennung hat", ap.is_visible("#q-mic"))
+    ap.evaluate("t => { window.__heard = 'Gegner baut Türme'; window.__api = {sse: t, size: 50, ms: 20}; window.__log.length = 0; }", sse("- Rammen bauen.\n"))
+    blur(); ap.keyboard.press("d"); l, t = heard(2500)
+    tail = last_req()["body"]["messages"][0]["content"][1]["text"]
+    check("D: Diktat geht als Frage ab, die Antwort wird vorgelesen", tail.endswith("# FRAGE\nGegner baut Türme") and t == ["Rammen bauen."], (tail[-60:], t))
+
+    # Haiku hat kein Ausweichmodell; Fehler verständlich melden
+    ap.click("button[data-open='ov-set']"); ap.select_option("#s-model", "claude-haiku-5-5"); ap.keyboard.press("Escape")
+    ap.evaluate("t => { window.__api = {sse: t, size: 50, ms: 10}; }", sse("- Weiter so.\n"))
+    ap.fill("#q", "Alles gut?"); ap.keyboard.press("Enter"); ap.wait_for_timeout(500)
+    r = last_req()
+    check("Haiku: ohne Ausweichmodell", r["body"]["model"] == "claude-haiku-5-5" and "fallbacks" not in r["body"] and "anthropic-beta" not in r["headers"], r["headers"])
+    ap.evaluate("() => { window.__api = {status: 401, json: {type: 'error', error: {type: 'authentication_error', message: 'invalid x-api-key'}}}; }")
+    ap.fill("#q", "Test"); ap.keyboard.press("Enter"); ap.wait_for_timeout(400)
+    check("Falscher Schlüssel: verständliche Meldung, auch an der Frage", "API-Schlüssel ungültig" in ap.inner_text("#toast") and "API-Schlüssel ungültig" in ap.inner_text("#asks .qa.new"), ap.inner_text("#toast"))
+    ap.evaluate("t => { window.__api = {sse: t, size: 40, ms: 10}; }", 'event: error\ndata: {"type": "error", "error": {"type": "overloaded_error", "message": "Overloaded"}}\n\n')
+    ap.fill("#q", "Test"); ap.keyboard.press("Enter"); ap.wait_for_timeout(400)
+    check("Fehler im Datenstrom: Meldung", "überlastet" in ap.inner_text("#toast"), ap.inner_text("#toast"))
+    ap.evaluate("() => { window.__api = {status: 529, json: {type: 'error', error: {type: 'overloaded_error', message: 'Overloaded'}}}; }")
+    blur(); ap.keyboard.press("Control+Enter"); ap.wait_for_timeout(400)
+    check("Briefing überlastet: Meldung mit Hinweis auf den Prompt, Knopf wieder frei", "überlastet" in ap.inner_text("#toast") and "Prompt ansehen" in ap.inner_text("#toast")
+          and ap.inner_text("#copy").startswith("Briefing holen"), (ap.inner_text("#toast"), ap.inner_text("#copy")))
+    ap.keyboard.press("Alt+n"); ap.wait_for_timeout(200)
+    check("Neues Spiel leert die Fragen", ap.inner_text("#asks") == "" and ap.evaluate("JSON.parse(localStorage.getItem('aoe2b.asks.v1'))") == [])
     b.close()
 
 srv.shutdown()

@@ -109,7 +109,7 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:600;font-size:14px;mi
 .x{font-size:26px;line-height:1;width:44px;height:44px;border:0;background:transparent;color:var(--ink);cursor:pointer;border-radius:8px}
 .form{display:grid;gap:14px}
 .form label{display:grid;gap:6px;font-size:14px;font-weight:500}
-.form select,.form input[type=text],.form input[type=number]{font:16px Inter,sans-serif;min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.form select,.form input[type=text],.form input[type=password],.form input[type=number]{font:16px Inter,sans-serif;min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 label.chk{display:flex!important;gap:10px;align-items:center;font-size:15px;font-weight:500;margin-top:10px}
 label.chk input{width:20px;height:20px}
 .drop{display:block;border:2px dashed var(--line);border-radius:10px;padding:18px;text-align:center;cursor:pointer;margin-top:8px}
@@ -123,7 +123,17 @@ label.chk input{width:20px;height:20px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:80;max-width:min(560px,92vw);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:10px;font-size:15px;box-shadow:0 8px 24px rgb(0 0 0/.3)}
 #toast:empty{display:none}
 .help dl{display:grid;grid-template-columns:150px minmax(0,1fr);gap:6px 12px}.help dt{font-weight:600}.help dd{margin:0}
-@media(max-width:600px){.row,.slot{grid-template-columns:minmax(0,1fr);gap:4px}.row .flag,.slot .flag{grid-column:1}.core .ln{grid-template-columns:minmax(0,1fr);gap:2px;font-size:19px}.coach{grid-template-columns:minmax(0,1fr)}.kv,.help dl{grid-template-columns:minmax(0,1fr)}}
+/* Frage zur Lage (plan.md U21): immer sichtbar über dem Briefing, auch im Fokusmodus */
+.ask{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center}
+.ask input{width:100%;font:500 17px/1.2 Inter,sans-serif;min-height:48px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.btn.on{background:var(--red-bg);border-color:var(--red)}
+.asks{display:grid;gap:8px}.asks:empty{display:none}
+.qa{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:10px;padding:6px 16px 10px;font-size:18px}
+.qa:not(.new){opacity:.75;font-size:15px}
+.qa .qq{display:block;width:100%;text-align:left;border:0;background:transparent;color:var(--mute);font:500 14px Inter,sans-serif;padding:4px 0;cursor:pointer}
+.qa .qq:hover{color:var(--ink)}
+.qa ul{margin:2px 0;padding-left:20px}.qa li{margin:2px 0}.qa p{margin:4px 0}
+@media(max-width:600px){.row,.slot{grid-template-columns:minmax(0,1fr);gap:4px}.row .flag,.slot .flag{grid-column:1}.core .ln{grid-template-columns:minmax(0,1fr);gap:2px;font-size:19px}.coach{grid-template-columns:minmax(0,1fr)}.kv,.help dl{grid-template-columns:minmax(0,1fr)}.ask{grid-template-columns:minmax(0,1fr) auto}.ask input{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -153,14 +163,14 @@ label.chk input{width:20px;height:20px}
       <div class="team own" role="group" aria-labelledby="lg-own"><div class="lg" id="lg-own">Mein Team</div><div id="own"></div></div>
       <div class="team enemy" role="group" aria-labelledby="lg-enemy"><div class="lg" id="lg-enemy">Gegner</div><div id="enemy"></div></div>
       <div class="actions">
-        <button id="copy" class="btn primary" type="button" data-flow>Prompt kopieren <kbd>Strg</kbd><kbd>Enter</kbd></button>
+        <button id="copy" class="btn primary" type="button" data-flow title="Mit API-Schlüssel (Einstellungen) kommt das Briefing direkt, sonst wird der Prompt kopiert">Prompt kopieren <kbd>Strg</kbd><kbd>Enter</kbd></button>
         <button id="newgame" class="btn" type="button">Neues Spiel <kbd>Alt</kbd><kbd>N</kbd></button>
       </div>
       <details class="prev"><summary>Prompt ansehen</summary><textarea id="prompt" rows="12" readonly></textarea></details>
     </div>
     <div class="card">
-      <h2><label for="answer">Antwort aus dem Chat</label></h2>
-      <textarea id="answer" rows="6" placeholder="Komplette Antwort hier einfügen (Strg+V) – das Briefing erscheint sofort."></textarea>
+      <h2><label for="answer">Antwort</label></h2>
+      <textarea id="answer" rows="6" placeholder="Antwort aus dem Chat hier einfügen (Strg+V) – das Briefing erscheint sofort. Mit API-Schlüssel kommt sie von selbst."></textarea>
       <div class="actions"><button id="sample" class="btn ghost" type="button">Beispiel-Antwort laden</button><button id="clear" class="btn ghost" type="button">Leeren</button></div>
     </div>
   </section>
@@ -168,6 +178,12 @@ label.chk input{width:20px;height:20px}
   <section class="brief" aria-labelledby="h-brief">
     <div class="briefhead"><h2 id="h-brief">Briefing</h2>
       <div class="tools"><button id="speak" class="btn" type="button">Vorlesen <kbd>V</kbd></button><button id="focus" class="btn ghost" type="button">Fokus <kbd>F</kbd></button></div></div>
+    <form id="ask" class="ask" autocomplete="off">
+      <input id="q" type="text" spellcheck="false" aria-label="Frage zur Lage" placeholder="Was soll ich tun? Lage beschreiben … (Enter schickt ab)">
+      <button id="q-mic" class="btn" type="button" hidden>Diktieren <kbd>D</kbd></button>
+      <button id="q-send" class="btn primary" type="submit">Frage kopieren</button>
+    </form>
+    <div id="asks" class="asks" aria-live="polite"></div>
     <div id="core" class="core"></div>
     <div class="card coach" id="coach" hidden>
       <button id="intro" class="intro" type="button"><b id="intro-ch"></b><span class="txt" id="intro-txt"></span><span class="act" id="intro-act"></span></button>
@@ -178,9 +194,9 @@ label.chk input{width:20px;height:20px}
       <h2>So geht's</h2>
       <ol>
         <li>Links die Aufstellung ausfüllen: tippen, <kbd>Tab</kbd> übernimmt den ersten Treffer und springt weiter.</li>
-        <li><kbd>Strg</kbd><kbd>Enter</kbd> kopiert den Prompt. Im Chat einfügen und abschicken.</li>
-        <li>Die Antwort komplett kopieren und links unten einfügen – sie wird angezeigt und vorgelesen.</li>
+        <li><kbd>Strg</kbd><kbd>Enter</kbd> holt das Briefing direkt, wenn in den Einstellungen ein API-Schlüssel steht. Ohne Schlüssel kopiert es den Prompt: im Chat einfügen, die Antwort komplett kopieren und links unten einfügen.</li>
         <li>Vorgelesen wird alles außer KERN, Kapitel für Kapitel: <kbd>V</kbd> pausiert und liest weiter, <kbd>←</kbd> <kbd>→</kbd> springen zum vorigen oder nächsten Kapitel, ein Klick auf ein Kapitel liest es (noch einmal) vor.</li>
+        <li>Im Spiel: <kbd>Enter</kbd> und die Lage tippen oder <kbd>D</kbd> und sprechen – die Antwort wird vorgelesen.</li>
       </ol>
     </div>
   </section>
@@ -233,16 +249,24 @@ label.chk input{width:20px;height:20px}
     <p id="voice-hint" class="hint" hidden></p>
     <label>Sprechtempo: <span id="s-rate-v"></span><input id="s-rate" type="range" min="0.7" max="1.6" step="0.05"></label>
   </div>
-  <label class="chk"><input id="s-auto" type="checkbox"> Briefing nach dem Einfügen automatisch vorlesen</label>
+  <label class="chk"><input id="s-auto" type="checkbox"> Briefing automatisch vorlesen, sobald es da ist</label>
   <div class="actions"><button id="s-test" class="btn" type="button">Stimme testen</button></div>
+  <h3>KI direkt, ohne Kopieren</h3>
+  <div class="form">
+    <label>Claude-API-Schlüssel<input id="s-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…"></label>
+    <label>Modell<select id="s-model"><option value="claude-opus-5-5">Claude Opus 5.5 (Standard)</option><option value="claude-sonnet-5-5">Claude Sonnet 5.5 (günstiger)</option><option value="claude-haiku-5-5">Claude Haiku 5.5 (am günstigsten)</option></select></label>
+  </div>
+  <p class="hint">Mit Schlüssel holt <kbd>Strg</kbd><kbd>Enter</kbd> das Briefing direkt, das Vorlesen beginnt mit dem ersten fertigen Kapitel, und Fragen zur Lage werden sofort beantwortet. Ohne Schlüssel bleibt es beim Kopieren in den Chat. Der Schlüssel bleibt in diesem Browser und steht nicht im Export. Einen Schlüssel gibt es in der Claude Console unter „API Keys“, abgerechnet wird nach Verbrauch: mit Opus 5.5 grob 6 US-Cent je Briefing im 4v4 und 1 bis 4 Cent je Frage.</p>
 </div></div>
 
 <div class="ov" id="ov-help" hidden><div class="panel help" role="dialog" aria-modal="true" aria-labelledby="h-help">
   <div class="ph"><h2 id="h-help">Tastenkürzel</h2><button class="x" type="button" data-close aria-label="Schließen">×</button></div>
   <dl>
     <dt>Tippen + Tab</dt><dd>übernimmt den markierten Treffer und springt weiter (Enter ebenso, Pfeiltasten wählen)</dd>
-    <dt>Strg + Enter</dt><dd>Prompt kopieren</dd>
-    <dt>Alt + N</dt><dd>Neues Spiel (Map, Völker und Antwort leeren)</dd>
+    <dt>Strg + Enter</dt><dd>Briefing holen (mit API-Schlüssel) oder Prompt kopieren</dd>
+    <dt>Enter</dt><dd>Frage zur Lage tippen; Enter schickt sie ab, die Antwort wird vorgelesen</dd>
+    <dt>D</dt><dd>Frage diktieren; sie geht ab, sobald man aufhört zu sprechen</dd>
+    <dt>Alt + N</dt><dd>Neues Spiel (Map, Völker, Antwort und Fragen leeren)</dd>
     <dt>V</dt><dd>Briefing vorlesen / pausieren / weiterlesen</dd>
     <dt>← / →</dt><dd>Vorlesen: voriges / nächstes Kapitel</dd>
     <dt>F</dt><dd>Fokusmodus (nur Briefing)</dd>
@@ -258,8 +282,9 @@ label.chk input{width:20px;height:20px}
 'use strict';
 // ---------- Konstanten ----------
 const SOURCES = ['https://raw.githubusercontent.com/SiegeEngineers/aoe2techtree/master/data/', 'https://aoe2techtree.net/data/'];
-const LS = {data:'aoe2b.data.v1', settings:'aoe2b.settings.v1', cards:'aoe2b.cards.v1', game:'aoe2b.game.v1', answer:'aoe2b.answer.v1'};
-const DEFAULTS = {lang:'de', level:'Gelegenheitsspieler', voice:'', rate:1.05, autoSpeak:true, autoUpdate:false};
+// key: API-Schlüssel getrennt von den Einstellungen, damit er nie im Export landet (plan.md T16); asks: Fragen zur Lage im laufenden Spiel (U21)
+const LS = {data:'aoe2b.data.v1', settings:'aoe2b.settings.v1', cards:'aoe2b.cards.v1', game:'aoe2b.game.v1', answer:'aoe2b.answer.v1', key:'aoe2b.apikey.v1', asks:'aoe2b.asks.v1'};
+const DEFAULTS = {lang:'de', level:'Gelegenheitsspieler', voice:'', rate:1.05, autoSpeak:true, autoUpdate:false, model:'claude-opus-5-5'};
 // Map-Typ (Land/Wasser/Hybrid, '' = unbekannt) und Nomad-Start für jede Map der Auswahl (plan.md M10). Quellen: Kurzbeschreibungen in den Spieltexten
 // (key-value-strings, IDs 30110–30369) für den Typ, die Map-Skripte im Spielordner (#define NOMAD_MAP, nomad_resources) für den Nomad-Start; geprüft 04.12.2026.
 // start: Start-Vorlage; ohne Angabe bei Nomad-Start → 'nomad'; '' = keine Vorlage trotz Nomad-Start.
@@ -274,6 +299,10 @@ const MAP_INFO = Object.fromEntries([
   ...['Alpine Lakes', 'Hill Fort', 'Kilimanjaro', 'Rivers', 'Scandinavia', 'Seasons', 'Socotra', 'Team Moats', 'Yucatan'].map(m => [m, {type: '', nomad: false}]),
   ['MegaRandom', {type: '', nomad: null}]
 ].sort((a, b) => a[0].localeCompare(b[0])));
+// Startmauern um jeden Spieler (plan.md N2), aus den Map-Skripten gelesen am 04.12.2026: Steinwall (Objekt 117) bei Arena und Fortified Clearing
+// über includes/walls.inc, bei Fortress direkt; Befestigter Palisadenwall (119) bei Hill Fort und Palisadenwall (72) bei Hideout über GeneratingObjects.inc.
+// Tore setzt keines der Skripte. Budapest und Lombardia haben keine Startmauern.
+for (const [m, w] of [['Arena', 'Steinwall'], ['Fortified Clearing', 'Steinwall'], ['Fortress', 'Steinwall'], ['Hill Fort', 'Befestigter Palisadenwall'], ['Hideout', 'Palisadenwall']]) MAP_INFO[m].wall = w;
 const MAPS = Object.keys(MAP_INFO);
 // Eingebaute Map-Karten (B1): nur belegte Angaben, Quellen je Karte. Eigene Karten aus dem Dialog haben Vorrang.
 // Begriffe wie in den deutschen Spieltexten (plan.md R5): Nutztiere, Beerensträucher, Küstenfische, Wildschweine.
@@ -315,7 +344,7 @@ function startTemplate(m) {
   const k = c && 'start' in c ? c.start : i && 'start' in i ? i.start : i && i.nomad ? 'nomad' : '';
   return START_TEMPLATES[k] || null;
 }
-const mapTags = m => { const i = mapInfo(m); return i ? [i.type || 'Typ unbekannt', ...(i.nomad ? ['Nomad-Start'] : [])].join(', ') : 'Typ unbekannt'; };
+const mapTags = m => { const i = mapInfo(m); return i ? [i.type || 'Typ unbekannt', ...(i.nomad ? ['Nomad-Start'] : []), ...(i.wall ? [`Startmauern: ${i.wall} ohne Tor`] : [])].join(', ') : 'Typ unbekannt'; };
 const builtinCard = m => { const k = m && Object.keys(MAP_CARDS).find(x => mapKey(x) === mapKey(m)); return k ? {name: k, ...MAP_CARDS[k]} : null; };
 const isLand = m => { const i = mapInfo(m); return !!i && i.type === 'Land'; };
 // Nur genutzt, solange keine Daten geladen sind (deutsche Namen aus dem Kopf, werden durch die Daten ersetzt)
@@ -336,17 +365,24 @@ const NAME_FIX = {
 const HELP_ALIAS = {de: {'Wehrkirche': 'Befestigte Kirche'}};
 // Völker- und Gebäudetexte vorlesbar schreiben, nur die Schreibweise (plan.md R3): jede Schrägstrich-Reihe mit „und“ („10/15/20 %“ → „10, 15 und 20 %“,
 // „Feudal-/Ritter-/Imperialzeit“ → „Feudal-, Ritter- und Imperialzeit“, „+1 Nahkampf/+1 …“ → „+1 Nahkampf und +1 …“), „LP“ → „Lebenspunkte“, „gg.“ → „gegen“.
-// Geprüft mit allen 56 deutschen Völkertexten (04.12.2026): Schrägstriche stehen dort nur für „und“. Englisch folgt mit U10.
-const HELP_SPEAK = {de: t => slashes(t, true).replace(/\bLP\b/g, 'Lebenspunkte').replace(/\bgg\.\s*/g, 'gegen ')};
-// Gebäude, die ein Volk durch ein eigenes ersetzt – kein Nachteil
+// Geprüft mit allen 56 deutschen Völkertexten (04.12.2026): Schrägstriche stehen dort nur für „und“. Dazu die Vorzeichen in Worten (N8, `signs`). Englisch folgt mit U10.
+const HELP_SPEAK = {de: t => signs(slashes(t, true).replace(/\bLP\b/g, 'Lebenspunkte').replace(/\bgg\.\s*/g, 'gegen '))};
+// Was ein Volk durch Eigenes ersetzt – kein Nachteil. Gebäude (D13) und Einheiten-Linien (N5): Die Linie steht in den Baumdateien von aoe2techtree
+// im selben Gebäude ab demselben Zeitalter wie die Standard-Linie, die dort fehlt, und genau die Völker ohne Standard-Linie haben sie (geprüft 04.12.2026).
 const REPLACED = [
-  {by: 'B1734', of: ['B68']},                  // Gutshof → Mühle (Polen)
-  {by: 'B1889', of: ['B50']},                  // Weide → Feld (Kitan)
-  {by: 'B1806', of: ['B104']},                 // Befestigte Kirche → Kloster (Armenier, Georgier)
-  {by: 'B1808', of: ['B562', 'B584']},         // Maultierkarren → Holzfäller-, Bergarbeiterlager
-  {by: 'B2556', of: ['B68', 'B562', 'B584']},  // Siedlung → Mühle und Lager (Inka, Mapuche, Muisca, Tupi)
-  {by: 'B1665', of: ['B79', 'B234', 'B235', 'T140', 'T63']},  // Donjon → Türme samt Turm-Technologien (Sizilianer)
-  {civ: 'Huns', of: ['B70'], to: {de: 'nicht nötig', en: 'not needed'}}
+  {by: ['B1734'], of: ['B68']},                  // Gutshof statt Mühle (Polen)
+  {by: ['B1889'], of: ['B50']},                  // Weide statt Feld (Kitan)
+  {by: ['B1806'], of: ['B104']},                 // Befestigte Kirche statt Kloster (Armenier, Georgier)
+  {by: ['B1808'], of: ['B562', 'B584']},         // Maultierkarren statt Holzfäller- und Bergarbeiterlager
+  {by: ['B2556'], of: ['B68', 'B562', 'B584']},  // Siedlung statt Mühle und Lager (Inka, Mapuche, Muisca, Tupi)
+  {by: ['B1665'], of: ['B79', 'B234', 'B235', 'T140', 'T63']},  // Donjon statt Türme samt Turm-Technologien (Sizilianer)
+  {by: ['U1744', 'U1746'], of: ['U1258', 'U422']},              // Gepanzerter Elefant, Belagerungselefant statt Rammbock, Sturmbock (Bengalen, Draviden, Gurjara, Hindustaner)
+  {by: ['U1904', 'U1907'], of: ['U280', 'U550']},               // Raketenkarren statt Mange-Linie (Chinesen, Jurchen, Kitan, Koreaner)
+  {by: ['U2550', 'U2588', 'U2552', 'U2554'], of: ['U74', 'U75', 'U77', 'U473', 'U567']},  // Champi statt Milizsoldat-Linie (Inka, Mapuche, Muisca, Tupi)
+  {by: ['U1944', 'U1946'], of: ['U38', 'U283']},                // Hei-Guang-Kavallerie statt Ritter, Kavalier (Shu, Wei, Wu)
+  {by: ['U1793'], of: ['U473', 'U567']},                        // Legionär statt Zweihandschwertkämpfer, Elitekämpfer (Römer; hängt am Langschwertkämpfer)
+  {by: ['U1962'], of: ['U279', 'U542']},                        // Kriegsstreitwagen statt Skorpion-Linie (Shu)
+  {civ: 'Huns', of: ['B70'], none: {de: 'nicht nötig', en: 'not needed'}}
 ];
 // Fehlt ein ganzes Gebäude, werden die Einträge dazu gebündelt (Stall: alles aus dem Stall plus Pferderüstungen der Schmiede)
 const BUNDLES = [{need: 'B101', label: {de: 'Stall und damit alle Kavallerie', en: 'Stable and with it all cavalry'},
@@ -386,6 +422,26 @@ function slashes(t, all) {
     const und = all || p.every(x => /^[+\-−]?\d/.test(x)) || p.slice(0, -1).some(x => x.endsWith('-')) || p.slice(1).every(x => /^[+\-−]\d/.test(x));
     return und ? andList(p) : p.join(' oder ');
   }).replace(/\s*\/\s*/g, all ? ' und ' : ' oder ');
+}
+// Vorzeichen vor Prozentwerten und Rohstoffmengen in Worten (plan.md N8), nur die Schreibweise: Manche Stimmen überspringen den Halbgeviertstrich, dann kippt die Bedeutung.
+// Minus und Halbgeviertstrich: „kosten -50 % Nahrung“ → „kosten 50 % weniger Nahrung“, „-100 Holz“ → „100 Holz weniger“, sonst „-3 Schaden“ → „3 Schaden weniger“.
+// Plus vor Prozentwerten: „mehr“ („+20 % Lebenspunkte“ → „20 % mehr Lebenspunkte“), aber nur das Zeichen weg vor einem kleingeschriebenen Wort („+40 % schneller“),
+// nach „auch“ („neben Gold auch +10 % Nahrung“) und nach „um“ am Ende („steigen um +40 %“). Plus vor Rohstoffmengen: „mehr“. Übrige Pluszeichen bleiben („+2 Sichtweite“).
+// Geprüft mit allen 56 deutschen Völkertexten (04.12.2026), Liste der geänderten Zeilen: tests/golden/vorzeichen_de.txt
+function signs(t) {
+  const S = '[ \\u00a0\\u202f]?', N = '\\d+(?:, [+\\-–−]?\\d+)*(?: und [+\\-–−]?\\d+)?', NO = '(?<![\\p{L}\\d])';
+  const RES = '(?:Einheiten )?(?:Holz|Nahrung|Gold|Steine?)(?![\\p{L}])|von jedem Rohstoff';
+  const num = n => n.replace(/[+\-–−](?=\d)/g, ''); // Vorzeichen innerhalb einer Reihe („-10, -15 und -20“)
+  return String(t)
+    .replace(new RegExp(`${NO}[\\-–−]${S}(${N})${S}%(?: weniger(?![\\p{L}]))?`, 'gu'), (m, n) => `${num(n)} % weniger`)
+    .replace(new RegExp(`${NO}\\+${S}(${N})${S}%(?=([ \\u00a0]+\\p{Ll})?)`, 'gu'), (m, n, low, at, s) => {
+      const before = s.slice(0, at), end = !new RegExp(`^${S}[\\p{L}]`, 'u').test(s.slice(at + m.length));
+      return low || /\bauch\s$/.test(before) || (end && /\bum\s$/.test(before)) ? `${num(n)} %` : `${num(n)} % mehr`;
+    })
+    .replace(new RegExp(`${NO}([\\-–−]|\\+)${S}(\\d+)\\s(${RES})`, 'gu'), (m, sg, n, r) => { const w = sg === '+' ? 'mehr' : 'weniger'; return r.startsWith('von ') ? `${n} ${w} ${r}` : `${n} ${r} ${w}`; })
+    .replace(new RegExp(`${NO}[\\-–−]${S}(\\d+)\\s(\\p{L}+)`, 'gu'), '$1 $2 weniger')
+    // „50 Holz weniger und 200 Nahrung weniger“ → „50 Holz und 200 Nahrung weniger“
+    .replace(new RegExp(`(\\d+ (?:${RES})) (mehr|weniger)(, | und )(\\d+ (?:${RES})) \\2`, 'gu'), '$1$3$4 $2');
 }
 
 // ---------- Daten verarbeiten (aoe2techtree) ----------
@@ -456,15 +512,17 @@ function processTechtree(data, strs, source) {
   for (const [key, c] of all) {
     const mine = new Set(cats.flatMap(cat => (c[cat] || []).map(id => cat[0] + id)));
     let miss = sorted.filter(([k]) => common.has(k) && !mine.has(k)).map(([k]) => k);
-    const rareIds = sorted.filter(([k, cn]) => k[0] !== 'T' && cn >= 2 && cn / n <= 0.4 && mine.has(k)).map(([k]) => k);
     const ownB = sorted.filter(([k, cn]) => k[0] === 'B' && cn <= Math.max(1, Math.floor(n / 10)) && mine.has(k)).map(([k]) => k);
-    // Ersetzt (A3), Bündel (A7), Rest – alles auf IDs, Namen erst je Sprache
+    // Ersetzt (A3, N5), Bündel (A7), Rest – alles auf IDs, Namen erst je Sprache
     const repl = [];
     for (const r of REPLACED) {
-      if (r.civ ? r.civ !== key : !mine.has(r.by)) continue;
+      if (r.civ ? r.civ !== key : !r.by.every(k => mine.has(k))) continue;
       const of = r.of.filter(k => miss.includes(k)); if (!of.length) continue;
-      repl.push({of, by: r.by, to: r.to}); miss = miss.filter(k => !of.includes(k));
+      repl.push({of, by: r.by, none: r.none}); miss = miss.filter(k => !of.includes(k));
     }
+    // Was unter „Ersetzt“ steht, nicht noch einmal unter „Seltener“ (N5)
+    const used = new Set(repl.flatMap(r => r.by || []));
+    const rareIds = sorted.filter(([k, cn]) => k[0] !== 'T' && cn >= 2 && cn / n <= 0.4 && mine.has(k) && !used.has(k)).map(([k]) => k);
     const groups = [];
     for (const b of BUNDLES) if (miss.includes(b.need)) {
       const items = b.items.filter(k => miss.includes(k));
@@ -491,13 +549,13 @@ function processTechtree(data, strs, source) {
       const rare = []; seen.clear();
       for (const k of rareIds) { const x = nm(k); if (x && !seen.has(x)) { seen.add(x); rare.push(NAVAL.has(k) ? {n: x, sea: 1} : {n: x}); } }
       // none: nichts tritt an die Stelle (Hunnen: Haus nicht nötig)
-      const replaced = repl.map(r => r.to ? {from: list(r.of), to: r.to[l] || r.to.en, none: 1} : {from: list(r.of), to: nm(r.by)});
+      const replaced = repl.map(r => r.none ? {from: list(r.of), none: r.none[l] || r.none.en} : {from: list(r.of), to: list(r.by)});
       const buildings = ownB.map(k => { const e = entry(k), t = say(buildingHelp(S[String(+e.LanguageNameId + 21000)])); return t && nm(k) ? (NAVAL.has(k) ? {n: nm(k), text: t, sea: 1} : {n: nm(k), text: t}) : null; }).filter(Boolean);
       rec[l] = {name: cleanName(S[String(c.name_string_id)] || '') || key, help, replaced, missing: missing.slice(0, 40), rare: rare.slice(0, 25), buildings};
     }
     civs[key] = rec;
   }
-  return {v: 3, source, fetchedAt: new Date().toISOString(), langs, civs};
+  return {v: 4, source, fetchedAt: new Date().toISOString(), langs, civs};
 }
 function diffData(o, nw) {
   if (!o || !o.civs) return null;
@@ -518,7 +576,7 @@ function detectLang(S, data) {
 // ---------- Zustand ----------
 // Nur bekannte Schlüssel übernehmen (entfallen: Spieluhr speed/coachVoice, plan.md Z1; Tempo feudal/castle, Z3)
 let settings = Object.assign({}, DEFAULTS, Object.fromEntries(Object.entries(store.get(LS.settings, {}) || {}).filter(([k]) => k in DEFAULTS)));
-let civData = store.get(LS.data, null); if (!civData || !civData.civs || civData.v !== 3) civData = null; // älteres Format: einmal neu laden (plan.md D17)
+let civData = store.get(LS.data, null); if (!civData || !civData.civs || civData.v !== 4) civData = null; // älteres Format: einmal neu laden (plan.md D17, D18)
 let cards = store.get(LS.cards, {}); if (!cards || typeof cards !== 'object') cards = {};
 let game = Object.assign({map: '', mode: '1v1', pos: 'flank', own: [''], enemy: ['']}, store.get(LS.game, {}));
 if (!MODES.includes(game.mode)) game.mode = '1v1';
@@ -666,12 +724,11 @@ function refreshCombos() { [mapCombo, modeCombo, posCombo, ...ownCombos, ...enem
 
 // ---------- Prompt ----------
 function civTitle(v) { const lab = civLabel(v); const r = civRec(v); const en = r && r.en ? r.en.name : v; return lab === en ? lab : `${lab} (${en})`; }
-function buildPrompt() {
+// Gemeinsamer Teil von Briefing und Frage zur Lage: SPIEL, MAP-KARTE, START-VORLAGE (nur Briefing), VÖLKER-FAKTEN
+function promptFacts(withStart) {
   const n = +game.mode[0] || 1, lang = settings.lang, team = n >= 3;
   const labs = ownLabels(n, game.pos);
   const L = [];
-  L.push('Du bist mein Coach für Age of Empires II: Definitive Edition.');
-  L.push(`Über mich: ${settings.level}. Das Spiel beginnt gerade. Ich höre und lese deine Antwort, während ich die ersten Minuten spiele – also knapp und konkret.`);
   L.push('', '# SPIEL');
   L.push(`- Modus: ${game.mode}`);
   L.push(`- Map: ${game.map ? `${game.map} (${mapTags(game.map)})` : 'unbekannt'}`);
@@ -681,11 +738,11 @@ function buildPrompt() {
   L.push(team ? '- Gegner (Positionen unbekannt):' : '- Gegner:');
   game.enemy.forEach(v => L.push(`  - ${v ? civTitle(v) : 'unbekannt'}`));
   // Eigene Karte vor eingebauter; ohne Karte nur der Hinweis (Regel 3)
-  const own = game.map ? cards[mapKey(game.map)] : null, bi = own ? null : builtinCard(game.map);
+  const own = game.map ? cards[mapKey(game.map)] : null, bi = own ? null : builtinCard(game.map), card = !!(own || bi);
   if (own) L.push('', `# MAP-KARTE: ${own.name} (eigene Notizen)`, own.text);
   else if (bi) L.push('', `# MAP-KARTE: ${bi.name} (geprüft)`, 'Fakten:', ...bi.facts.map(x => `- ${x}`), 'Bewährt:', ...bi.tips.map(x => `- ${x}`));
   else L.push('', '# MAP-KARTE', 'Keine geprüfte Map-Karte vorhanden.');
-  const st = startTemplate(game.map);
+  const st = withStart ? startTemplate(game.map) : null;
   if (st) L.push('', `# START-VORLAGE: ${st.title} (geprüft)`, ...st.steps.map((x, i) => `${i + 1}. ${x}`));
   // A4: Auf Land-Maps gibt es keinen Seekrieg – Einträge dazu weglassen
   const land = isLand(game.map), dry = a => land ? (a || []).filter(x => !x.sea) : (a || []);
@@ -701,51 +758,96 @@ function buildPrompt() {
       const bld = dry(D.buildings), repl = D.replaced || [], miss = dry(D.missing), rare = dry(D.rare);
       if (bld.length) L.push('', 'Gebäude:', ...bld.map(b => `• ${b.n}: ${b.text}`));
       if (repl.length || miss.length || rare.length) L.push('', 'Aus dem Tech Tree abgeleitet:');
-      // Vorlesbar ohne Pfeil (R3): „Mühle durch Gutshof“, „Haus nicht nötig“
-      if (repl.length) L.push(`- Ersetzt (kein Nachteil): ${repl.map(r => `${andList(r.from)} ${r.none ? r.to : `durch ${r.to}`}`).join('; ')}`);
+      // Vorlesbar ohne Pfeil (R3), „Y statt X“ auch für Einheiten (N5): „Gutshof statt Mühle“, „Haus nicht nötig“
+      if (repl.length) L.push(`- Ersetzt (kein Nachteil): ${repl.map(r => r.none ? `${andList(r.from)} ${r.none}` : `${andList(r.to)} statt ${andList(r.from)}`).join('; ')}`);
       if (miss.length) { const g = miss.filter(x => x.grp).map(x => x.n), r = miss.filter(x => !x.grp).map(x => x.n); L.push(`- Fehlt (haben die meisten Völker): ${[...g, ...(r.length ? [r.join(', ')] : [])].join('; ')}`); }
       if (rare.length) L.push(`- Seltenere Einheiten und Gebäude, die dieses Volk hat: ${rare.map(x => x.n).join(', ')}`);
     } else {
       L.push('', `## ${civTitle(v)} – KEINE GEPRÜFTEN DATEN`, 'Dieses Volk fehlt in meiner Datenquelle (vermutlich neu oder ein Tippfehler).');
     }
   }
+  return {L, n, team, card, st};
+}
+// Regeln, die Briefing und Frage zur Lage teilen (plan.md §7.4)
+const RULE = {
+  facts: 'Völkerspezifische Fakten (Boni, Spezialeinheiten, Technologien, Gebäude, Teamboni, fehlende Upgrades) nur aus den VÖLKER-FAKTEN übernehmen. Nichts ergänzen, was dort nicht steht – dein Gedächtnis zu einzelnen Völkern kann veraltet sein. „Ersetzt“ ist kein Nachteil.',
+  unchecked: 'Für Völker mit „KEINE GEPRÜFTEN DATEN“: Wenn du eine Websuche hast, schlag die aktuellen Boni nach (z. B. Liquipedia oder das Age-of-Empires-Wiki). Sonst bleib bei diesem Volk allgemein und markiere es einmal mit „(ungeprüft)“, ohne weitere Erklärung.',
+  // N2: Die Map-Zeile trägt Typ, Nomad-Start und Startmauern; ohne Karte sind das die einzigen Map-Fakten
+  map: 'Map-Fakten nur aus der MAP-KARTE und der Map-Zeile in SPIEL. Gibt es keine MAP-KARTE, nenne nur die Angaben der Map-Zeile und sage sonst nichts über die Map.',
+  // N4: „Fehlt“ nennt nur, was mindestens 60 % der Völker haben – die Lücke bis 60 % schließt erst der KONTER-CHECK (plan.md §9.6)
+  counter: 'Allgemeines Spielwissen darfst du nutzen: Konter, Build-Order-Typen. Konter nur mit Einheiten und Technologien, die das jeweilige Volk laut VÖLKER-FAKTEN hat: nichts, was bei ihm unter „Fehlt“ steht.',
+  pos: (team, n) => (team ? 'Berücksichtige ausdrücklich meine Position und die meiner Verbündeten (Flanke oder Pocket).' : 'In diesem Modus gibt es keine Flanke und keine Pocket-Position – verwende diese Begriffe nicht.')
+    + (n > 1 ? ' Teamboni wirken für alle Spieler des jeweiligen Teams.' : ''),
+  minutes: 'Keine Minuten- oder Uhrzeitangaben. Zeitpunkte nur über Zeitalter oder Ereignisse, zum Beispiel „sobald das zweite Haus steht“.',
+  spoken: 'keine Pfeile, keine Schrägstriche, keine Abkürzungen, keine Plus- und Minuszeichen, sondern „mehr“ und „weniger“. Schreib aus, was gesprochen werden soll.'
+};
+const ROLE = 'Du bist mein Coach für Age of Empires II: Definitive Edition.';
+function buildPrompt() {
+  const {L: F, n, team, card, st} = promptFacts(true);
+  const L = [ROLE, `Über mich: ${settings.level}. Das Spiel beginnt gerade. Ich höre und lese deine Antwort, während ich die ersten Minuten spiele – also knapp und konkret.`, ...F];
   // Regeln werden fortlaufend nummeriert
   const R = [
-    'Völkerspezifische Fakten (Boni, Spezialeinheiten, Technologien, Gebäude, Teamboni, fehlende Upgrades) nur aus den VÖLKER-FAKTEN übernehmen. Nichts ergänzen, was dort nicht steht – dein Gedächtnis zu einzelnen Völkern kann veraltet sein. „Ersetzt“ ist kein Nachteil.',
-    'Für Völker mit „KEINE GEPRÜFTEN DATEN“: Wenn du eine Websuche hast, schlag die aktuellen Boni nach (z. B. Liquipedia oder das Age-of-Empires-Wiki). Sonst bleib bei diesem Volk allgemein und markiere es einmal mit „(ungeprüft)“, ohne weitere Erklärung.',
-    'Map-Fakten nur aus der MAP-KARTE. Gibt es keine MAP-KARTE, nenne nur den Map-Typ aus SPIEL und sage sonst nichts über die Map.',
-    st ? 'Den Start unter **Start:** im Abschnitt MAP baust du aus der START-VORLAGE: dieselben Schritte in derselben Reihenfolge, je Schritt ein Stichpunkt. Konkrete Angaben aus der MAP-KARTE (Ort, Tiere) darfst du einsetzen. Ändere einen Schritt nur, wenn ein Bonus aus den VÖLKER-FAKTEN es verlangt. Erfinde keine Schritte.'
-      : 'Für diese Map gibt es keine START-VORLAGE: Unter **Start:** im Abschnitt MAP steht nur die Erinnerung, keine Build-Order und keine allgemeinen Schritte. Was aus der MAP-KARTE für den Start folgt, gehört in die Stichpunkte davor.',
-    'Allgemeines Spielwissen darfst du nutzen: Konter, Build-Order-Typen.',
-    (team ? 'Berücksichtige ausdrücklich meine Position und die meiner Verbündeten (Flanke oder Pocket).' : 'In diesem Modus gibt es keine Flanke und keine Pocket-Position – verwende diese Begriffe nicht.')
-      + (n > 1 ? ' Teamboni wirken für alle Spieler des jeweiligen Teams.' : ''),
+    RULE.facts,
+    RULE.unchecked,
+    RULE.map,
+    st ? `Den Start unter **Start:** im Abschnitt MAP baust du aus der START-VORLAGE: dieselben Schritte in derselben Reihenfolge, je Schritt ein Stichpunkt.${card ? ' Konkrete Angaben aus der MAP-KARTE (Ort, Tiere) darfst du einsetzen.' : ''} Ändere einen Schritt nur, wenn ein Bonus aus den VÖLKER-FAKTEN es verlangt. Erfinde keine Schritte.`
+      : `Für diese Map gibt es keine START-VORLAGE: Unter **Start:** im Abschnitt MAP steht nur die Erinnerung, keine Build-Order und keine allgemeinen Schritte.${card ? ' Was aus der MAP-KARTE für den Start folgt, gehört in die Stichpunkte davor.' : ''}`,
+    RULE.counter,
+    RULE.pos(team, n),
     'Alles muss für mich machbar sein: genau ein Hauptplan (KERN, Zeile „Plan“), ein klarer Auslöser für einen Wechsel (GEGNER-ERWARTUNG), kein Profi-Micro.',
-    'Keine Minuten- oder Uhrzeitangaben. Zeitpunkte nur über Zeitalter oder Ereignisse, zum Beispiel „sobald das zweite Haus steht“.',
+    RULE.minutes,
     'Antworte auf Deutsch. Einheiten-, Gebäude- und Technamen wie in den VÖLKER-FAKTEN. Keine Tabellen, keine Codeblöcke, kein Text vor der ersten Überschrift.',
     ['Stil: Alle Abschnitte außer KERN bestehen nur aus Stichpunkten (- …), dazu die unten verlangten Unterüberschriften und Zwischentitel. Stichpunkte im Telegrammstil: ein Gedanke, höchstens etwa 12 Wörter, keine Einleitung, kein Fazit. Für alle Abschnitte gilt:',
       '   - Keine Wiederholungen, auch nicht zwischen den Abschnitten: Jeder Abschnitt wird einzeln vorgelesen und lässt sich wiederholen.',
+      '   - Jeder Abschnitt ist für sich verständlich: keine Verweise wie „siehe oben“ oder „wie gesagt“, keine Pronomen, die sich auf andere Abschnitte beziehen. Namen dürfen sich wiederholen, Inhalte nicht.',
       '   - Keine Quellenverweise: kein „laut …“, „gemäß den Daten“ oder „in den VÖLKER-FAKTEN steht“, keine Links, keine Fußnoten.',
       '   - Keine Absicherungen und Füllwörter: kein „wahrscheinlich“, „vermutlich“, „möglicherweise“, „könnte“, „es ist zu erwarten“, „ich empfehle“. Ich weiß, dass das Vorschläge und Einschätzungen einer KI sind. Einzige Ausnahme ist die Markierung „(ungeprüft)“.',
       '   - Direkt formulieren: „Späher-Angriff in der Feudalzeit“ statt „Der Gegner wird wahrscheinlich in der Feudalzeit mit Spähern angreifen“. Echte Bedingungen („Wenn er mauert: …“) sind erlaubt.'],
     'Wenn ich später „Update: …“ schreibe (zum Beispiel, welche Gegner ich gesichtet habe), antworte nur mit drei kurzen, vorlesbaren Sätzen: was sich ändert, was ich jetzt tue, worauf ich achte.',
-    'Alle Abschnitte außer KERN werden mir vorgelesen: keine Pfeile, keine Schrägstriche, keine Abkürzungen. Schreib aus, was gesprochen werden soll.'
+    'Alle Abschnitte außer KERN werden mir vorgelesen: ' + RULE.spoken
   ];
   L.push('', '# REGELN');
   R.forEach((r, i) => { const [first, ...rest] = [].concat(r); L.push(`${i + 1}. ${first}`, ...rest); });
   // Kapitel (plan.md U16): Map, mein Volk, Verbündete, unsere Kombi, Gegner, Gegner-Kombi, Gegner-Erwartung; im 1v1 Matchup statt der Kombis
   L.push('', '# AUSGABEFORMAT (genau diese Überschriften in dieser Reihenfolge)');
   L.push('## KERN', 'Genau drei Zeilen:', 'Map: …', 'Plan: …', 'Achtung: …');
-  L.push('## MAP', `Zuerst höchstens 4 Stichpunkte: was die Map für genau dieses Spiel bedeutet und was daraus folgt, zum Beispiel wo das Dorfzentrum hinkommt. Dann der Zwischentitel **Start:** mit ${st ? 'den Schritten der START-VORLAGE und danach ' : ''}genau einem Stichpunkt als Erinnerung: Das Dorfzentrum bildet ohne Pause Dorfbewohner aus, Häuser stehen rechtzeitig (angepasst, falls ein Bonus meines Volkes das ändert). Das ist der letzte Stichpunkt.`);
+  // N2: Ohne MAP-KARTE gibt es nichts zu folgern, was nicht schon in der Map-Zeile steht
+  L.push('## MAP', `${card ? 'Zuerst höchstens 4 Stichpunkte: was die Map für genau dieses Spiel bedeutet und was daraus folgt, zum Beispiel wo das Dorfzentrum hinkommt.' : 'Zuerst genau ein Stichpunkt mit den Angaben der Map-Zeile in SPIEL.'} Dann der Zwischentitel **Start:** mit ${st ? 'den Schritten der START-VORLAGE und danach ' : ''}genau einem Stichpunkt als Erinnerung: Das Dorfzentrum bildet ohne Pause Dorfbewohner aus, Häuser stehen rechtzeitig (angepasst, falls ein Bonus meines Volkes das ändert). Das ist der letzte Stichpunkt.`);
   L.push('## MEIN VOLK', `3 bis 5 Stichpunkte: Stärken, Schwächen, was mein Volk auf dieser Map nutzt, ${n > 1 ? 'meine Rolle im Team' : 'womit ich spiele'}.`);
+  // N6: Im 2v2 stehen beide Völker schon in den Abschnitten davor, für die Kombi bleibt wenig
+  const combo = n === 2 ? '1 bis 3' : '2 bis 4';
   if (n > 1) {
     L.push('## VERBÜNDETE', 'Pro Verbündetem eine Unterüberschrift (###) mit höchstens drei Stichpunkten: Stärken, Schwächen, Rolle in diesem Spiel.');
-    L.push('## UNSERE KOMBI', '2 bis 4 Stichpunkte: was unsere Völker zusammen stark macht (inklusive Teamboni) und wo unsere Lücken sind. Nur das Zusammenspiel, keine Boni einzelner Völker wiederholen.');
+    L.push('## UNSERE KOMBI', `${combo} Stichpunkte: was unsere Völker zusammen stark macht (inklusive Teamboni) und wo unsere Lücken sind. Nur das Zusammenspiel, keine Boni einzelner Völker wiederholen.`);
   }
   L.push('## GEGNER', `${n === 1 ? 'Für das Gegnervolk höchstens drei Stichpunkte' : 'Pro Gegnervolk eine Unterüberschrift (###) mit höchstens drei Stichpunkten'}: Stärken, Schwächen, womit ich es kontere.`);
-  if (n > 1) L.push('## GEGNER-KOMBI', '2 bis 4 Stichpunkte: was ihre Völker zusammen stark macht (inklusive Teamboni) und wo ihre Lücken sind. Nur das Zusammenspiel, keine Boni einzelner Völker wiederholen.');
+  if (n > 1) L.push('## GEGNER-KOMBI', `${combo} Stichpunkte: was ihre Völker zusammen stark macht (inklusive Teamboni) und wo ihre Lücken sind. Nur das Zusammenspiel, keine Boni einzelner Völker wiederholen.`);
   else L.push('## MATCHUP', '2 bis 4 Stichpunkte: wo ich im Vorteil bin und wo der Gegner im Vorteil ist.');
   L.push('## GEGNER-ERWARTUNG', `3 bis 5 Stichpunkte: was ${n === 1 ? 'der Gegner' : 'das gegnerische Team'} in welchem Zeitalter bringt und woran ich es früh erkenne. Der letzte Stichpunkt hat die Form „Wenn …, dann …“: was ich umstelle, sobald ich es sehe.`);
   return L.join('\n');
+}
+// Frage zur Lage (plan.md U21): ein Prompt für sich, ohne Gesprächsverlauf beim Anbieter, also auch in einen neuen Chat kopierbar.
+// stable bleibt während eines Spiels gleich (Zwischenspeicher der API), tail enthält die bisherigen Fragen und die neue.
+// Vertrag mit der Anzeige (plan.md §7.4): höchstens drei Stichpunkte ohne Überschrift, alles wird vorgelesen.
+function buildAskPrompt(q, hist) {
+  const {L: F, n, team} = promptFacts(false);
+  const brief = $('#answer').value.trim();
+  const L = [ROLE, `Über mich: ${settings.level}. Das Spiel läuft. Ich beschreibe dir meine Lage oder frage etwas und höre deine Antwort, während ich weiterspiele – also kurz und sofort umsetzbar.`, ...F];
+  if (brief) L.push('', '# BRIEFING (habe ich zu Spielbeginn gehört)', brief);
+  const R = [RULE.facts, RULE.unchecked, RULE.map, RULE.counter, RULE.pos(team, n),
+    'Alles muss für mich machbar sein: ein klarer nächster Schritt, kein Profi-Micro.',
+    RULE.minutes,
+    'Antworte auf Deutsch. Einheiten-, Gebäude- und Technamen wie in den VÖLKER-FAKTEN.',
+    'Direkt formulieren: keine Quellenverweise, keine Absicherungen wie „wahrscheinlich“, „vermutlich“, „könnte“ oder „ich empfehle“. Das Briefing nur wiederholen, wenn es genau die Antwort ist.',
+    'Die Antwort wird mir vorgelesen: ' + RULE.spoken];
+  L.push('', '# REGELN');
+  R.forEach((r, i) => L.push(`${i + 1}. ${r}`));
+  L.push('', '# ANTWORTFORMAT', 'Höchstens drei Stichpunkte (- …) mit je höchstens etwa 12 Wörtern, ohne Überschrift und ohne Einleitung. Der erste Stichpunkt sagt, was ich jetzt sofort tue. Fehlt dir für eine gute Antwort etwas Wichtiges, sag in einem Stichpunkt, worauf ich achten oder was ich nachsehen soll.');
+  const T = [], prev = (hist || []).filter(x => x.a).slice(-5);
+  if (prev.length) { T.push('# BISHERIGE FRAGEN IN DIESEM SPIEL'); prev.forEach(x => T.push(`Frage: ${x.q}`, 'Antwort:', x.a.trim(), '')); }
+  T.push('# FRAGE', q);
+  const stable = L.join('\n'), tail = T.join('\n');
+  return {stable, tail, text: stable + '\n\n' + tail};
 }
 function promptWarnings() {
   const w = [];
@@ -761,10 +863,166 @@ async function copyPrompt() {
   else { $('.prev').open = true; $('#prompt').focus(); $('#prompt').select(); toast('Kopieren blockiert – Prompt ist markiert, bitte Strg+C.'); }
 }
 function newGame() {
+  stopRuns(); asks = []; store.set(LS.asks, []); renderAsks();
   game.map = ''; game.own = game.own.map(() => ''); game.enemy = game.enemy.map(() => '');
   mapCombo.set(''); $('#answer').value = ''; store.set(LS.answer, '');
-  tts.stop(); rebuildTeams(); renderBrief(); mapCombo.focus();
+  tts.stop(); rebuildTeams(); renderBrief(); updateMode(); mapCombo.focus();
   toast('Neues Spiel – Modus und Position bleiben.');
+}
+
+// ---------- KI direkt: Claude API (plan.md G2, T16) ----------
+// Ohne Abhängigkeiten (T2): fetch mit Server-Sent Events statt SDK. Der Schlüssel bleibt in diesem Browser.
+const API = {url: 'https://api.anthropic.com/v1/messages', version: '2026-10-21', fallback: 'server-side-fallback-2026-07-01'};
+const MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'];
+let apiKey = String(store.get(LS.key, '') || '');
+// Ereignisse sind durch Leerzeilen getrennt; ein Stück aus dem Netz kann mitten in einer Zeile oder einem Zeichen enden
+function sseParser(onEvent) {
+  let buf = '';
+  return chunk => {
+    buf = (buf + chunk).replace(/\r\n/g, '\n');
+    let i;
+    while ((i = buf.indexOf('\n\n')) >= 0) {
+      const data = buf.slice(0, i).split('\n').filter(l => l.startsWith('data:')).map(l => l.slice(5).trim()).join('\n');
+      buf = buf.slice(i + 2);
+      if (!data) continue;
+      let ev; try { ev = JSON.parse(data); } catch (e) { continue; }
+      onEvent(ev);
+    }
+  };
+}
+function apiError(status, msg, type) {
+  if (status === 401 || type === 'authentication_error') return 'API-Schlüssel ungültig – bitte in den Einstellungen prüfen.';
+  if (status === 403 || type === 'permission_error') return 'Der API-Schlüssel hat dafür keine Berechtigung.';
+  if (status === 404 || type === 'not_found_error') return 'Modell nicht verfügbar – in den Einstellungen ein anderes wählen.';
+  if (status === 429 || type === 'rate_limit_error') return 'Zu viele Anfragen – kurz warten und noch einmal.';
+  if (status === 529 || type === 'overloaded_error') return 'Claude ist gerade überlastet – gleich noch einmal versuchen.';
+  return `Claude API: ${msg || 'Fehler ' + status}.`;
+}
+// blocks: Texte oder fertige Inhaltsblöcke (z. B. mit cache_control). onText bekommt den bisherigen Text, sobald neuer kommt.
+async function claude(blocks, {signal, onText} = {}) {
+  const model = MODELS.includes(settings.model) ? settings.model : DEFAULTS.model;
+  // Lehnt das Modell ab, springt auf dem Server ein anderes ein (Haiku hat kein Ausweichmodell). Wenig Nachdenken: schnell vorlesbar.
+  const fb = model !== 'claude-haiku-5-5';
+  const body = {model, max_tokens: 16000, stream: true, output_config: {effort: 'low'},
+    messages: [{role: 'user', content: blocks.map(b => typeof b === 'string' ? {type: 'text', text: b} : b)}]};
+  const headers = {'content-type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': API.version, 'anthropic-dangerous-direct-browser-access': 'true'};
+  if (fb) { body.fallbacks = 'default'; headers['anthropic-beta'] = API.fallback; }
+  let r;
+  try { r = await fetch(API.url, {method: 'POST', headers, body: JSON.stringify(body), signal}); }
+  catch (e) { if (signal && signal.aborted) throw e; throw new Error('Keine Verbindung zur Claude API.'); }
+  if (!r.ok) {
+    let err = {}; try { err = (await r.json()).error || {}; } catch (e) {}
+    throw new Error(apiError(r.status, err.message, err.type));
+  }
+  let text = '', stop = '';
+  const feed = sseParser(ev => {
+    if (ev.type === 'content_block_delta' && ev.delta && ev.delta.type === 'text_delta') { text += ev.delta.text; if (onText) onText(text); }
+    else if (ev.type === 'message_delta' && ev.delta && ev.delta.stop_reason) stop = ev.delta.stop_reason;
+    else if (ev.type === 'error') throw new Error(apiError(0, ev.error && ev.error.message, ev.error && ev.error.type));
+  });
+  const rd = r.body.getReader(), dec = new TextDecoder();
+  try { for (;;) { const {done, value} = await rd.read(); if (done) break; feed(dec.decode(value, {stream: true})); } }
+  catch (e) { rd.cancel().catch(() => {}); throw e; }
+  if (stop === 'refusal') throw new Error('Die KI hat die Anfrage abgelehnt.');
+  return {text, stop};
+}
+// Briefing direkt: die Antwort läuft ins Antwortfeld, vorgelesen wird ab dem ersten fertigen Kapitel (reader.load mit more)
+let briefRun = null, briefSpoke = false, askRun = null;
+function getBrief() { if (apiKey) fetchBrief(); else copyPrompt(); }
+function stopRuns() {
+  for (const r of [briefRun, askRun]) if (r) r.abort();
+  briefRun = askRun = null;
+}
+async function fetchBrief() {
+  const p = buildPrompt(); $('#prompt').value = p;
+  if (briefRun) briefRun.abort();
+  const run = briefRun = new AbortController(), ans = $('#answer');
+  tts.stop(); briefSpoke = false;
+  ans.value = ''; store.set(LS.answer, ''); renderBrief(); updateMode();
+  const w = promptWarnings(); toast('Briefing wird erstellt …' + (w ? ' ' + w : ''));
+  try {
+    const {text, stop} = await claude([p], {signal: run.signal, onText: t => { if (briefRun === run) { ans.value = t; queueRender(); } }});
+    if (briefRun !== run) return;
+    briefRun = null; ans.value = text; store.set(LS.answer, text); renderBrief();
+    // Kurze Antwort, die erst am Ende ein fertiges Kapitel hatte
+    if (!briefSpoke && settings.autoSpeak && reader.parts.length) { briefSpoke = true; reader.play(); }
+    if (stop === 'max_tokens') toast('Das Briefing ist abgeschnitten.');
+  } catch (e) {
+    if (briefRun !== run) return; // abgebrochen oder durch ein neues ersetzt
+    briefRun = null; store.set(LS.answer, ans.value); renderBrief();
+    toast(e.message + ' Der Prompt steht unter „Prompt ansehen“.', 9000);
+  } finally { updateMode(); }
+}
+// Während die Antwort kommt, höchstens alle 60 ms neu zeichnen (setTimeout statt requestAnimationFrame: läuft auch, wenn das Fenster verdeckt ist)
+let renderTimer = 0;
+function queueRender() { if (!renderTimer) renderTimer = setTimeout(() => { renderTimer = 0; renderBrief(); }, 60); }
+function updateMode() {
+  $('#copy').firstChild.textContent = (briefRun ? 'Briefing kommt …' : apiKey ? 'Briefing holen' : 'Prompt kopieren') + ' ';
+  $('#q-send').textContent = askRun ? 'Antwort kommt …' : apiKey ? 'Fragen' : 'Frage kopieren';
+}
+
+// ---------- Frage zur Lage (plan.md U21, U22) ----------
+let asks = store.get(LS.asks, []); if (!Array.isArray(asks)) asks = [];
+function renderAsks() {
+  // Die drei neuesten, neueste zuerst, damit das Briefing nicht nach unten rutscht; ein Klick auf die Frage liest die Antwort noch einmal vor
+  $('#asks').innerHTML = asks.map((x, i) => `<div class="qa${i === asks.length - 1 ? ' new' : ''}"><button type="button" class="qq" data-ask="${i}" title="Antwort noch einmal vorlesen">${esc(x.q)}</button>${x.a ? md(x.a) : `<p class="hint">${esc(x.err || 'Antwort kommt …')}</p>`}</div>`).slice(-3).reverse().join('');
+}
+async function ask(q) {
+  q = String(q || '').trim();
+  if (!q) { $('#q').focus(); return; }
+  const P = buildAskPrompt(q, asks);
+  if (!apiKey) {
+    const ok = await copyText(P.text);
+    toast(ok ? 'Frage samt Spieldaten kopiert – im Chat einfügen. Direkt beantwortet wird sie mit API-Schlüssel (Einstellungen).' : 'Kopieren blockiert.', 7000);
+    return;
+  }
+  if (askRun) askRun.abort();
+  const run = askRun = new AbortController(), item = {q, a: ''};
+  asks.push(item); $('#q').value = ''; $('#q').blur(); renderAsks(); updateMode();
+  tts.stop(); // das Briefing hält an, V liest dort weiter
+  // Ganze Zeilen vorlesen, sobald sie da sind; Esc schaltet die laufende Antwort stumm (run.quiet)
+  let said = 0;
+  const say = (t, all) => {
+    const end = all ? t.length : t.lastIndexOf('\n') + 1;
+    if (end <= said || run.quiet) return;
+    const items = chunks(speakable(t.slice(said, end))).map(text => ({text})); said = end;
+    if (items.length) tts.put(items);
+  };
+  try {
+    const {text} = await claude([{type: 'text', text: P.stable, cache_control: {type: 'ephemeral'}}, P.tail],
+      {signal: run.signal, onText: t => { if (askRun !== run) return; item.a = t; renderAsks(); say(t, false); }});
+    if (askRun !== run) return;
+    askRun = null; item.a = text.trim(); say(text, true);
+    if (!item.a) item.err = 'Keine Antwort erhalten.';
+    store.set(LS.asks, asks.filter(x => x.a));
+  } catch (e) {
+    if (askRun !== run) { if (!item.a) item.err = 'Abgebrochen.'; renderAsks(); return; }
+    askRun = null; item.err = e.message; toast(e.message, 9000);
+  }
+  renderAsks(); updateMode();
+}
+// Diktieren mit der Spracherkennung des Browsers (Edge: online); die Frage geht ab, sobald man aufhört zu sprechen
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null;
+function dictate() {
+  if (!SR) { toast('Dieser Browser kann nicht diktieren – Frage bitte tippen.'); $('#q').focus(); return; }
+  if (rec) { rec.stop(); return; }
+  tts.stop();
+  const r = rec = new SR(), btn = $('#q-mic');
+  let heard = false;
+  r.lang = 'de-DE'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+  btn.classList.add('on'); btn.firstChild.textContent = 'Hört zu … ';
+  r.onresult = e => { heard = true; $('#q').value = [...e.results].map(x => x[0].transcript).join(''); };
+  r.onerror = e => {
+    const m = {'not-allowed': 'Mikrofon blockiert – im Browser für diese Seite erlauben.', 'service-not-allowed': 'Diktieren ist in diesem Browser gesperrt.', 'no-speech': 'Nichts gehört.',
+      'audio-capture': 'Kein Mikrofon gefunden.', 'network': 'Diktieren braucht eine Internetverbindung.'}[e.error];
+    if (m) toast(m);
+  };
+  r.onend = () => {
+    rec = null; btn.classList.remove('on'); btn.firstChild.textContent = 'Diktieren ';
+    if (heard && !r.cancelled && $('#q').value.trim()) ask($('#q').value);
+  };
+  try { r.start(); } catch (e) { r.onend(); toast('Diktieren nicht möglich: ' + e.message); }
 }
 
 // ---------- RMS → Map-Karte ----------
@@ -787,7 +1045,7 @@ function guessMapName(file) {
 }
 
 // ---------- Antwort parsen und anzeigen ----------
-// Abschnitte laut Ausgabeformat (plan.md §5.4); alles andere (auch SPRECHTEXT, PLAN, ZEITPLAN aus älteren Antworten) ist ein unbekannter Abschnitt
+// Abschnitte laut Ausgabeformat (plan.md §7.4); alles andere (auch SPRECHTEXT, PLAN, ZEITPLAN aus älteren Antworten) ist ein unbekannter Abschnitt
 function sectionId(t) {
   const u = t.toUpperCase().replace(/[^A-ZÄÖÜ]/g, '');
   if (u === 'KERN') return 'core';
@@ -833,10 +1091,13 @@ const SEC_TITLES = {map: 'Map', civ: 'Mein Volk', allies: 'Verbündete', ours: '
 const SEC_ORDER = ['map', 'civ', 'allies', 'ours', 'enemy', 'theirs', 'matchup', 'expect', 'other', 'pre'];
 let lastSecs = [];
 function renderBrief() {
-  const txt = $('#answer').value;
+  // Kommt die Antwort gerade von der KI, nur ganze Zeilen zeigen: eine halbe Überschrift wäre sonst kurz ein eigener Abschnitt
+  const streaming = !!briefRun;
+  let txt = $('#answer').value;
+  if (streaming) txt = txt.slice(0, txt.lastIndexOf('\n') + 1);
   const secs = txt.trim() ? parseAnswer(txt) : [];
   lastSecs = secs;
-  $('#empty').hidden = !!txt.trim();
+  $('#empty').hidden = !!txt.trim() || streaming;
   const by = id => secs.find(s => s.id === id);
   const core = by('core');
   $('#core').innerHTML = core ? core.text.split('\n').map(l => l.replace(/\*\*/g, '').replace(/^\s*[-*•]\s*/, '').trim()).filter(Boolean).map(l => {
@@ -847,15 +1108,19 @@ function renderBrief() {
   shown.sort((a, b) => SEC_ORDER.indexOf(a.id) - SEC_ORDER.indexOf(b.id));
   const title = s => SEC_TITLES[s.id] || s.title || 'Antwort';
   $('#secs').innerHTML = shown.map(s => `<article class="sec s-${s.id}"><h2>${esc(title(s))}</h2>${md(s.text)}</article>`).join('');
-  // Vorlesen: die Abschnitte in Anzeigereihenfolge als Kapitel; KERN wird nicht vorgelesen, Text ohne Überschrift ohne gesprochenen Titel
-  reader.load(shown.filter(s => s.text).map(s => ({title: title(s), say: s.id === 'pre' ? '' : title(s), text: s.text})));
+  // Vorlesen: die Abschnitte in Anzeigereihenfolge als Kapitel; KERN wird nicht vorgelesen, Text ohne Überschrift ohne gesprochenen Titel.
+  // Während die Antwort kommt, ist der zuletzt begonnene Abschnitt noch offen: Er wird erst Kapitel, wenn der nächste beginnt (plan.md T16).
+  const open = streaming ? secs[secs.length - 1] : null;
+  reader.load(shown.filter(s => s.text && s !== open).map(s => ({title: title(s), say: s.id === 'pre' ? '' : title(s), text: s.text})), streaming);
+  if (streaming && settings.autoSpeak && !briefSpoke && reader.parts.length) { briefSpoke = true; reader.play(); }
 }
 
 // ---------- Sprachausgabe ----------
 function speakable(t) {
   const s = String(t).replace(/```[\s\S]*?```/g, ' ').replace(/\s*(?:→|-+>)\s*/g, ', dann ').replace(/[*_`#>|]/g, ' ').replace(/^\s*[-•]\s+/gm, '').trim();
-  // Rückfall, falls der Chat doch Schrägstriche oder Abkürzungen schreibt: dieselben Muster wie bei den Völkertexten (plan.md R3), sonst „oder“
-  return slashes(s, false).replace(/\bLP\b/g, 'Lebenspunkte').replace(/\bgg\.\s*/g, 'gegen ')
+  // Rückfall, falls der Chat doch Schrägstriche oder Abkürzungen schreibt: dieselben Muster wie bei den Völkertexten (plan.md R3), sonst „oder“.
+  // Minus oder Halbgeviertstrich vor Ziffern nach einem Leerzeichen wird „minus“, manche Stimmen überspringen das Zeichen sonst (N8).
+  return slashes(s, false).replace(/\bLP\b/g, 'Lebenspunkte').replace(/\bgg\.\s*/g, 'gegen ').replace(/(^|\s)[-–−](?=\d)/g, '$1minus ')
     // Zeilenende = Sprechpause. Nach Ziffern kein Punkt, sonst wird „20.“ als „zwanzigste“ gelesen.
     .replace(/([^\s.!?:;,])[ \t]*\n\s*/g, (m, c) => c + (/\d/.test(c) ? '; ' : '. '))
     .replace(/\bz\.\s?B\./g, 'zum Beispiel').replace(/\bca\./g, 'circa').replace(/\bbzw\./g, 'beziehungsweise')
@@ -941,44 +1206,68 @@ const tts = {
 // ---------- Vorlesen: alle Abschnitte außer KERN als Kapitel ----------
 // Immer nur ein kurzes Stück in der Warteschlange. Pause = abbrechen und Stelle merken; speechSynthesis.pause() ist bei manchen Stimmen unzuverlässig.
 const reader = {
-  chaps: [], parts: [], pos: 0, playing: false, done: false, sig: '', shown: '',
-  load(chaps) {
-    const sig = JSON.stringify(chaps);
-    if (sig === this.sig) return;
-    if (this.playing) tts.stop();
-    this.sig = sig; this.chaps = chaps;
-    // Jedes Stück kennt sein Kapitel (ci); die Überschrift wird als eigener Satz gesprochen
-    this.parts = chaps.flatMap((c, ci) => chunks(speakable((c.say ? c.say + '\n' : '') + c.text), 120).map(text => ({text, ci})));
-    this.pos = 0; this.done = false; this.render();
+  chaps: [], parts: [], pos: 0, playing: false, done: false, more: false, starved: false, sig: '', shown: '',
+  // Jedes Stück kennt sein Kapitel (ci); die Überschrift wird als eigener Satz gesprochen
+  cut(chaps, from) { return chaps.flatMap((c, i) => chunks(speakable((c.say ? c.say + '\n' : '') + c.text), 120).map(text => ({text, ci: from + i}))); },
+  // more: Die Antwort kommt noch (Briefing direkt von der KI). Kommen Kapitel hinzu, werden sie angehängt, ohne das Vorlesen zu unterbrechen;
+  // ist alles Vorhandene gesprochen, wartet das Vorlesen (starved) auf das nächste Kapitel.
+  load(chaps, more) {
+    const sig = JSON.stringify(chaps), n = this.chaps.length;
+    this.more = !!more;
+    if (sig !== this.sig) {
+      if (chaps.length > n && (!n || JSON.stringify(chaps.slice(0, n)) === this.sig)) {
+        this.parts.push(...this.cut(chaps.slice(n), n)); this.chaps = chaps; this.sig = sig;
+      } else {
+        if (this.playing) tts.stop();
+        this.sig = sig; this.chaps = chaps; this.parts = this.cut(chaps, 0);
+        this.pos = 0; this.done = false; this.starved = false; this.render(); return;
+      }
+    }
+    if (this.starved) {
+      if (this.pos < this.parts.length) { this.starved = false; tts.put([this.item()]); }
+      else if (!this.more) this.finish();
+    }
+    this.render();
   },
   item() { return {text: this.parts[this.pos].text, end: () => this.next()}; },
   play() {
-    if (!this.parts.length) { toast('Noch keine Antwort zum Vorlesen.'); return; }
+    if (!this.parts.length && !this.more) { toast('Noch keine Antwort zum Vorlesen.'); return; }
     if (!tts.ok) { toast('Dieser Browser hat keine Sprachausgabe.'); return; }
-    this.playing = true; this.done = false; tts.put([this.item()]);
+    this.playing = true; this.done = false;
+    if (this.pos >= this.parts.length) {
+      if (this.more) { this.starved = true; this.render(); return; }
+      this.pos = 0;
+    }
+    tts.put([this.item()]);
   },
   next() {
     if (++this.pos < this.parts.length) { tts.say([this.item()]); this.render(); return; }
-    this.pos = 0; this.playing = false; this.done = true;
+    if (this.more) { this.starved = true; this.render(); return; } // das nächste Kapitel kommt noch
+    this.finish();
   },
+  finish() { this.pos = 0; this.playing = false; this.done = true; this.starved = false; this.render(); },
   // Kapitel anspringen und dort vorlesen
   go(ci) {
     if (!this.parts.length) return;
     ci = Math.max(0, Math.min(this.chaps.length - 1, ci));
     tts.stop(); this.pos = Math.max(0, this.parts.findIndex(p => p.ci === ci)); this.play();
   },
-  jump(d) { if (this.parts.length) this.go((this.done ? (d > 0 ? -1 : this.chaps.length) : this.parts[this.pos].ci) + d); },
-  halt() { this.playing = false; this.render(); },
+  jump(d) {
+    if (!this.parts.length) return;
+    const cur = this.done ? (d > 0 ? -1 : this.chaps.length) : this.pos < this.parts.length ? this.parts[this.pos].ci : this.chaps.length;
+    this.go(cur + d);
+  },
+  halt() { this.playing = false; this.starved = false; this.render(); },
   restart() { tts.stop(); this.pos = 0; this.play(); },
-  toggle() { if (tts.active) tts.stop(); else this.play(); },
+  toggle() { if (tts.active || this.starved) tts.stop(); else this.play(); },
   render() {
     const l = this.playing ? 'Pause' : tts.active ? 'Stopp' : this.pos ? 'Weiter' : 'Vorlesen';
     $('#speak').firstChild.textContent = l + ' ';
-    const b = $('#intro'), p = this.parts[this.pos], ci = p ? p.ci : -1;
+    const b = $('#intro'), p = this.parts[this.pos], ci = p ? p.ci : this.starved ? this.chaps.length - 1 : -1;
     $('#coach').hidden = !this.parts.length;
     b.classList.toggle('on', this.playing); b.classList.toggle('done', this.done);
-    $('#intro-ch').textContent = ci >= 0 ? this.chaps[ci].title : ''; $('#intro-txt').textContent = p ? p.text : ''; $('#intro-act').textContent = l;
-    const cls = this.chaps.map((c, i) => this.done || i < ci ? 'done' : i === ci && (this.pos || this.playing) ? 'next' : '');
+    $('#intro-ch').textContent = ci >= 0 ? this.chaps[ci].title : ''; $('#intro-txt').textContent = p ? p.text : this.starved ? 'Das nächste Kapitel kommt gleich …' : ''; $('#intro-act').textContent = l;
+    const cls = this.chaps.map((c, i) => this.done || i < ci || (this.starved && i === ci) ? 'done' : i === ci && (this.pos || this.playing) ? 'next' : '');
     const st = this.sig + '|' + cls.join(',');
     if (st !== this.shown) { this.shown = st; $('#tl').innerHTML = this.chaps.map((c, i) => `<li class="${cls[i]}"><button type="button" data-ch="${i}">${esc(c.title)}</button></li>`).join(''); }
   }
@@ -1085,10 +1374,11 @@ function closeOv(o) { o.hidden = true; if (lastFocus && lastFocus.focus) lastFoc
 function syncSettingsForm() {
   $('#s-lang').value = settings.lang; $('#s-level').value = settings.level; $('#s-rate').value = settings.rate; $('#s-rate-v').textContent = String(settings.rate).replace('.', ',');
   $('#s-auto').checked = !!settings.autoSpeak; fillVoices();
+  $('#s-key').value = apiKey; $('#s-model').value = MODELS.includes(settings.model) ? settings.model : DEFAULTS.model;
 }
 
 // ---------- Beispiel ----------
-// 2v2 auf Arabia: Franken und Briten gegen Mongolen und Azteken (Format plan.md §5.4, Inhalt nicht geprüft)
+// 2v2 auf Arabia: Franken und Briten gegen Mongolen und Azteken (Format plan.md §7.4, Inhalt nicht geprüft)
 const SAMPLE = ['## KERN', 'Map: Offen, früher Druck auf beiden Seiten.', 'Plan: Späher in der Feudalzeit, dann schnell Ritter.', 'Achtung: Mongolische Späher an deinen Holzfällern.',
   '## MAP', '- Beispiel, nicht geprüft.', '- Offene Landkarte: Palisaden an Engstellen statt teurer Mauern.', '- Jagd zählt für einen schnellen Start.',
   '**Start:**', '- Dorfzentrum bildet ohne Pause Dorfbewohner aus, Häuser vor dem Limit.',
@@ -1101,8 +1391,11 @@ const SAMPLE = ['## KERN', 'Map: Offen, früher Druck auf beiden Seiten.', 'Plan
   '## GEGNER-ERWARTUNG', '- Feudalzeit: Späher an den Holzfällern.', '- Ritterzeit: berittene Bogenschützen.', '- Wenn er Kamele baut, dann Plänkler und Speerkämpfer.'].join('\n');
 
 // ---------- Ereignisse ----------
-$('#copy').addEventListener('click', copyPrompt);
+$('#copy').addEventListener('click', getBrief);
 $('#newgame').addEventListener('click', newGame);
+$('#ask').addEventListener('submit', e => { e.preventDefault(); ask($('#q').value); });
+$('#q-mic').addEventListener('click', e => { if (e.detail) e.currentTarget.blur(); dictate(); });
+$('#asks').addEventListener('click', e => { const b = e.target.closest('button[data-ask]'); if (!b) return; if (e.detail) b.blur(); const x = asks[+b.dataset.ask]; if (x && x.a) tts.speak(x.a); });
 // Nach einem Mausklick den Fokus abgeben, damit V und die Pfeiltasten gleich wieder wirken
 for (const id of ['#speak', '#intro']) $(id).addEventListener('click', e => { if (e.detail) e.currentTarget.blur(); reader.toggle(); });
 $('#tl').addEventListener('click', e => { const b = e.target.closest('button[data-ch]'); if (!b) return; if (e.detail) b.blur(); reader.go(+b.dataset.ch); });
@@ -1110,8 +1403,10 @@ $('#focus').addEventListener('click', () => document.body.classList.toggle('focu
 $('#sample').addEventListener('click', () => { $('#answer').value = SAMPLE; store.set(LS.answer, SAMPLE); renderBrief(); });
 $('#clear').addEventListener('click', () => { $('#answer').value = ''; store.set(LS.answer, ''); renderBrief(); tts.stop(); });
 const ans = $('#answer');
-ans.addEventListener('input', () => { store.set(LS.answer, ans.value); renderBrief(); });
-ans.addEventListener('paste', () => setTimeout(() => { store.set(LS.answer, ans.value); renderBrief();
+// Eigene Eingabe ins Antwortfeld beendet ein Briefing, das gerade von der KI kommt
+const ownAnswer = () => { if (briefRun) { briefRun.abort(); briefRun = null; updateMode(); } };
+ans.addEventListener('input', () => { ownAnswer(); store.set(LS.answer, ans.value); renderBrief(); });
+ans.addEventListener('paste', () => setTimeout(() => { ownAnswer(); store.set(LS.answer, ans.value); renderBrief();
   if (lastSecs.some(s => s.id !== 'pre')) ans.blur(); // Antwort erkannt: V und die Pfeiltasten wirken sofort
   if (settings.autoSpeak && ans.value.trim()) reader.restart(); }, 0));
 $('#d-update').addEventListener('click', () => updateOnline(false));
@@ -1153,6 +1448,12 @@ $('#s-level').addEventListener('input', e => { settings.level = e.target.value.t
 $('#s-voice').addEventListener('change', e => { settings.voice = e.target.value; tts.failed.clear(); saveSettings(); });
 $('#s-rate').addEventListener('input', e => { settings.rate = +e.target.value; $('#s-rate-v').textContent = String(settings.rate).replace('.', ','); saveSettings(); });
 $('#s-auto').addEventListener('change', e => { settings.autoSpeak = e.target.checked; saveSettings(); });
+$('#s-key').addEventListener('input', e => {
+  apiKey = e.target.value.trim();
+  if (apiKey) store.set(LS.key, apiKey); else try { localStorage.removeItem(LS.key); } catch (_) {}
+  updateMode();
+});
+$('#s-model').addEventListener('change', e => { settings.model = e.target.value; saveSettings(); });
 $('#s-test').addEventListener('click', () => { tts.failed.clear(); tts.speak('Späher-Angriff in der Feudalzeit. Speerkämpfer bereithalten.'); });
 window.addEventListener('online', () => tts.failed.clear());
 document.addEventListener('click', e => {
@@ -1161,13 +1462,20 @@ document.addEventListener('click', e => {
   if (e.target.classList && e.target.classList.contains('ov')) closeOv(e.target);
 });
 document.addEventListener('keydown', e => {
-  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); const a = document.activeElement; if (a && a.classList.contains('ci')) a.blur(); copyPrompt(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); const a = document.activeElement; if (a && a.classList.contains('ci')) a.blur(); getBrief(); return; }
   if (e.altKey && e.code === 'KeyN') { e.preventDefault(); newGame(); return; }
   const ov = $$('.ov').find(o => !o.hidden);
-  if (e.key === 'Escape') { if (ov) closeOv(ov); else tts.stop(); return; }
+  if (e.key === 'Escape') {
+    if (ov) { closeOv(ov); return; }
+    tts.stop(); if (askRun) askRun.quiet = true; if (rec) { rec.cancelled = true; rec.abort(); }
+    if (e.target.id === 'q') e.target.blur();
+    return;
+  }
   if (ov || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.target.closest && e.target.closest('input, textarea, select, button, a, summary')) return;
-  if (e.key === 'v' || e.key === 'V') reader.toggle();
+  if (e.key === 'Enter') { e.preventDefault(); $('#q').focus(); }
+  else if (e.key === 'd' || e.key === 'D') dictate();
+  else if (e.key === 'v' || e.key === 'V') reader.toggle();
   else if (e.key === 'f' || e.key === 'F') document.body.classList.toggle('focus');
   else if (e.key === 'ArrowRight') { e.preventDefault(); reader.jump(1); }
   else if (e.key === 'ArrowLeft') { e.preventDefault(); reader.jump(-1); }
@@ -1176,9 +1484,12 @@ document.addEventListener('keydown', e => {
 // ---------- Start ----------
 if (tts.ok) { tts.load(); try { speechSynthesis.addEventListener('voiceschanged', () => tts.load()); } catch (e) {} }
 ans.value = store.get(LS.answer, '') || '';
+$('#q-mic').hidden = !SR;
 rebuildTeams();
 renderStatus();
 renderBrief();
+renderAsks();
+updateMode();
 if (settings.autoUpdate && dataAgeDays() > 7) updateOnline(true);
 }
 </script>

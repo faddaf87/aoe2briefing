@@ -49,13 +49,13 @@ Kavallerie-Zivilisation
 • Gutshof ersetzt Mühlen
 • Dorfbewohner regenerieren 10, 15 und 20 Lebenspunkte in der Feudal-, Ritter- und Imperialzeit
 • Steinhauer generieren neben Stein auch Gold
-• Weiterentwicklungen für Zuchtauswahl und berittene Späher kosten -50 % Nahrung
+• Weiterentwicklungen für Zuchtauswahl und berittene Späher kosten 50 % weniger Nahrung
 
 Spezialeinheiten:
 Obuch (Infanterie), Geflügelter Husar (Kavallerie)
 
 Spezialtechnologien:
-• Ritterzeit: Szlachta-Privilegien (Ritter kosten -60 % Gold)
+• Ritterzeit: Szlachta-Privilegien (Ritter kosten 60 % weniger Gold)
 • Imperialzeit: Lechisches Vermächtnis (berittene Späher verursachen Trampelschaden)
 
 Teambonus:
@@ -65,23 +65,23 @@ Gebäude:
 • Gutshof: Spezial-Gebäude der Polen. Wird verwendet, um Nahrung zu deponieren und Feldtechnologien zu entwickeln. Sammelt sofort 10 % der Nahrung von neu angelegten Feldern in der Umgebung. Bringt 5 Einheiten Bevölkerung. Der Bau neben einem Beerenstrauch oder anderen Nahrungsquellen beschleunigt das Sammeln von Nahrung.
 
 Aus dem Tech Tree abgeleitet:
-- Ersetzt (kein Nachteil): Mühle durch Gutshof
+- Ersetzt (kein Nachteil): Gutshof statt Mühle
 - Fehlt (haben die meisten Völker): Hellebardier, Schwerer Skorpion, Goldbergbau, Kettenhemd für Bogenschützen, Illumination, Gilden, Sühne, Plattenpanzer für Pferde, Zwei-Mann-Säge
 - Seltenere Einheiten und Gebäude, die dieses Volk hat: Berittener Armbrustschütze, Schwerer Berittener Armbrustschütze, Geflügelter Husar, Kanonenturm
 
 ## Mongolen (Mongols)
 Volk berittener Bogenschützen
 
-• Jäger arbeiten um +40 % schneller
-• Berittene Bogenschützen greifen um +25 % schneller an
-• Berittener-Späher-Linie und Steppenlanzenreiter +20 und 30 % Lebenspunkte in der Ritter- und Imperialzeit
+• Jäger arbeiten um 40 % schneller
+• Berittene Bogenschützen greifen um 25 % schneller an
+• Berittener-Späher-Linie und Steppenlanzenreiter 20 und 30 % mehr Lebenspunkte in der Ritter- und Imperialzeit
 
 Spezialeinheit:
 Mangudai (Berittener Bogenschütze)
 
 Spezialtechnologien:
 • Ritterzeit: Nomaden (Zerstörte Häuser verringern Platz in der Bevölkerung nicht)
-• Imperialzeit: Drill (Belagerungseinheiten bewegen sich um +50 % schneller)
+• Imperialzeit: Drill (Belagerungseinheiten bewegen sich um 50 % schneller)
 
 Teambonus:
 Berittener-Späher-Linie +2 Sichtweite
@@ -94,19 +94,19 @@ Aus dem Tech Tree abgeleitet:
 Volk von Seefahrern mit Schießpulver
 
 • Sammler generieren neben Nahrung auch Holz
-• Alle Einheiten kosten -20 % Gold
+• Alle Einheiten kosten 20 % weniger Gold
 • Kann Feitoria in der Imperialzeit bauen
-• Schiffe +10, 15 und 20 % Lebenspunkte in der Feudal-, Ritter- und Imperialzeit
+• Schiffe 10, 15 und 20 % mehr Lebenspunkte in der Feudal-, Ritter- und Imperialzeit
 
 Spezialeinheiten:
 Orgelkanone (Belagerungseinheit mit Schießpulver), Karavelle (Kriegsschiff)
 
 Spezialtechnologien:
-• Ritterzeit: Weltumsegelung (setzt die gesamte Karte auf „Erkundet“; Schiffe bilden +33 % schneller aus)
+• Ritterzeit: Weltumsegelung (setzt die gesamte Karte auf „Erkundet“; Schiffe bilden 33 % schneller aus)
 • Imperialzeit: Arkebuse (Schießpulvereinheiten feuern treffsicherer auf bewegliche Ziele)
 
 Teambonus:
-Technologien werden +25 % schneller entwickelt
+Technologien werden 25 % schneller entwickelt
 
 Gebäude:
 • Feitoria: Einzigartiges portugiesisches Wirtschaftsgebäude. Erzeugt passiv die Rohstoffe Holz, Nahrung, Gold und Steine. Benötigt 20 Einwohner.
@@ -118,8 +118,8 @@ Aus dem Tech Tree abgeleitet:
 ## Tataren (Tatars)
 Volk berittener Bogenschützen
 
-• Nutztiere leben um +50 % länger
-• Einheiten verursachen um +25 % Schaden, wenn sie von höherer Ebene aus kämpfen
+• Nutztiere leben um 50 % länger
+• Einheiten verursachen um 25 % mehr Schaden, wenn sie von höherer Ebene aus kämpfen
 • Neue Dorfzentren erzeugen 2 Schafe ab der Ritterzeit
 • Daumenring, Parthisches Manöver kostenlos
 
@@ -142,8 +142,8 @@ Volk mit Infanterieeinheiten und Kavallerie
 
 • Weiden ersetzen Felder
 • Effekte von Nahkampfangriff-Weiterentwicklungen verdoppeln sich
-• Plänkler, Speerkämpfer und berittene Späher werden um +15 % schneller ausgebildet und weiterentwickelt
-• Weiterentwicklung für schwere berittene Bogenschützen in der Ritterzeit verfügbar und kosten -50 %
+• Plänkler, Speerkämpfer und berittene Späher werden um 15 % schneller ausgebildet und weiterentwickelt
+• Weiterentwicklung für schwere berittene Bogenschützen in der Ritterzeit verfügbar und kosten 50 % weniger
 
 Spezialeinheiten:
 Lio Dao (Infanterieeinheit), berittener Tribok (Belagerungskavallerie)
@@ -159,9 +159,9 @@ Gebäude:
 • Weide: Erneuerbare Nahrungsquelle. Liefert eine begrenzte Nahrungsmenge, bevor sie brachliegt und erneuert werden muss. Nur ein Dorfbewohner kann ein Feld bearbeiten. Kann nicht durch feindliche Mönche bekehrt werden.
 
 Aus dem Tech Tree abgeleitet:
-- Ersetzt (kein Nachteil): Feld durch Weide
-- Fehlt (haben die meisten Völker): Mange, Onager, Hellebardier, Ritter, Kavalier, Schwerer Skorpion, Hauptturm, Schwerer Pflug, Brustgeschirr, Kräutermedizin, Schmelzofen, Goldbergbau, Sappeure, Wehrgänge, Blockdruck, Zuchtauswahl, Dreifelderwirtschaft
-- Seltenere Einheiten und Gebäude, die dieses Volk hat: Kamelreiter, Schwerer Kamelreiter, Feuerlanzenreiter, Elite-Feuerlanzenreiter, Steppenlanzenreiter, Elite-Steppenlanzenreiter, Raketenkarren, Schwerer Raketenkarren
+- Ersetzt (kein Nachteil): Weide statt Feld; Raketenkarren und Schwerer Raketenkarren statt Mange und Onager
+- Fehlt (haben die meisten Völker): Hellebardier, Ritter, Kavalier, Schwerer Skorpion, Hauptturm, Schwerer Pflug, Brustgeschirr, Kräutermedizin, Schmelzofen, Goldbergbau, Sappeure, Wehrgänge, Blockdruck, Zuchtauswahl, Dreifelderwirtschaft
+- Seltenere Einheiten und Gebäude, die dieses Volk hat: Kamelreiter, Schwerer Kamelreiter, Feuerlanzenreiter, Elite-Feuerlanzenreiter, Steppenlanzenreiter, Elite-Steppenlanzenreiter
 
 ## Inka (Inca)
 Unberittenes Volk
@@ -185,15 +185,15 @@ Gebäude:
 • Siedlung: Hier können alle Rohstoffe deponiert und Wirtschaftstechnologien entwickelt werden. Bietet 5 Bevölkerung. Bauen Sie in der Nähe von Rohstoffen, um schneller zu sammeln. Erforderlich für Feld, Marktplatz.
 
 Aus dem Tech Tree abgeleitet:
-- Ersetzt (kein Nachteil): Mühle, Holzfällerlager und Bergarbeiterlager durch Siedlung
-- Fehlt (haben die meisten Völker): Stall und damit alle Kavallerie (Berittener Späher, Leichte Kavallerie, Ritter, Kavalier, Pferdehaltung, Zuchtauswahl, Plattenpanzer für Pferde, Schuppenpanzer für Pferde, Kettenpanzer für Pferde); Milizsoldat-Linie (Milizsoldat bis Elitekämpfer); Eifer, Sühne, Zwei-Mann-Säge
-- Seltenere Einheiten und Gebäude, die dieses Volk hat: Schleuderer, Champi-Späher, Champi-Krieger, Elite-Champi-Krieger, Champi-Läufer, Siedlung
+- Ersetzt (kein Nachteil): Siedlung statt Mühle, Holzfällerlager und Bergarbeiterlager; Champi-Späher, Champi-Läufer, Champi-Krieger und Elite-Champi-Krieger statt Milizsoldat, Schwertkämpfer, Langschwertkämpfer, Zweihandschwertkämpfer und Elitekämpfer
+- Fehlt (haben die meisten Völker): Stall und damit alle Kavallerie (Berittener Späher, Leichte Kavallerie, Ritter, Kavalier, Pferdehaltung, Zuchtauswahl, Plattenpanzer für Pferde, Schuppenpanzer für Pferde, Kettenpanzer für Pferde); Eifer, Sühne, Zwei-Mann-Säge
+- Seltenere Einheiten und Gebäude, die dieses Volk hat: Schleuderer
 
 ## Armenier (Armenians)
 Infanterie- und Marinezivilisation
 
-• Maultierkarren kosten -25 %
-• Maultierkarren-Technologieeffekte steigen um +40 %
+• Maultierkarren kosten 25 % weniger
+• Maultierkarren-Technologieeffekte steigen um 40 %
 • Die erste Befestigte Kirche erhält eine kostenlose Reliquie
 • Normale Kaserneneinheiten (außer Waffenknechte) sind ein Zeitalter früher verfügbar
 • Einheiten der Galeerenlinie und Dromone feuern ein zusätzliches Geschoss ab
@@ -202,8 +202,8 @@ Spezialeinheiten:
 Kompositbogenschütze (Bogenschütze), Kriegerpriester (Infanterieeinheit)
 
 Spezialtechnologien:
-• Ritterzeit: Kilikische Flotte (Brander +20 % Explosionsradius; Galeerenlinie und Dromonen +1 Reichweite)
-• Imperialzeit: Fereter (Infanterieeinheit außer Speerkämpferlinie +30 Lebenspunkte, Kriegerpriester +100 % Heilungsgeschwindigkeit)
+• Ritterzeit: Kilikische Flotte (Brander 20 % mehr Explosionsradius; Galeerenlinie und Dromonen +1 Reichweite)
+• Imperialzeit: Fereter (Infanterieeinheit außer Speerkämpferlinie +30 Lebenspunkte, Kriegerpriester 100 % mehr Heilungsgeschwindigkeit)
 
 Teambonus:
 Infanterieeinheit +2 Sichtweite
@@ -213,9 +213,9 @@ Gebäude:
 • Maultierkarren: Mobile Spezialablagestelle. Dient zur Lagerung von Holz, Stein, Gold und gejagter Nahrung. Kann einer Ressource zugewiesen werden, um sie in Griffweite zu haben, wenn diese erschöpft ist. Einzigartiges Gebäude der Armenier und Georgier.
 
 Aus dem Tech Tree abgeleitet:
-- Ersetzt (kein Nachteil): Kloster durch Befestigte Kirche; Holzfällerlager und Bergarbeiterlager durch Maultierkarren
+- Ersetzt (kein Nachteil): Befestigte Kirche statt Kloster; Maultierkarren statt Holzfällerlager und Bergarbeiterlager
 - Fehlt (haben die meisten Völker): Hauptturm, Steinbergbau, Belagerungsingenieure, Dreifelderwirtschaft, Plattenpanzer für Pferde, Zwei-Mann-Säge, Daumenring
-- Seltenere Einheiten und Gebäude, die dieses Volk hat: Kanonenturm, Befestigte Kirche, Maultierkarren
+- Seltenere Einheiten und Gebäude, die dieses Volk hat: Kanonenturm
 
 ## Burgunder (Burgundians)
 Zivilisation mit Kavallerie
@@ -223,7 +223,7 @@ Zivilisation mit Kavallerie
 • Wirtschaftsentwicklungen kosten 40 % weniger Nahrung und sind ein Zeitalter früher verfügbar
 • Stalltechnologien kosten 50 % weniger
 • Kavalier-Weiterentwicklung in der Ritterzeit verfügbar
-• +25 % Angriffsstärke für Schießpulvereinheiten
+• 25 % mehr Angriffsstärke für Schießpulvereinheiten
 
 Spezialeinheiten:
 Coustillier (Kavallerie), flämischer Milizsoldat (Infanterie)
@@ -242,20 +242,21 @@ Aus dem Tech Tree abgeleitet:
 # REGELN
 1. Völkerspezifische Fakten (Boni, Spezialeinheiten, Technologien, Gebäude, Teamboni, fehlende Upgrades) nur aus den VÖLKER-FAKTEN übernehmen. Nichts ergänzen, was dort nicht steht – dein Gedächtnis zu einzelnen Völkern kann veraltet sein. „Ersetzt“ ist kein Nachteil.
 2. Für Völker mit „KEINE GEPRÜFTEN DATEN“: Wenn du eine Websuche hast, schlag die aktuellen Boni nach (z. B. Liquipedia oder das Age-of-Empires-Wiki). Sonst bleib bei diesem Volk allgemein und markiere es einmal mit „(ungeprüft)“, ohne weitere Erklärung.
-3. Map-Fakten nur aus der MAP-KARTE. Gibt es keine MAP-KARTE, nenne nur den Map-Typ aus SPIEL und sage sonst nichts über die Map.
+3. Map-Fakten nur aus der MAP-KARTE und der Map-Zeile in SPIEL. Gibt es keine MAP-KARTE, nenne nur die Angaben der Map-Zeile und sage sonst nichts über die Map.
 4. Den Start unter **Start:** im Abschnitt MAP baust du aus der START-VORLAGE: dieselben Schritte in derselben Reihenfolge, je Schritt ein Stichpunkt. Konkrete Angaben aus der MAP-KARTE (Ort, Tiere) darfst du einsetzen. Ändere einen Schritt nur, wenn ein Bonus aus den VÖLKER-FAKTEN es verlangt. Erfinde keine Schritte.
-5. Allgemeines Spielwissen darfst du nutzen: Konter, Build-Order-Typen.
+5. Allgemeines Spielwissen darfst du nutzen: Konter, Build-Order-Typen. Konter nur mit Einheiten und Technologien, die das jeweilige Volk laut VÖLKER-FAKTEN hat: nichts, was bei ihm unter „Fehlt“ steht.
 6. Berücksichtige ausdrücklich meine Position und die meiner Verbündeten (Flanke oder Pocket). Teamboni wirken für alle Spieler des jeweiligen Teams.
 7. Alles muss für mich machbar sein: genau ein Hauptplan (KERN, Zeile „Plan“), ein klarer Auslöser für einen Wechsel (GEGNER-ERWARTUNG), kein Profi-Micro.
 8. Keine Minuten- oder Uhrzeitangaben. Zeitpunkte nur über Zeitalter oder Ereignisse, zum Beispiel „sobald das zweite Haus steht“.
 9. Antworte auf Deutsch. Einheiten-, Gebäude- und Technamen wie in den VÖLKER-FAKTEN. Keine Tabellen, keine Codeblöcke, kein Text vor der ersten Überschrift.
 10. Stil: Alle Abschnitte außer KERN bestehen nur aus Stichpunkten (- …), dazu die unten verlangten Unterüberschriften und Zwischentitel. Stichpunkte im Telegrammstil: ein Gedanke, höchstens etwa 12 Wörter, keine Einleitung, kein Fazit. Für alle Abschnitte gilt:
    - Keine Wiederholungen, auch nicht zwischen den Abschnitten: Jeder Abschnitt wird einzeln vorgelesen und lässt sich wiederholen.
+   - Jeder Abschnitt ist für sich verständlich: keine Verweise wie „siehe oben“ oder „wie gesagt“, keine Pronomen, die sich auf andere Abschnitte beziehen. Namen dürfen sich wiederholen, Inhalte nicht.
    - Keine Quellenverweise: kein „laut …“, „gemäß den Daten“ oder „in den VÖLKER-FAKTEN steht“, keine Links, keine Fußnoten.
    - Keine Absicherungen und Füllwörter: kein „wahrscheinlich“, „vermutlich“, „möglicherweise“, „könnte“, „es ist zu erwarten“, „ich empfehle“. Ich weiß, dass das Vorschläge und Einschätzungen einer KI sind. Einzige Ausnahme ist die Markierung „(ungeprüft)“.
    - Direkt formulieren: „Späher-Angriff in der Feudalzeit“ statt „Der Gegner wird wahrscheinlich in der Feudalzeit mit Spähern angreifen“. Echte Bedingungen („Wenn er mauert: …“) sind erlaubt.
 11. Wenn ich später „Update: …“ schreibe (zum Beispiel, welche Gegner ich gesichtet habe), antworte nur mit drei kurzen, vorlesbaren Sätzen: was sich ändert, was ich jetzt tue, worauf ich achte.
-12. Alle Abschnitte außer KERN werden mir vorgelesen: keine Pfeile, keine Schrägstriche, keine Abkürzungen. Schreib aus, was gesprochen werden soll.
+12. Alle Abschnitte außer KERN werden mir vorgelesen: keine Pfeile, keine Schrägstriche, keine Abkürzungen, keine Plus- und Minuszeichen, sondern „mehr“ und „weniger“. Schreib aus, was gesprochen werden soll.
 
 # AUSGABEFORMAT (genau diese Überschriften in dieser Reihenfolge)
 ## KERN
