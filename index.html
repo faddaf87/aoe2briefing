@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AIofEmpires</title>
+<title>aoe2briefing</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -138,7 +138,7 @@ label.chk input{width:20px;height:20px}
 </head>
 <body>
 <header class="top">
-  <h1>AIofEmpires</h1>
+  <h1>aoe2briefing</h1>
   <div class="tools">
     <button id="dstat" class="chip" type="button" data-open="ov-data" title="Datenstand der Völkerdaten – klicken zum Aktualisieren"><i class="dot"></i><span>Daten: –</span></button>
     <button class="btn ghost" type="button" data-open="ov-cards">Map-Karten</button>
@@ -1434,7 +1434,7 @@ $('#k-save').addEventListener('click', () => {
 });
 $('#k-del').addEventListener('click', () => { const m = kmapCombo.value; if (!m || !cards[mapKey(m)]) return; delete cards[mapKey(m)]; store.set(LS.cards, cards); $('#k-text').value = ''; renderChips(); saveGame(); toast(`Karte für ${m} gelöscht.`); });
 $('#k-chips').addEventListener('click', e => { const b = e.target.closest('button[data-map]'); if (!b) return; kmapCombo.set(b.dataset.map); loadCard(); });
-$('#k-export').addEventListener('click', async () => { const t = JSON.stringify({app: 'aiofempires', v: 1, cards, settings}); $('#k-io').value = t; const ok = await copyText(t); toast(ok ? 'Export kopiert.' : 'Export steht im Textfeld.'); });
+$('#k-export').addEventListener('click', async () => { const t = JSON.stringify({app: 'aoe2briefing', v: 1, cards, settings}); $('#k-io').value = t; const ok = await copyText(t); toast(ok ? 'Export kopiert.' : 'Export steht im Textfeld.'); });
 $('#k-import').addEventListener('click', () => {
   try {
     const o = JSON.parse($('#k-io').value); let n = 0;

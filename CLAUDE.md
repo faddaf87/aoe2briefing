@@ -1,4 +1,4 @@
-# AIofEmpires
+# aoe2briefing
 
 Zuerst `plan.md` lesen: §1 Stand der Dinge, §3 geltende Entscheidungen, §4 Offen (nächster Spieleabend, offene Entscheidungen), §7 Technik, §8 Tests. Das Projekt ruht bis zum nächsten Spieleabend.
 

@@ -1,6 +1,6 @@
 """Prüft vor einer Veröffentlichung, dass keine privaten Wörter (z. B. Namen) im Projekt stehen (plan.md §4.4).
 
-Die Wörter stehen außerhalb des Projekts in ~/.aiofempires-private (Windows: %USERPROFILE%\\.aiofempires-private),
+Die Wörter stehen außerhalb des Projekts in ~/.aoe2briefing-private (Windows: %USERPROFILE%\\.aoe2briefing-private),
 eine Zeile je Wort, Zeilen mit # werden übersprungen; ersatzweise in der Umgebungsvariablen AOE_PRIVATE_WORDS (mit Komma getrennt).
 Gesucht wird ohne Rücksicht auf Groß- und Kleinschreibung in allen Dateien, die veröffentlicht würden (im Git und nicht ignoriert),
 in ihren Pfaden und in der Git-Historie (Autoren, Commit-Nachrichten, alle früheren Dateistände).
@@ -13,7 +13,7 @@ import os, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-LIST = Path.home() / ".aiofempires-private"
+LIST = Path.home() / ".aoe2briefing-private"
 
 
 def words():

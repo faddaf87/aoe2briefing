@@ -1,6 +1,6 @@
-# AIofEmpires – Plan und Übergabe
+# aoe2briefing – Plan und Übergabe
 
-Stand: 06.12.2026 · Prototyp 0.2 · **Das Projekt ruht bis zum nächsten Spieleabend.**
+Stand: 13.12.2026 · Prototyp 0.2 · **Das Projekt ruht bis zum nächsten Spieleabend.**
 
 Dieses Dokument ist die Grundlage für die Weiterarbeit, z. B. mit Claude Code. Aufbau:
 
@@ -23,6 +23,8 @@ Kennungen: G Grundsätzliches, D Daten, M Map, S Start, U Bedienung, Z Zeitangab
 `index.html` ist eine Web-App in einer Datei: Vanilla-JS, kein Build, keine Abhängigkeiten außer Google Fonts. Sie liefert zu Beginn eines Spiels von *Age of Empires II: Definitive Edition* ein Briefing, liest es vor und beantwortet während des Spiels Fragen zur Lage. Gedacht ist sie für den zweiten Monitor in Microsoft Edge (wegen der natürlichen deutschen Stimmen), bedient wird sie komplett per Tastatur. Oberfläche und Prompt sind deutsch, die Namen von Völkern und Einheiten wahlweise deutsch oder englisch.
 
 Grundsatz: Die Fakten zu den Völkern liefert die App aus den Spieldaten (aoe2techtree), nicht das Gedächtnis des Modells. Das Modell fasst zusammen und leitet daraus den Plan ab (G1).
+
+Der Quelltext steht unter der MIT-Lizenz, das README stellt das Projekt kurz vor (G15).
 
 ### 1.2 Ablauf im Spiel
 1. **Aufstellung**: Modus → Map → eigene Position (nur 3v3 und 4v4: Flanke oder Pocket) → eigenes Team (das erste Feld bin ich) → Gegner. Tippen, Tab übernimmt den markierten Treffer und springt weiter; die Suche kennt deutsche und englische Namen. Fehlende Angaben stehen im Prompt als „unbekannt“. Alt+N („Neues Spiel“) leert Map, Völker, Antwort und Fragen; Modus und Position bleiben.
@@ -99,8 +101,9 @@ Was hier steht, ist umgesetzt und gilt.
 | G7 | Abgestufte Ausgabe: KERN mit drei Zeilen groß, Details darunter | In der Dunklen Zeit ist die Aufmerksamkeit knapp. |
 | G8 | Audio als Hauptkanal („wie ein Beifahrer bei der Rallye“), über die Web Speech API des Browsers | Zuhören geht beim Bauen, Lesen kaum. |
 | G11 | Feld „Über mich“ steht im Prompt, Standard „Gelegenheitsspieler“ | Pläne sollen für den Spieler machbar sein. Ein Tempo lässt sich dort angeben. |
-| G12 | Name AIofEmpires; die Speicherschlüssel heißen weiter `aoe2b.*` | Geplant ist mehr als ein Briefing (Fragen, Konter, Trainer). Die alten Schlüssel behalten gespeicherte Daten. |
+| G12 | Name aoe2briefing (bis 13.12.2026 AIofEmpires); die Speicherschlüssel `aoe2b.*` bleiben, ebenso der Ordnername des Projekts | Beschreibend und in der Community üblich (aoe2techtree, aoe2companion), passt zu den Speicherschlüsseln. „Briefing“ ist enger als der Umfang (Fragen zur Lage, Konter, Trainer). Export-Kennung `app: 'aoe2briefing'`; der Import prüft sie nicht, alte Exporte gehen weiter. |
 | G14 | Fragen zur Lage während des Spiels (U21, U22) | Wunsch des Inhabers nach dem ersten echten Spiel (E3). Den Spielzustand nennt der Spieler selbst, so wie er einen Mitspieler fragen würde; G3 gilt weiter. |
+| G15 | Öffentliches Repository: `README.md` (knapp, deutsch, Hinweis nach den Game Content Usage Rules) und `LICENSE` (MIT, Inhaber als GitHub-Konto). Die Völkertexte aus dem Spiel in `tests/golden/` und `docs/prompt-v2/` sind von der MIT-Lizenz ausgenommen | Entscheidung des Inhabers (13.12.2026). Die Texte gehören Microsoft. |
 
 ### 3.2 Daten
 
@@ -229,12 +232,14 @@ Sichtprüfungen durch den Inhaber (offen seit 04.12.2026):
 - Prompt und Parser nachschärfen, sobald echte Antworten vorliegen.
 
 ### 4.4 Veröffentlichung (G13)
-Plan des Inhabers: nach einem gelungenen Spiel mit KI direkt und Frage zur Lage zügig veröffentlichen, danach Features nach Rückmeldungen. Voraussetzungen:
-- Stack (T8), Schriften selbst hosten, Hinweis nach Microsofts Game Content Usage Rules, MIT-Hinweis für aoe2techtree, Impressum und Datenschutz.
+Der Quelltext geht als öffentliches Repository auf GitHub, mit README und MIT-Lizenz (G15). Das README ist bewusst knapp, weil sich der Prototyp noch ändert; Einzelheiten stehen nur hier.
+
+Plan des Inhabers für die App: nach einem gelungenen Spiel mit KI direkt und Frage zur Lage zügig veröffentlichen, danach Features nach Rückmeldungen. Voraussetzungen, bevor die App für andere gehostet wird (auch nicht über GitHub Pages):
+- Stack (T8), Schriften selbst hosten, Hinweis nach Microsofts Game Content Usage Rules (steht schon im README), MIT-Hinweis für aoe2techtree, Impressum und Datenschutz.
 - Map-Texte selbst schreiben, keine offiziellen Kurzbeschreibungen übernehmen (M9): Die Texte gehören Microsoft, und ein Satz pro Map reicht für einen Plan ohnehin nicht.
 - API-Schlüssel: jeder Nutzer trägt seinen eigenen ein, oder ein Server übernimmt die Abrufe (T16).
-- **Keine Namen von Personen.** In allen Dateien heißt der Projektinhaber „Inhaber“. Vor dem Veröffentlichen `.venv/Scripts/python tests/check_public.py` laufen lassen. Es sucht die Wörter einer privaten Liste in allen Dateien, die veröffentlicht würden, und in der Git-Historie. Die Liste liegt außerhalb des Projekts in `%USERPROFILE%\.aiofempires-private` (eine Zeile je Wort) und darf nie ins Projekt.
-- **Ohne die alte Git-Historie veröffentlichen.** Ältere Fassungen von `plan.md` und `CLAUDE.md` und eine Commit-Nachricht enthalten einen Namen. Also ein neues Repository aus dem aktuellen Stand anlegen oder die Historie vorher bereinigen. Commit-Autor ist nur das GitHub-Konto mit noreply-Adresse.
+- **Keine Namen von Personen.** In allen Dateien heißt der Projektinhaber „Inhaber“. Vor dem Veröffentlichen `.venv/Scripts/python tests/check_public.py` laufen lassen. Es sucht die Wörter einer privaten Liste in allen Dateien, die veröffentlicht würden, und in der Git-Historie. Die Liste liegt außerhalb des Projekts in `%USERPROFILE%\.aoe2briefing-private` (eine Zeile je Wort) und darf nie ins Projekt.
+- **Git-Historie bereinigt** (geprüft am 13.12.2026): `check_public.py` findet auch in der Historie keine Treffer, alle Commits haben als Autor nur das GitHub-Konto mit noreply-Adresse. So bleibt es: keine anderen Autoren-Adressen, vor jedem Push `check_public.py`.
 
 ---
 
@@ -263,7 +268,7 @@ Plan des Inhabers: nach einem gelungenen Spiel mit KI direkt und Frage zur Lage 
 | G5 | Ingame-Overlay | Nicht nötig, der zweite Monitor reicht. |
 | G9, G10, T10, U13, Z2 | Hinweise zur Spielzeit (ZEITPLAN mit `MM:SS`), Spieluhr mit Faktor 1,7, „Minute X“ beim Vorlesen, Feld „Mein Tempo“, Einsortieren alter ZEITPLÄNE | Minuten-Hinweise sind nach ein paar Minuten überholt und ohne Build-Order spekulativ (Z1, Z3). Gespeicherte Werte `speed`, `coachVoice`, `feudal` und `castle` werden beim Laden ignoriert. |
 | U12, U14 | SPRECHTEXT als gesprochenes Intro mit Zusammenfassung, PLAN mit Zwischentiteln je Zeitalter, Tempo-Zeile (Aufbau nach Prompt v2) | Abgelöst durch Kapitel (U16 bis U18) und Z3. Der SPRECHTEXT hatte nur einen eigenen Inhalt, den Start (jetzt S4). |
-| S3 | Start-Vorlage „Standard Land“ (18 Dorfbewohner, Webstuhl, Feudalzeit mit 500 Nahrung) | Siehe S4. Die Schritte stehen in der Git-Historie (Commit 78c0a9f), falls eine Build-Order zurückkommt. |
+| S3 | Start-Vorlage „Standard Land“ (18 Dorfbewohner, Webstuhl, Feudalzeit mit 500 Nahrung) | Siehe S4. Die Schritte stehen in der Git-Historie (`START_TEMPLATES.land` in `index.html`, zuletzt in Commit 2d2917c), falls eine Build-Order zurückkommt. |
 | M5 | Ohne Karte darf das Modell die Map beschreiben, wenn es sie sicher kennt | Ersetzt durch M12. |
 | R2 | Tempo-Zeile im Prompt mit neuer Aufgabe | Gestrichen mit Z3. |
 | R4 | Strauße auf African Clearing | Kein Handlungsbedarf: Das Skript setzt nur Zebras (M11). |
